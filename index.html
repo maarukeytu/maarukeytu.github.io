@@ -6772,6 +6772,7 @@ function go(screen, extra={}){
   state.screen = screen;
   state.drawerOpen = false;
   state.notifOpen = false;
+  try{ clearEdgeSwipe(); }catch(e){}
   render();
   if(closePanel) sideAnimDone();
   window.scrollTo(0,0);
@@ -6795,6 +6796,7 @@ function goBackScreen(){
   if(_screenHistory.length){
     if(!_fromPop && _histDepth > 0){ _histDepth--; _skipPop++; try{ history.back(); }catch(e){ _skipPop--; } }
     const prev = _screenHistory.pop();
+    try{ _edgeSwipeActive = false; clearEdgeSwipe(); }catch(e){}
     rememberHomeScroll();
     Object.assign(state, prev);
     render();
@@ -14721,6 +14723,33 @@ function handleEdgeSwipeStart(e){
   if(t.clientX > EDGE_SWIPE_ZONE || !edgeSwipeEligible()){ _edgeSwipeActive = false; return; }
   _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0;
   _edgeSwipeActive = true; _edgeSwipeDeciding = true;
+  // Touch events go to the element the finger first touched. If the screen is
+  // redrawn mid-swipe (reviews or the catalogue finishing loading on the item
+  // page), that element leaves the page and its events no longer reach the
+  // document, so the swipe never ended and #app stayed shifted (2026-12-12).
+  // Listen on the element itself too; a second call does nothing.
+  const tg = e.target;
+  if(tg && tg.addEventListener){
+    const off = ()=>{ tg.removeEventListener('touchmove', handleEdgeSwipeMove); tg.removeEventListener('touchend', onEnd); tg.removeEventListener('touchcancel', onCancel); };
+    const onEnd = ()=>{ off(); handleEdgeSwipeEnd(); }, onCancel = ()=>{ off(); handleEdgeSwipeCancel(); };
+    tg.addEventListener('touchmove', handleEdgeSwipeMove, { passive:true });
+    tg.addEventListener('touchend', onEnd, { passive:true });
+    tg.addEventListener('touchcancel', onCancel, { passive:true });
+  }
+}
+// The phone took the touch away (a system gesture, a call): put #app back.
+function handleEdgeSwipeCancel(){
+  if(!_edgeSwipeActive) return;
+  _edgeSwipeActive = false; _edgeSwipeDx = 0;
+  clearEdgeSwipe();
+}
+// Never leave #app moved: a transform on it pins the fixed headers and bars to
+// it instead of the screen, and the page sits off to the side.
+function clearEdgeSwipe(){
+  if(_edgeSwipeActive) return;
+  const app = document.getElementById('app');
+  if(app && app.style.transform){ app.style.transition = 'none'; app.style.transform = ''; }
+  document.body.classList.remove('edge-swiping');
 }
 function handleEdgeSwipeMove(e){
   if(!_edgeSwipeActive) return;
@@ -14841,6 +14870,7 @@ document.addEventListener('touchcancel', ()=>{ if(_tabSw && _tabSw.panes) _tabSw
 document.addEventListener('touchstart', handleEdgeSwipeStart, { passive:true });
 document.addEventListener('touchmove', handleEdgeSwipeMove, { passive:true });
 document.addEventListener('touchend', handleEdgeSwipeEnd, { passive:true });
+document.addEventListener('touchcancel', handleEdgeSwipeCancel, { passive:true });
 const LISTING_TYPE_META = {
   buy_now: { icon:lineIcon('bag'), label:'Buy now' },
   auction: { icon:lineIcon('gavel'), label:'Auctions' },
