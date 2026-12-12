@@ -2957,7 +2957,10 @@
 .auc-sort svg{position:absolute; right:11px; pointer-events:none; color:var(--ink-900);}
 .auc-sort.on svg{color:#fff;}
 .auc-sort select:focus-visible{outline:2px solid var(--lagoon-500); outline-offset:2px;}
-.home-more{display:flex; align-items:center; justify-content:center; gap:10px; padding:22px 0 10px; color:var(--ink-dim); font-size:.85em; font-weight:600;}
+.home-more{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:22px 0 10px; color:var(--ink-dim); font-size:.85em; font-weight:600;}
+.home-more .home-more-btn{width:auto; min-width:220px; max-width:100%; padding:12px 28px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:1.05em; font-weight:700; border-radius:999px; background:rgba(255,255,255,.85); color:var(--lagoon-700); border:1.5px solid rgba(138,101,18,.45); box-shadow:0 6px 18px rgba(138,101,18,.14);}
+.home-more .home-more-btn:hover{background:#fff; border-color:var(--lagoon-700);}
+.home-more .home-more-btn:disabled{opacity:.7;}
 .hm-spin{width:18px; height:18px; border-radius:50%; border:2.5px solid rgba(138,101,18,.22); border-top-color:var(--lagoon-500); animation:hmSpin .8s linear infinite;}
 @keyframes hmSpin{to{transform:rotate(360deg);}}
 @media (prefers-reduced-motion: reduce){ .hm-spin{animation:none;} }
@@ -15722,9 +15725,10 @@ function moreRailsHTML(rest){
 }
 // ===== Home: Sponsored, Bestsellers, For you, then All items (2026-12-09) =====
 // The owner's ask: under Sponsored / Bestsellers / For you, every item in the
-// app, the ones related to what this person looked at first, 10 at a time,
-// more loading by themselves at the bottom (homeMore, storeMoreObserve()).
-const HOME_STEP = 10, HOME_ROW_MAX = 16;
+// app, the ones related to what this person looked at first. 100 at a time
+// (2026-12-12, the owner's ask: "show up to 100 items and must press Show
+// more to see the next 100"); nothing loads by itself any more.
+const HOME_STEP = 100, HOME_ROW_MAX = 16;
 let _homeShown = 0, _homeOrder = null;
 const FY_STOP = new Set('the and for with from set new pcs pc piece pieces pack size free inch mm cm kg ml ltr one two this that box item items'.split(' '));
 function fyWords(name){ return [...new Set(String(name||'').toLowerCase().split(/[^a-z0-9ހ-޿]+/).filter(t=>t.length>=3 && !FY_STOP.has(t) && !/^\d+$/.test(t)))]; }
@@ -15828,12 +15832,18 @@ function homeGridCols(){
   if(g){ const n = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length; if(n) return n; }
   return isDesktop() ? Math.max(4, Math.floor((Math.min(innerWidth, 1480) - 60) / 220)) : topGridCols();
 }
-function homeStep(){ const c = homeGridCols(); return Math.ceil(HOME_STEP / c) * c; }   // whole rows of about 10
+function homeStep(){ return HOME_STEP; }
 function homeShownCount(){ return _homeShown || homeStep(); }
 function homeShowMore(){
-  const list = (_homeOrder && _homeOrder.len) || 0, shown = homeShownCount();
-  if(shown >= list){ if(_itemsPartial) needAllItems(); return; }
-  keepScroll(()=>{ _homeShown = shown + homeStep(); });
+  const list = (_homeOrder && _homeOrder.len) || 0, shown = Math.min(homeShownCount(), list || homeShownCount());
+  const next = ()=>keepScroll(()=>{ _homeShown = (Math.floor(shown / homeStep()) + 1) * homeStep(); });
+  if(_itemsPartial && sb){
+    // The first batch is a sample: fetch the whole catalogue, then show the next 100.
+    const b = document.getElementById('homeMoreBtn'); if(b){ b.disabled = true; b.innerHTML = '<span class="hm-spin" aria-hidden="true"></span>Loading…'; }
+    needAllItems().then(next, next);
+    return;
+  }
+  if(shown < list) next();
 }
 function homeRailHTML(key, title, list, link, min){
   if(list.length < (min||2)) return '';
@@ -15868,7 +15878,7 @@ function homeAllHTML(list, prof, desk){
         <div class="top-grid${desk?' desk-grid':''}" id="homeGrid">
           ${list.length ? list.slice(0, shown).map(i=>topSellingCardHTML(i)).join('') : `<div class="empty" style="grid-column:1/-1;"><span class="ic">📭</span>${empty}</div>`}
         </div>
-        ${more ? `<div class="home-more" id="homeMore" role="status"><span class="hm-spin" aria-hidden="true"></span>Loading more items</div>`
+        ${more ? `<div class="home-more"><button type="button" class="btn home-more-btn" id="homeMoreBtn" onclick="homeShowMore()">Show more</button></div>`
           : list.length > homeStep() ? `<p class="home-end">You've seen everything here</p>` : ''}
       </${desk?'section':'div'}>`;
 }
@@ -16135,7 +16145,7 @@ function listShowMore(){ keepScroll(()=>{ _bizShown += BIZ_GRID_STEP; }); }   //
 // Loads the next batch on its own when Show more comes within ~800px
 // (the store page's All items and the owner's My items).
 function storeMoreObserve(){
-  const el = document.getElementById('storeMore') || document.getElementById('listMore') || document.getElementById('homeMore');
+  const el = document.getElementById('storeMore') || document.getElementById('listMore');
   if(!el || !('IntersectionObserver' in window)) return;
   if(!_storeMoreIO) _storeMoreIO = new IntersectionObserver(en=>{
     if(!en.some(e=>e.isIntersecting) || state.sheet) return;
