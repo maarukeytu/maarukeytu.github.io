@@ -14712,7 +14712,8 @@ document.addEventListener('touchend', handleSwipeEnd, { passive:true });
 // never navigate away - see EDGE_SWIPE_HOME_SCREENS) or while any sheet/
 // notification dropdown/drawer is open (those close instantly via the
 // anywhere-swipe above instead, which already exists for exactly that).
-const EDGE_SWIPE_ZONE = 24;
+const EDGE_SWIPE_ZONE = 32;   // a little wider (2026-12-12): phones in a case start the swipe further in
+let _edgeSwipeT0 = 0;
 const EDGE_SWIPE_HOME_SCREENS = new Set(['custHome','bizHome','delHome']);
 let _edgeSwipeActive = false, _edgeSwipeDeciding = false, _edgeSwipeStartX = 0, _edgeSwipeStartY = 0, _edgeSwipeDx = 0;
 function edgeSwipeEligible(){
@@ -14721,7 +14722,7 @@ function edgeSwipeEligible(){
 function handleEdgeSwipeStart(e){
   const t = e.touches && e.touches[0]; if(!t) return;
   if(t.clientX > EDGE_SWIPE_ZONE || !edgeSwipeEligible()){ _edgeSwipeActive = false; return; }
-  _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0;
+  _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0; _edgeSwipeT0 = Date.now();
   _edgeSwipeActive = true; _edgeSwipeDeciding = true;
   // Touch events go to the element the finger first touched. If the screen is
   // redrawn mid-swipe (reviews or the catalogue finishing loading on the item
@@ -14776,7 +14777,10 @@ function handleEdgeSwipeEnd(){
   if(_edgeSwipeDx<=0) return;
   const app = document.getElementById('app');
   const width = window.innerWidth;
-  if(_edgeSwipeDx > width/2){
+  // Goes back past a third of the screen, or on a quick flick (2026-12-12: it
+  // needed more than half, so short swipes snapped back and looked broken).
+  const fast = _edgeSwipeDx > 50 && _edgeSwipeDx / Math.max(1, Date.now() - _edgeSwipeT0) > 0.35;
+  if(_edgeSwipeDx > width/3 || fast){
     app.style.transition = 'transform .22s ease-out';
     app.style.transform = `translateX(${width}px)`;
     setTimeout(()=>{
