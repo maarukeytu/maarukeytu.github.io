@@ -3357,6 +3357,22 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
     .sp-ripple i{animation:none; opacity:.35; transform:scale(1.4);}
     .sp-ripple i:nth-child(n+2){display:none;}
   }
+
+  /* Your stores picker (2026-12-12): clear of the status bar, logos, left-aligned */
+  .landing.picker-page{justify-content:flex-start; padding-top:0;}
+  /* A gold header that runs up under the clock, so the status-bar strip is part of it */
+  .picker-head{margin:0 -20px 24px; padding:calc(30px + env(safe-area-inset-top, 0px)) 24px 26px;
+    background:linear-gradient(160deg, #6E500E 0%, #8A6512 45%, #B8862A 100%);
+    border-radius:0 0 30px 30px; box-shadow:0 10px 30px rgba(110,80,14,.22); color:#fff;}
+  .picker-head h1{color:#fff;}
+  .picker-head h1::after{background:linear-gradient(90deg, #F3D98C, #FBF1D2);}
+  .picker-head p{color:rgba(255,255,255,.86);}
+  body:has(.picker-head):not(:has(.overlay.show)):not(:has(.sheet-wrap.show))::before{background:transparent;}
+  @media (min-width:640px){ .picker-head{margin:24px 0 28px; border-radius:30px;} }
+  .picker-card{text-align:left; width:100%;}
+  .picker-card .ic{background:transparent; padding:0; overflow:hidden;}
+  .picker-card .txt h3{font-size:1.08em; margin:0 0 3px;}
+  .picker-card .txt small{display:block;}
 </style>
 </head>
 <body>
@@ -8593,15 +8609,17 @@ function workModeButtonsHTML(){
 /* =================== BUSINESS / DELIVERY PICKER (scoped to the signed-in account) === */
 function renderPicker(list, kind){
   const app = document.getElementById('app');
+  // Stores show their logo (or initial) and how many items they list (2026-12-12, the owner's screenshot).
+  const bizSub = b => { const kind = isPersonal(b) ? 'Personal seller' : 'Store'; if(typeof _itemsPartial!=='undefined' && _itemsPartial) return kind; const n = DB.items.filter(i=>i.businessId===b.id).length; return `${kind} · ${n} item${n===1?'':'s'}`; };
   const items = list.map(b => `
-    <button class="glass role-card" onclick="${kind==='biz'?`chooseBiz('${b.id}')`:`chooseDel('${b.id}')`}">
-      <div class="ic">${kind==='biz'?'🏪':'🛵'}</div>
-      <div class="txt"><h3>${b.name}</h3><small>${kind==='biz'?b.ownerName:b.phone}</small></div>
+    <button class="glass role-card picker-card" onclick="${kind==='biz'?`chooseBiz('${b.id}')`:`chooseDel('${b.id}')`}">
+      <div class="ic">${kind==='biz' ? storeLogoHTML(b, 52) : '🛵'}</div>
+      <div class="txt"><h3>${escapeAttr(b.name||'')}</h3><small>${kind==='biz' ? bizSub(b) : escapeAttr(b.phone||'')}</small></div>
       <div class="arrow">→</div>
     </button>`).join('');
   app.innerHTML = `
-    <div class="landing" style="justify-content:flex-start; padding-top:60px;">
-      <div class="landing-mark"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${state.customerEmail}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
+    <div class="landing picker-page">
+      <div class="landing-mark picker-head"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
       ${items}
       <button class="btn btn-outline" style="margin-top:8px;" onclick="${kind==='biz'?"openSheet('bizSignup')":"openSheet('delSignup')"}">+ ${kind==='biz'?'Register another store':'Add delivery profile'}</button>
       <button class="link-btn" style="margin-top:16px;" onclick="confirmSwitchRole()">← Back to shopping</button>
