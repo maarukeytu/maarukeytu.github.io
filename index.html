@@ -3359,7 +3359,16 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   }
 
   /* Your stores picker (2026-12-12): clear of the status bar, logos, left-aligned */
-  .landing.picker-page{justify-content:flex-start; padding-top:calc(36px + env(safe-area-inset-top, 0px));}
+  .landing.picker-page{justify-content:flex-start; padding-top:0;}
+  /* A gold header that runs up under the clock, so the status-bar strip is part of it */
+  .picker-head{margin:0 -20px 24px; padding:calc(30px + env(safe-area-inset-top, 0px)) 24px 26px;
+    background:linear-gradient(160deg, #6E500E 0%, #8A6512 45%, #B8862A 100%);
+    border-radius:0 0 30px 30px; box-shadow:0 10px 30px rgba(110,80,14,.22); color:#fff;}
+  .picker-head h1{color:#fff;}
+  .picker-head h1::after{background:linear-gradient(90deg, #F3D98C, #FBF1D2);}
+  .picker-head p{color:rgba(255,255,255,.86);}
+  body:has(.picker-head):not(:has(.overlay.show)):not(:has(.sheet-wrap.show))::before{background:transparent;}
+  @media (min-width:640px){ .picker-head{margin:24px 0 28px; border-radius:30px;} }
   .picker-card{text-align:left; width:100%;}
   .picker-card .ic{background:transparent; padding:0; overflow:hidden;}
   .picker-card .txt h3{font-size:1.08em; margin:0 0 3px;}
@@ -8610,7 +8619,7 @@ function renderPicker(list, kind){
     </button>`).join('');
   app.innerHTML = `
     <div class="landing picker-page">
-      <div class="landing-mark"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${state.customerEmail}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
+      <div class="landing-mark picker-head"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
       ${items}
       <button class="btn btn-outline" style="margin-top:8px;" onclick="${kind==='biz'?"openSheet('bizSignup')":"openSheet('delSignup')"}">+ ${kind==='biz'?'Register another store':'Add delivery profile'}</button>
       <button class="link-btn" style="margin-top:16px;" onclick="confirmSwitchRole()">← Back to shopping</button>
