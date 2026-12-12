@@ -15757,14 +15757,22 @@ function forYouScore(p, it){
 // shown keep their places, so a top-up (whole catalogue, live refresh) only
 // adds below them.
 // All items mixes the stores (2026-12-11, the owner's ask: one big store filled
-// the whole list): the stores take turns, each in its own order, so no store
-// shows twice in a row while another still has items left.
+// the whole list): the stores take turns, each in its own order. Each turn
+// puts the stores in a different (seeded) order (2026-12-12, the owner's
+// screenshots): a fixed order with 2 stores in a 2-column grid put one store
+// in the left column and the other in the right. At most 2 from one store
+// follow each other while others still have items.
 function mixStores(list){
   const q = new Map();
   list.forEach(it=>{ const k = it.businessId || ''; if(!q.has(k)) q.set(k, []); q.get(k).push(it); });
   if(q.size < 2) return list;
-  const lanes = [...q.values()], out = [];
-  for(let r = 0; out.length < list.length; r++) lanes.forEach(l=>{ if(r < l.length) out.push(l[r]); });
+  const keys = [...q.keys()], out = [];
+  const seed = (typeof _homeSeed==='number' ? _homeSeed : 1) >>> 0;
+  for(let r = 0; out.length < list.length; r++){
+    const order = keys.filter(k=>r < q.get(k).length)
+      .map(k=>[k, seededRank(k + '#' + r, seed)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+    order.forEach(k=>out.push(q.get(k)[r]));
+  }
   return out;
 }
 function homeAllOrder(list, prof){
