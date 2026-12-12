@@ -15878,8 +15878,7 @@ function homeAllHTML(list, prof, desk){
         <div class="top-grid${desk?' desk-grid':''}" id="homeGrid">
           ${list.length ? list.slice(0, shown).map(i=>topSellingCardHTML(i)).join('') : `<div class="empty" style="grid-column:1/-1;"><span class="ic">📭</span>${empty}</div>`}
         </div>
-        ${more ? `<div class="home-more"><button type="button" class="btn home-more-btn" id="homeMoreBtn" onclick="homeShowMore()">Show more</button></div>`
-          : list.length > homeStep() ? `<p class="home-end">You've seen everything here</p>` : ''}
+        ${more ? `<div class="home-more"><button type="button" class="btn home-more-btn" id="homeMoreBtn" onclick="homeShowMore()">Show more</button></div>` : ''}
       </${desk?'section':'div'}>`;
 }
 function renderCustHome(){
