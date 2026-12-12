@@ -3253,6 +3253,12 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .ip-owner{margin:8px 0 10px; padding:10px 12px; border-radius:14px; background:rgba(201,150,46,.10); border:1px solid rgba(138,101,18,.2); display:flex; flex-direction:column; gap:8px; align-items:flex-start;}
   .ip-owner-st{display:flex; gap:8px; align-items:center;}
   .ip-owner .item-status{margin:0;}
+  .ip-relist{display:grid; gap:8px; width:100%; padding-top:8px; border-top:1px solid rgba(138,101,18,.18);}
+  .ip-relist p{font-size:.86em; margin:0;}
+  .rl-was{font-size:.78em; margin-top:4px;}
+  .rl-err{color:#B42318; font-weight:600; font-size:.88em; margin:0;}
+  #rlGo.is-off{opacity:.55;}
+  .auc-quick .chip.on{background:var(--lagoon-700); color:#fff; border-color:transparent;}
 
   /* Owner: who has the rental now (2026-12-11) */
   .rent-now-wrap{display:flex; flex-direction:column; gap:8px; margin:0 0 12px;}
@@ -6132,7 +6138,7 @@ function auctionBuyerPaid(a){
 // What the seller sees for an ended auction: null (nothing to do), 'waiting' (buyer still has time),
 // 'unpaid' (time is up), 'declined' (the next bidder said no) or 'nobids'.
 function auctionSellerState(a){
-  if(!a || a.status==='active' || Date.now() < a.endTime) return null;
+  if(!a || Date.now() < a.endTime) return null;   // an auction still marked active after its end counts as ended
   if(!a.currentHighestBidder) return a.offerRound > 0 ? 'declined' : 'nobids';
   if(auctionBuyerPaid(a)) return null;
   return Date.now() >= auctionPayDeadline(a) ? 'unpaid' : 'waiting';
@@ -6145,7 +6151,7 @@ function auctionSellerNoticeHTML(biz){
     const msg = st==='waiting' ? `${a.offerRound>0?'Next bidder':'Winner'} has until ${fmtDateTime(auctionPayDeadline(a))} to pay ${money(a.currentHighestBid)}`
       : st==='unpaid' ? `${a.offerRound>0?'The next bidder':'The winner'} didn't pay ${money(a.currentHighestBid)} in time`
       : st==='declined' ? 'The next bidder said no' : 'Ended with no bids';
-    return `<div class="auc-ask-item">${itemLinkCardHTML(it.id, it.name, msg)}${st==='waiting'?'':`<button class="btn btn-outline btn-sm auc-ask-choose" onclick="openSheet('auctionLapse','${a.id}')">Choose what to do ›</button>`}</div>`;
+    return `<div class="auc-ask-item">${itemLinkCardHTML(it.id, it.name, msg)}${st==='waiting'?'':st==='nobids'?`<button class="btn btn-outline btn-sm auc-ask-choose" onclick="openAuctionRelist('${a.id}')">Relist ›</button>`:`<button class="btn btn-outline btn-sm auc-ask-choose" onclick="openSheet('auctionLapse','${a.id}')">Choose what to do ›</button>`}</div>`;
   };
   return `<div class="glass card auc-ask"><h3>Auctions</h3>${list.map(line).join('')}</div>`;
 }
@@ -6175,10 +6181,103 @@ function sheetAuctionLapse(){
   </div>` : ''}
   <div class="auc-opt">
     <strong>Auction it again</strong>
-    <p class="muted">Bidding starts fresh and ends in:</p>
-    <div class="auc-quick">${[[24,'1 day'],[72,'3 days'],[168,'7 days'],[240,'10 days']].map(([h,l])=>`<button type="button" class="chip ${_relistHours===h?'on':''}" onclick="_relistHours=${h}; render();">${l}</button>`).join('')}</div>
-    <button class="btn btn-outline" onclick="auctionLapse('${a.id}','relist')">Auction it again</button>
+    <p class="muted">Bidding starts fresh. You can change the starting price, bid step and length first.</p>
+    <button class="btn btn-outline" onclick="openAuctionRelist('${a.id}')">Relist ›</button>
   </div>`;
+}
+// Relist an ended auction nobody bought (2026-12-11, the owner's ask): a popup to
+// check and change the next run's starting price, bid step, length and pay time,
+// then auction_relist() restarts the bidding.
+let _relistDraft = null;   // {id, price, inc, hours, pay}
+const RELIST_LENGTHS = [[6,'6 hours'],[24,'1 day'],[72,'3 days'],[168,'7 days'],[240,'10 days']];
+function auctionCanRelist(a){ const st = auctionSellerState(a); return !!a && ['nobids','declined','unpaid'].includes(st); }
+function openAuctionRelist(id){
+  const a = DB.auctions.find(x=>x.id===id); if(!a) return;
+  _relistDraft = { id, price:a.startingPrice, inc:a.bidIncrement, hours:_relistHours, pay:a.payHours||48 };
+  openSheet('auctionRelist', id);
+}
+function relistSet(k, v){ if(!_relistDraft) return; relistRead(); _relistDraft[k] = v; render(); }
+function relistRead(){
+  const d = _relistDraft; if(!d) return;
+  const p = document.getElementById('rl_price'), i = document.getElementById('rl_inc');
+  if(p) d.price = p.value==='' ? '' : Number(p.value);
+  if(i) d.inc = i.value==='' ? '' : Number(i.value);
+}
+function relistEndsText(){ return _relistDraft ? fmtDateTime(Date.now() + _relistDraft.hours*3600000) : ''; }
+function sheetAuctionRelist(){
+  const a = DB.auctions.find(x=>x.id===state.sheetData);
+  if(!a || !auctionCanRelist(a)) return `<h2>Can't relist</h2><p class="muted">${a && Date.now() < a.endTime ? 'This auction is still running.' : 'This auction was bought, or the buyer still has time to pay.'}</p>`;
+  if(!_relistDraft || _relistDraft.id!==a.id) _relistDraft = { id:a.id, price:a.startingPrice, inc:a.bidIncrement, hours:_relistHours, pay:a.payHours||48 };
+  const d = _relistDraft, st = auctionSellerState(a);
+  const it = DB.items.find(i=>i.id===a.itemId);
+  const why = st==='nobids' ? `Nobody bid at ${money(a.startingPrice)}. A lower starting price can bring bids.`
+    : st==='declined' ? 'The next bidder said no.'
+    : `${a.offerRound>0?'The next bidder':'The winner'} didn't pay ${money(a.currentHighestBid)} in time. Relisting cancels their win.`;
+  return `<h2>Relist this auction</h2>
+  ${itemLinkCardHTML(a.itemId, it ? it.name : 'Auction item')}
+  <p class="muted" style="margin:8px 0 14px; font-size:.9em;">${why}</p>
+  <div class="row" style="gap:10px; align-items:flex-start;">
+    <div class="field" style="flex:1; min-width:0;"><label for="rl_price">Starting price (MVR)</label>
+      <input id="rl_price" type="number" inputmode="decimal" min="1" step="any" value="${d.price===''?'':escapeAttr(String(d.price))}" oninput="relistRead(); relistHint();">
+      <p class="muted rl-was">Last time ${money(a.startingPrice)}</p></div>
+    <div class="field" style="flex:1; min-width:0;"><label for="rl_inc">Bid step (MVR)</label>
+      <input id="rl_inc" type="number" inputmode="decimal" min="1" step="any" value="${d.inc===''?'':escapeAttr(String(d.inc))}" oninput="relistRead(); relistHint();">
+      <p class="muted rl-was">Last time ${money(a.bidIncrement)}</p></div>
+  </div>
+  <div class="field"><label>Ends in</label>
+    <div class="auc-quick">${RELIST_LENGTHS.map(([h,l])=>`<button type="button" class="chip ${d.hours===h?'on':''}" aria-pressed="${d.hours===h}" onclick="relistSet('hours',${h})">${l}</button>`).join('')}</div>
+    <p class="muted" style="font-size:.85em; margin-top:6px;">Ends ${relistEndsText()}</p></div>
+  <div class="field"><label>Winner must pay within</label>
+    <div class="auc-quick">${AUCTION_PAY_HOURS.map(h=>`<button type="button" class="chip ${d.pay===h?'on':''}" aria-pressed="${d.pay===h}" onclick="relistSet('pay',${h})">${auctionPayLabel(h)}</button>`).join('')}</div></div>
+  <div class="bid-conf" id="rlHint">${relistHintHTML()}</div>
+  <div class="row" style="gap:8px; margin-top:16px;">
+    <button class="btn btn-outline" style="flex:1;" onclick="closeSheet()">Cancel</button>
+    <button class="btn btn-primary" style="flex:1.4;" id="rlGo" onclick="submitAuctionRelist()">Relist now</button>
+  </div>`;
+}
+function relistErr(){
+  const d = _relistDraft; if(!d) return 'Try again';
+  if(!(d.price > 0)) return 'Enter a starting price';
+  if(!(d.inc > 0)) return 'Enter a bid step';
+  if(d.inc > d.price) return "The bid step can't be more than the starting price";
+  return '';
+}
+function relistHintHTML(){
+  const d = _relistDraft; if(!d) return '';
+  const e = relistErr();
+  if(e) return `<p class="rl-err">${escapeAttr(e)}</p>`;
+  return `<div class="bc-row"><span class="muted">Starting price</span><strong>${money(d.price)}</strong></div>
+    <div class="bc-row"><span class="muted">First bid at least</span><span>${money(d.price + d.inc)}</span></div>
+    <div class="bc-row"><span class="muted">Ends</span><span>${relistEndsText()}</span></div>`;
+}
+function relistHint(){ const h = document.getElementById('rlHint'); if(h) h.innerHTML = relistHintHTML(); const b = document.getElementById('rlGo'); if(b) b.classList.toggle('is-off', !!relistErr()); }
+async function submitAuctionRelist(){
+  relistRead();
+  const d = _relistDraft; if(!d) return;
+  const a = DB.auctions.find(x=>x.id===d.id); if(!a) return;
+  const e = relistErr(); if(e){ toast(e, 'bad'); return; }
+  const end = Date.now() + d.hours*3600000;
+  const btn = document.getElementById('rlGo'); if(btn){ btn.disabled = true; btn.textContent = 'Relisting…'; }
+  if(sb){
+    const { data, error } = await sb.rpc('auction_relist', { p_auction_id:a.id, p_end_time:new Date(end).toISOString(), p_starting_price:d.price, p_increment:d.inc, p_pay_hours:d.pay });
+    if(error || !data || !data.length){
+      const m = (error && error.message) || '';
+      toast(/buyer_paid/.test(m) ? 'The buyer has paid, so the win stands' : /pay_time_not_over/.test(m) ? 'The buyer still has time to pay'
+        : /auction_running/.test(m) ? 'This auction is still running' : /bad_increment/.test(m) ? "The bid step can't be more than the starting price"
+        : /bad_starting_price/.test(m) ? 'Check the starting price' : /auction_length/.test(m) ? 'Pick how long it runs again' : "Couldn't relist. Try again", 'bad');
+      if(btn){ btn.disabled = false; btn.textContent = 'Relist now'; }
+      return;
+    }
+    if(a.orderId){ const o = DB.orders.find(x=>x.id===a.orderId); if(o) o.status = 'declined'; }
+    Object.assign(a, fromDbRow('auctions', data[0]));
+  } else {
+    Object.assign(a, { status:'active', startTime:Date.now(), endTime:end, startingPrice:d.price, bidIncrement:d.inc, payHours:d.pay, currentHighestBid:null, currentHighestBidder:null, bidCount:0, orderId:null, offerRound:0, offerStartedAt:null, passedBidders:[] });
+  }
+  const it = DB.items.find(i=>i.id===a.itemId); if(it) it.price = a.startingPrice;
+  _relistHours = d.hours; _relistDraft = null; delete _aucNext[a.id];
+  closeSheet();
+  toast(`Relisted. Bidding starts at ${money(a.startingPrice)}`);
+  render();
 }
 async function auctionLapse(id, action){
   const a = DB.auctions.find(x=>x.id===id); if(!a) return;
@@ -8725,6 +8824,7 @@ function sheetHTML(){
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
   else if(state.sheet==='auctionLapse') body = sheetAuctionLapse();
+  else if(state.sheet==='auctionRelist') body = sheetAuctionRelist();
   else if(state.sheet==='secondChance') body = sheetSecondChance();
   else if(state.sheet==='custEditAddress') body = sheetCustEditAddress();
   else if(state.sheet==='storeBill') body = sheetStoreBill();
@@ -9391,31 +9491,12 @@ function shareData(kind, id){
 }
 let _shareTarget = null;
 // A shared item / store always sends its own link (i/<id>/, s/<id>/) (2026-12-11,
-// the owner's ask). The preview page behind it is built by the share-page
-// builder every 10 minutes; until then 404.html sends the link to the item.
-// So the item's photo always goes along, the share sheet fetches the photo
-// as a file when it opens (_shareFile) and, on phones that can share files,
-// "Share with photo" and the WhatsApp / Viber / Telegram tiles hand the photo
-// + text + link to the phone's own share menu (navigator.share needs the tap,
-// so the file must already be fetched).
-let _shareFile = null;
-function prefetchShareFile(d){
-  _shareFile = null;
-  if(!d || !d.image || !navigator.canShare) return;
-  const want = d.image;
-  fetch(want, { mode:'cors' }).then(r=>r.ok ? r.blob() : null).then(b=>{
-    if(!b || !/^image\//.test(b.type) || !_shareTarget) return;
-    const ext = (b.type.split('/')[1]||'jpg').replace('jpeg','jpg').replace(/[^a-z0-9]/g,'');
-    const name = String(d.title||'photo').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40) || 'photo';
-    const f = new File([b], `${name}.${ext}`, { type:b.type });
-    try{ if(!navigator.canShare({ files:[f] })) return; }catch(e){ return; }
-    const cur = shareData(_shareTarget.kind, _shareTarget.id);
-    if(!cur || cur.image!==want) return;
-    _shareFile = f;
-    if(state.sheet==='share') render();
-  }).catch(()=>{});
-}
-function openShare(kind, id){ _shareTarget = { kind, id }; openSheet('share'); prefetchShareFile(shareData(kind, id)); }
+// the owner's ask). The page behind it (built by the share-page builder every
+// 10 minutes; until then 404.html sends the link to the item) carries the item's
+// own preview picture, so WhatsApp etc. show ONE link card with the photo in it.
+// Only the link is sent: sending the photo as a file made WhatsApp post a separate
+// picture and a plain-text link instead of the card (the owner's screenshot).
+function openShare(kind, id){ _shareTarget = { kind, id }; openSheet('share'); }
 function sheetShare(){
   const d = _shareTarget && shareData(_shareTarget.kind, _shareTarget.id);
   if(!d) return `<h2>Share</h2><p class="muted">Nothing to share.</p>`;
@@ -9431,23 +9512,14 @@ function sheetShare(){
   ];
   return `<h2>Share ${_shareTarget.kind==='item'?'this item':'this store'}</h2>
   <div class="share-card">${d.image ? `<img src="${escapeAttr(d.image)}" alt=""${d.logo?' class="share-logo"':''}>` : `<span class="share-ic">${_shareTarget.kind==='item'?'🛍️':'🏪'}</span>`}<div style="min-width:0;"><strong>${escapeAttr(d.title)}</strong><p class="muted">${escapeAttr(d.text)}</p></div></div>
-  ${navigator.share ? `<button class="btn btn-primary" style="margin-bottom:12px;" onclick="nativeShare()">📤 ${_shareFile ? 'Share with photo (WhatsApp, Instagram, …)' : 'Share to any app (Instagram, Snapchat, …)'}</button>` : ''}
-  <div class="share-grid">${opts.map(([n,c,href,ic])=>`<a class="share-opt" href="${escapeAttr(href)}" target="_blank" rel="noopener" onclick="${_shareFile && /^(WhatsApp|Viber|Telegram)$/.test(n) ? 'event.preventDefault();nativeShare()' : 'setTimeout(closeSheet, 300)'}"><span class="share-dot" style="background:${c};">${ic}</span><span>${n}</span></a>`).join('')}
+  ${navigator.share ? `<button class="btn btn-primary" style="margin-bottom:12px;" onclick="nativeShare()">📤 Share to any app (Instagram, Snapchat, …)</button>` : ''}
+  <div class="share-grid">${opts.map(([n,c,href,ic])=>`<a class="share-opt" href="${escapeAttr(href)}" target="_blank" rel="noopener" onclick="setTimeout(closeSheet, 300)"><span class="share-dot" style="background:${c};">${ic}</span><span>${n}</span></a>`).join('')}
     <button class="share-opt" onclick="copyShareLink()"><span class="share-dot" style="background:#5B6B70;">${ICON_LINK}</span><span>Copy link</span></button></div>
   <div class="share-link"><input readonly value="${escapeAttr(d.url)}" aria-label="Share link" onclick="this.select()"><button class="btn btn-ghost btn-sm" onclick="copyShareLink()">Copy</button></div>`;
 }
 async function nativeShare(){
   const d = _shareTarget && shareData(_shareTarget.kind, _shareTarget.id); if(!d) return;
-  // With the photo: the link goes inside the text, since many apps (WhatsApp)
-  // drop the url field when files are shared.
-  const f = _shareFile;
-  try{
-    if(f) await navigator.share({ files:[f], title:d.title, text:d.text + '\n' + d.url });
-    else await navigator.share({ title:d.title, text:d.text, url:d.url });
-    closeSheet();
-  }catch(e){
-    if(f && e && e.name!=='AbortError'){ try{ await navigator.share({ title:d.title, text:d.text, url:d.url }); closeSheet(); }catch(e2){} }
-  }
+  try{ await navigator.share({ title:d.title, text:d.text, url:d.url }); closeSheet(); }catch(e){}
 }
 async function copyShareLink(){
   const d = _shareTarget && shareData(_shareTarget.kind, _shareTarget.id); if(!d) return;
@@ -15339,7 +15411,7 @@ function renderCustItem(){
             ${item.offersEnabled && (item.listingType||'buy_now')==='buy_now' ? `<span class="ip-cond ip-offers">Offers welcome</span>` : ''}
           </div>
           <h1 class="ip-name">${escapeAttr(item.name)}</h1>
-          ${itemIsMine(item) ? `<div class="ip-owner"><div class="ip-owner-st"><span class="muted">Your item</span><span class="status-pill ${itemLiveStatus(item).c}">${itemLiveStatus(item).t}</span></div>${itemStatusNoteHTML(item)}<button class="btn btn-outline btn-sm" onclick="ownerEditItem('${item.id}')">${lineIcon('pencil')} Edit item</button></div>` : ''}
+          ${itemIsMine(item) ? `<div class="ip-owner"><div class="ip-owner-st"><span class="muted">Your item</span><span class="status-pill ${itemLiveStatus(item).c}">${itemLiveStatus(item).t}</span></div>${itemStatusNoteHTML(item)}${ownerRelistHTML(item)}<button class="btn btn-outline btn-sm" onclick="ownerEditItem('${item.id}')">${lineIcon('pencil')} Edit item</button></div>` : ''}
           ${reviewSummaryChipHTML(item)}
           <div class="ip-price-row">
             <span class="price ip-price">${itemPriceLine(item)}</span>
@@ -15657,9 +15729,20 @@ function forYouScore(p, it){
 // orders them. Once the person has scrolled or loaded more, the items already
 // shown keep their places, so a top-up (whole catalogue, live refresh) only
 // adds below them.
+// All items mixes the stores (2026-12-11, the owner's ask: one big store filled
+// the whole list): the stores take turns, each in its own order, so no store
+// shows twice in a row while another still has items left.
+function mixStores(list){
+  const q = new Map();
+  list.forEach(it=>{ const k = it.businessId || ''; if(!q.has(k)) q.set(k, []); q.get(k).push(it); });
+  if(q.size < 2) return list;
+  const lanes = [...q.values()], out = [];
+  for(let r = 0; out.length < list.length; r++) lanes.forEach(l=>{ if(r < l.length) out.push(l[r]); });
+  return out;
+}
 function homeAllOrder(list, prof){
   const score = new Map(list.map(it=>[it.id, forYouScore(prof, it)]));
-  const sorted = prof ? list.map((it,i)=>[it,i]).sort((a,b)=>(score.get(b[0].id)-score.get(a[0].id)) || (a[1]-b[1])).map(x=>x[0]) : list;
+  const sorted = mixStores(prof ? list.map((it,i)=>[it,i]).sort((a,b)=>(score.get(b[0].id)-score.get(a[0].id)) || (a[1]-b[1])).map(x=>x[0]) : list);
   const key = homeOrderKey();
   if(_homeOrder && _homeOrder.key === key && (_homeShown || pageScrollY() > 300)){
     const by = new Map(list.map(it=>[it.id, it]));
@@ -18982,6 +19065,16 @@ function ownerRentalCardsHTML(item){
       <span class="rn-go" aria-hidden="true">›</span></button>`;
   };
   return `<div class="rent-now-wrap" aria-label="Rental status">${out.concat(next).map(card).join('')}</div>`;
+}
+// The owner's item page: an ended auction nobody bought gets Relist (and, when there
+// was a winner who didn't pay, the other choices too).
+function ownerRelistHTML(item){
+  if(!item || item.listingType!=='auction') return '';
+  const a = auctionForItem(item.id); if(!auctionCanRelist(a)) return '';
+  const st = auctionSellerState(a);
+  const why = st==='nobids' ? 'Nobody bid on it.' : st==='declined' ? 'The next bidder said no.' : `${a.offerRound>0?'The next bidder':'The winner'} didn't pay in time.`;
+  return `<div class="ip-relist"><p class="muted">${why} Put it up again, with a new price if you like.</p>
+    <div class="row" style="gap:8px; flex-wrap:wrap;"><button class="btn btn-primary btn-sm" onclick="openAuctionRelist('${a.id}')">${lineIcon('repeat')} Relist</button>${st==='nobids' ? '' : `<button class="btn btn-outline btn-sm" onclick="openSheet('auctionLapse','${a.id}')">Other choices</button>`}</div></div>`;
 }
 function ownerEditItem(id){ const it = DB.items.find(i=>i.id===id); if(!it) return; state.activeBizId = it.businessId; startEditItem(id); }
 function custOrderLineHTML(it, o){
