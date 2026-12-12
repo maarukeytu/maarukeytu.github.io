@@ -11004,20 +11004,39 @@ function bulkPhotoFor(r){
     const f = _bulkPhotos[k] || _bulkPhotos[k.replace(/\.[^.]+$/,'')];
     return f ? { kind:'file', file:f, how:'photo column' } : { kind:'missing', name:r.photo };
   }
+  const g = bulkAutoGroup(r);
+  return g ? { kind:'file', file:g.files[0], how:g.how + (g.files.length>1 ? ` · ${g.files.length} photos` : '') } : { kind:'none' };
+}
+// With the photo column empty, every picked photo named after the item's code
+// or name goes on it (2026-12-11, the owner's ask): LL0010.jpg first, then
+// LL0010-2.jpg, LL0010_3.jpg, "LL0010 (4).jpg" … in number order, up to PHOTO_MAX.
+// "LL0010-1.jpg" alone (no plain LL0010.jpg) works too.
+function bulkFileSlug(f){ return bulkSlug(f.name.replace(/\.[^.]+$/,'')); }
+function bulkSlugSfx(s){ const m = s.match(/^(.*\S) (\d{1,2})$/); return m ? { base:m[1], n:+m[2] } : null; }
+function bulkGroupFor(files, key){
+  const main = files.find(f=>bulkFileSlug(f)===key);
+  const extra = files.filter(f=>f!==main && (bulkSlugSfx(bulkFileSlug(f))||{}).base===key)
+    .sort((a,b)=>bulkSlugSfx(bulkFileSlug(a)).n - bulkSlugSfx(bulkFileSlug(b)).n);
+  return (main ? [main, ...extra] : extra).slice(0, PHOTO_MAX);
+}
+function bulkAutoGroup(r){
+  if(r.photo || r.override) return null;
   const files = [...new Set(Object.values(_bulkPhotos))];
-  if(!files.length) return { kind:'none' };
+  if(!files.length) return null;
   const text = ' '+bulkSlug((r.item.name||'')+' '+(r.item.description||''))+' ';
-  const byCode = files.find(f=>{ const b = bulkSlug(f.name.replace(/\.[^.]+$/,'')); return b.length>=3 && /\d/.test(b) && text.includes(' '+b+' '); });
-  if(byCode) return { kind:'file', file:byCode, how:'item code' };
+  const keys = new Set();
+  files.forEach(f=>{ const sl = bulkFileSlug(f); keys.add(sl); const x = bulkSlugSfx(sl); if(x) keys.add(x.base); });
+  const code = [...keys].filter(k=>k.length>=3 && /\d/.test(k) && text.includes(' '+k+' ')).sort((a,b)=>b.length-a.length)[0];
+  if(code){ const g = bulkGroupFor(files, code); if(g.length) return { files:g, how:'item code' }; }
   const nm = bulkSlug(r.item.name);
-  const byName = nm && files.find(f=>bulkSlug(f.name.replace(/\.[^.]+$/,''))===nm);
-  if(byName) return { kind:'file', file:byName, how:'item name' };
-  return { kind:'none' };
+  if(nm){ const g = bulkGroupFor(files, nm); if(g.length) return { files:g, how:'item name' }; }
+  return null;
 }
 // Picked photos no row uses, and photos used by more than one row.
 // Extra photos after the first in the photo column: "front.jpg | back.jpg | side.jpg"
 function bulkExtraPhotos(r){
-  if(!r.photo || r.override) return [];
+  if(r.override) return [];
+  if(!r.photo){ const g = bulkAutoGroup(r); return g ? g.files.slice(1).map(f=>({ kind:'file', file:f })) : []; }
   return r.photo.split('|').slice(1, PHOTO_MAX).map(x=>x.trim()).filter(Boolean).map(nm=>{
     if(/^https?:\/\//i.test(nm)) return { kind:'url', url:nm };
     const k = nm.split(/[\\/]/).pop().toLowerCase(); const f = _bulkPhotos[k] || _bulkPhotos[k.replace(/\.[^.]+$/,'')];
@@ -11164,7 +11183,7 @@ function sheetBulkItems(){
     <label for="bulkZipFile" class="filebtn">🗜️ Upload a .zip of photos</label>
     <input type="file" accept="image/*" multiple id="bulkPhotoFiles" style="display:none;" onchange="onBulkPhotos(event)">
     <label for="bulkPhotoFiles" class="filebtn" style="margin-top:8px;">🖼️ ${bulkPhotoCount() ? `${bulkPhotoCount()} photo${bulkPhotoCount()===1?'':'s'} ready · add more photos` : 'Or choose photos (optional)'}</label>
-    <p class="muted" style="font-size:.8em; margin-top:6px;">Upload one .zip with all the photos, or pick the photos named in the sheet's <strong>photo</strong> column (you can select many at once). If that column is empty, a photo named after the item's code or name is used (e.g. LL0010.jpg). Check each item's photo below; use Change photo to fix one. Items without a photo can get one later in Edit item.</p>
+    <p class="muted" style="font-size:.8em; margin-top:6px;">Upload one .zip with all the photos, or pick the photos named in the sheet's <strong>photo</strong> column (you can select many at once). If that column is empty, photos named after the item's code or name are used: LL0010.jpg, and for more photos of the same item LL0010-2.jpg, LL0010-3.jpg … (up to 5). Check each item's photo below; use Change photo to fix one. Items without a photo can get one later in Edit item.</p>
   </div>
 
   ${_bulk && _bulk.fatal ? `<div class="card notice-warn" style="margin-top:12px;">${_bulk.fatal}</div>` : ''}
