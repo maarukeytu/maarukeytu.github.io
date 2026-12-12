@@ -3326,16 +3326,45 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 @media (min-width:1600px){
   .ord-grid, .card-list.ord-grid{ grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); }
 }
+
+  /* ===== Opening screen, light (2026-12-12, the owner's brief): a warm gold
+     to soft cream background, the dark charcoal logo tile pops in with a soft
+     bounce, water ripples spread out under it while the app loads, and
+     Maarukeytu.app fades in below in dark charcoal. Replaces the bronze
+     screen's rays, sparkles and spinning ring. ===== */
+  .splash{background:radial-gradient(70% 45% at 50% 40%, rgba(255,250,236,.85), transparent 70%), linear-gradient(180deg, #E6C67A 0%, #F1DDA8 38%, #FBF8F1 100%) !important; color:#262219 !important;}
+  .sp-rays, .sp-sparks, .sp-ring, .sp-bar{display:none !important;}
+  .sp-mid{position:relative;}
+  .sp-mark{background:#262219 !important; border:1px solid rgba(230,198,122,.55) !important;
+    box-shadow:0 26px 50px -22px rgba(38,34,25,.55), 0 10px 24px -14px rgba(38,34,25,.35), inset 0 1px 0 rgba(255,236,190,.18) !important;
+    -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+    animation:spBounce 1s cubic-bezier(.22,1.3,.36,1) both !important;}
+  @keyframes spBounce{0%{opacity:0; transform:scale(.55);} 55%{opacity:1; transform:scale(1.07);} 75%{transform:scale(.97);} 100%{opacity:1; transform:none;}}
+  .sp-shine{animation:spShine 1.3s ease .9s both !important;}
+  .sp-ripple{position:absolute; left:50%; top:96px; width:0; height:0; z-index:0; pointer-events:none;}
+  .sp-ripple i{position:absolute; left:-60px; top:-14px; width:120px; height:28px; border-radius:50%; border:2px solid rgba(138,101,18,.38); opacity:0;
+    animation:spRipple 2.4s cubic-bezier(.2,.6,.3,1) infinite;}
+  .sp-ripple i:nth-child(2){animation-delay:.8s;} .sp-ripple i:nth-child(3){animation-delay:1.6s;}
+  @keyframes spRipple{0%{opacity:0; transform:scale(.45);} 15%{opacity:.9;} 100%{opacity:0; transform:scale(2.3);}}
+  .sp-name{color:#262219 !important; background:none !important; -webkit-text-stroke:.6px #262219 !important; filter:none !important; text-shadow:0 2px 10px rgba(255,250,236,.6) !important;
+    animation:spFadeUp .9s ease .55s both !important;}
+  .sp-name span{opacity:.7;}
+  .sp-tag{color:rgba(58,42,12,.62) !important; animation:spFadeUp .9s ease .85s both !important;}
+  @keyframes spFadeUp{from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;}}
+  .sp-sea .w1{fill:rgba(201,150,46,.10) !important;} .sp-sea .w2{fill:rgba(201,150,46,.16) !important;}
+  @media (prefers-reduced-motion:reduce){
+    .sp-mark, .sp-name, .sp-tag, .sp-shine{animation:none !important;}
+    .sp-ripple i{animation:none; opacity:.35; transform:scale(1.4);}
+    .sp-ripple i:nth-child(n+2){display:none;}
+  }
 </style>
 </head>
 <body>
 
 <div class="toast-wrap" id="toastWrap"><div id="toast" class="toast"></div></div>
 <div id="app"><div class="splash" role="status" aria-label="Opening Maarukeytu">
-  <div class="sp-rays" aria-hidden="true"></div>
-  <div class="sp-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="sp-mid">
-    <svg class="sp-ring" viewBox="0 0 160 160" aria-hidden="true"><circle class="t" cx="80" cy="80" r="74"/><circle class="a" cx="80" cy="80" r="74"/></svg>
+    <div class="sp-ripple" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="sp-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 80V52H76V80H69V64a8 8 0 0 0-16 0V80H47V64a8 8 0 0 0-16 0V80Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><span class="sp-shine"></span></div>
     <div class="sp-name">Maarukeytu<span>.app</span></div>
     <div class="sp-tag">The market of every island</div>
