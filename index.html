@@ -2958,7 +2958,6 @@
 .auc-sort.on svg{color:#fff;}
 .auc-sort select:focus-visible{outline:2px solid var(--lagoon-500); outline-offset:2px;}
 .home-more{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:22px 0 10px; color:var(--ink-dim); font-size:.85em; font-weight:600;}
-.home-more .home-count{margin:0;}
 .home-more .home-more-btn{width:auto; min-width:220px; max-width:100%; padding:12px 28px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-size:1.05em; font-weight:700; border-radius:999px; background:rgba(255,255,255,.85); color:var(--lagoon-700); border:1.5px solid rgba(138,101,18,.45); box-shadow:0 6px 18px rgba(138,101,18,.14);}
 .home-more .home-more-btn:hover{background:#fff; border-color:var(--lagoon-700);}
 .home-more .home-more-btn:disabled{opacity:.7;}
@@ -15879,7 +15878,7 @@ function homeAllHTML(list, prof, desk){
         <div class="top-grid${desk?' desk-grid':''}" id="homeGrid">
           ${list.length ? list.slice(0, shown).map(i=>topSellingCardHTML(i)).join('') : `<div class="empty" style="grid-column:1/-1;"><span class="ic">📭</span>${empty}</div>`}
         </div>
-        ${more ? `<div class="home-more"><p class="home-count">Showing ${Math.min(shown, list.length)}${_itemsPartial ? '' : ' of ' + list.length}</p><button type="button" class="btn home-more-btn" id="homeMoreBtn" onclick="homeShowMore()">Show more${_itemsPartial ? '' : ' (' + Math.min(homeStep(), list.length - shown) + ')'}</button></div>`
+        ${more ? `<div class="home-more"><button type="button" class="btn home-more-btn" id="homeMoreBtn" onclick="homeShowMore()">Show more</button></div>`
           : list.length > homeStep() ? `<p class="home-end">You've seen everything here</p>` : ''}
       </${desk?'section':'div'}>`;
 }
