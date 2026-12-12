@@ -1796,6 +1796,12 @@
      Phones: a full-screen page, the aerial atoll filling the top, the form on
      a white card that rises over the water. PC: a two-panel dialog, art left.
      The one bold thing is the art; the form stays calm and plain. */
+  .otp-note{margin:6px 2px 0; font-size:.78em; color:var(--ink-dim);}
+  .otp-code{letter-spacing:.42em; font-size:1.25em !important; font-weight:700; font-variant-numeric:tabular-nums;}
+  .otp-links{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:12px;}
+  .otp-links .link-btn{padding-left:0;}
+  .otp-links .link-btn:disabled{opacity:.55; cursor:default;}
+  .btn.is-busy{opacity:.7; pointer-events:none;}
   .auth-wrap .backdrop{background:rgba(6,43,79,.55); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
   .sheet.glass.auth-sheet{padding:0; max-width:none; height:100%; max-height:none; border-radius:0; background:#fff; display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain;}
   .auth-sheet .sheet-close{top:calc(14px + env(safe-area-inset-top)); background:rgba(255,255,255,.18); color:#fff; border:1px solid rgba(255,255,255,.35); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);}
@@ -8845,6 +8851,8 @@ function sheetHTML(){
   else if(state.sheet==='signIn') body = sheetSignIn();
   else if(state.sheet==='signUp') body = sheetSignUp();
   else if(state.sheet==='verifyEmail') body = sheetVerifyEmail();
+  else if(state.sheet==='verifyPhone') body = sheetVerifyPhone();
+  else if(state.sheet==='resetPhone') body = sheetResetPhone();
   else if(state.sheet==='setupMobile') body = sheetSetupMobile();
   else if(state.sheet==='policy') body = sheetPolicy();
   else if(state.sheet==='itemDetail') body = sheetItemDetail();
@@ -8856,7 +8864,7 @@ function sheetHTML(){
   else if(state.sheet==='bookingDetailCust') body = sheetBookingDetailCust();
   else if(state.sheet==='uploadBookingSlip') body = sheetUploadBookingSlip();
   const dismissable = state.sheet!=='verifyEmail' && state.sheet!=='setupMobile';
-  const auth = state.sheet==='signIn' || state.sheet==='signUp';
+  const auth = state.sheet==='signIn' || state.sheet==='signUp' || state.sheet==='verifyPhone' || state.sheet==='resetPhone';
   return `
   <div class="sheet-wrap${state.sheetClosing?'':' show'}${auth?' auth-wrap':''}" id="sheetWrap">
     <div class="backdrop" ${dismissable?`onclick="closeSheet()"`:''}></div>
@@ -18125,9 +18133,15 @@ function sheetSignIn(){
   <div class="auth-alt"><span>New to Maarukeytu?</span><button class="auth-alt-btn" onclick="openSignUp(state.sheetData)">Create an account</button></div>`;
 }
 async function sendPasswordReset(){
-  if(!fbAuth){ toast("Can't reach the sign-in service. Check your connection",'bad'); return; }
   const id = val('auth_identifier');
   let email = id && id.includes('@') ? id : null;
+  if(!email && !_otpEmailOnly){
+    _phoneFlow = { purpose:'reset', phone: otpLocalPhone(id) || '', sentAt: 0, wait: 60, step: 'phone',
+      intent: state.sheetData && state.sheetData.intent };
+    openSheet('resetPhone');
+    return;
+  }
+  if(!fbAuth){ toast("Can't reach the sign-in service. Check your connection",'bad'); return; }
   if(id && !email && sb){
     // Reset by mobile number: the server sends the email; it never tells the
     // browser which address belongs to the number.
@@ -18170,12 +18184,15 @@ async function signInWithIdentifierPassword(){
     openSheet('verifyEmail');
     return;
   }
+  await finishSignedIn(u, pass, 'Signed in!');
+}
+async function finishSignedIn(u, pass, msg){
   await u.getIdToken(true);
   applySession(fbSession(u));
   await unlockMyPrivateKey(u.uid, pass);
   await loadDB();   // reload as the signed-in user (orders, addresses, ...)
   closeSheet();
-  toast('Signed in!');
+  toast(msg);
   try{ await handlePostAuth(true); }catch(e){ console.error(e); }
   render();
 }
@@ -18192,8 +18209,9 @@ function sheetSignUp(){
   <div class="field" style="margin-top:14px;"><label>Full name</label>
     <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_USER}</span><input id="su_name" placeholder="Your full name" value="${escapeAttr(d.name)}"></div>
   </div>
-  <div class="field"><label>Mobile number</label>
-    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_PHONE}</span><input id="su_phone" placeholder="7XXXXXX" value="${escapeAttr(d.phone)}"></div>
+  <div class="field"><label for="su_phone">Mobile number</label>
+    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_PHONE}</span><input id="su_phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="7XXXXXX" value="${escapeAttr(d.phone)}"></div>
+    <p class="otp-note">We'll text a code to this number to confirm it.</p>
   </div>
   <div class="field"><label>Email address</label>
     <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_MAIL}</span><input id="su_email" type="email" placeholder="you@example.com" value="${escapeAttr(d.email)}"></div>
@@ -18217,7 +18235,7 @@ function sheetSignUp(){
     <span class="chk-circle">${checkmarkSvg()}</span>
     <div class="txt">I agree to the <button type="button" class="link-inline" onclick="openPolicyFromSignup('privacy')">Privacy Policy</button>, <button type="button" class="link-inline" onclick="openPolicyFromSignup('payment')">Payment Policy</button>, <button type="button" class="link-inline" onclick="openPolicyFromSignup('delivery')">Delivery Policy</button> and <button type="button" class="link-inline" onclick="openPolicyFromSignup('refund')">Return &amp; Refund Policy</button>.</div>
   </label>
-  <button class="btn btn-primary" onclick="submitSignUp()">Create account</button>
+  <button class="btn btn-primary" id="su_go" onclick="submitSignUp()">Create account</button>
   <p class="muted" style="margin-top:14px;">Already have an account? <button class="link-btn" onclick="openSheet('signIn', {intent:'${_signupIntent||''}'})">Sign in</button></p>`;
 }
 async function submitSignUp(){
@@ -18225,7 +18243,8 @@ async function submitSignUp(){
   const name = val('su_name'), phone = val('su_phone'), email = val('su_email'), pass = val('su_password');
   const policyBox = document.getElementById('su_policy');
   if(!name){ toast('Enter your full name','bad'); return; }
-  if(phone && !/^[79]\d{6}$/.test(phone)){ toast('Enter a valid mobile number, or leave it blank for now','bad'); return; }
+  const mob = otpLocalPhone(phone);
+  if(!mob){ toast('Enter your Maldives mobile number (7 digits, starting with 7 or 9)','bad'); return; }
   if(!email || !email.includes('@')){ toast('Enter a valid email','bad'); return; }
   if(!pass || pass.length<6){ toast('Password must be at least 6 characters','bad'); return; }
   if(!policyBox || !policyBox.checked){ toast('Please agree to the policies to continue','bad'); return; }
@@ -18235,7 +18254,18 @@ async function submitSignUp(){
   // on customer home once it finished with no indication to continue into setup.
   if(_signupRole==='seller') state.pendingIntent = 'business';
   else if(_signupRole==='delivery') state.pendingIntent = 'delivery';
-  _pendingSignupPhone = phone || null;
+  _pendingSignupPhone = mob;
+  if(!fbAuth){ toast("Can't reach the sign-in service. Check your connection and reload",'bad'); return; }
+  // The phone code is the check (2026-12-12): text a code, then the server
+  // creates the account. Only if SMS isn't set up does the email link flow run.
+  captureSignupDraft();
+  const sent = await phoneOtp({ action:'send', phone: mob, purpose:'signup' }, 'su_go');
+  if(sent.ok){
+    _phoneFlow = { purpose:'signup', phone: mob, name, email, pass, sentAt: Date.now(), wait: (sent.data && sent.data.seconds) || 60 };
+    openSheet('verifyPhone');
+    return;
+  }
+  if(!otpFallback(sent)){ toast(sent.msg,'bad'); return; }
   _signupInFlight = true;
   if(!fbAuth){ _signupInFlight = false; toast("Can't reach the sign-in service. Check your connection and reload",'bad'); return; }
   let cred;
@@ -18413,6 +18443,151 @@ async function resendVerifyCode(){
   try{ await fbSendVerification(u); }catch(e){ _verifySendError = fbErrorText(e); render(); toast(_verifySendError,'bad'); return; }
   _verifySendError = ''; startVerifyCooldown(60); render();
   toast('Email sent again. Check your inbox and spam folder');
+}
+// ---- SMS codes (2026-12-12, MsgOwl, the phone-otp edge function) ----
+// Sign-up texts a code to the number and the server creates the account once
+// it checks out (no email link). Forgot password texts a code to the
+// account's number and sets the new password. If SMS isn't set up on the
+// server (or the function isn't there), both fall back to the email flows.
+let _phoneFlow = null;      // { purpose, phone, name?, email?, pass?, sentAt, wait, step?, intent? }
+let _otpEmailOnly = false;  // the server said SMS isn't set up: use email this visit
+let _otpTimer = null;
+function otpLocalPhone(p){
+  let d = String(p||'').replace(/\D/g,'');
+  if(d.length===10 && d.startsWith('960')) d = d.slice(3);
+  return /^[79]\d{6}$/.test(d) ? d : null;
+}
+function otpFallback(r){
+  if(r.code==='sms_not_configured' || r.code==='unavailable'){ _otpEmailOnly = true; return true; }
+  return false;
+}
+async function phoneOtp(body, btnId){
+  if(!sb) return { ok:false, code:'unavailable', msg:"Can't reach the sign-in service" };
+  const btn = btnId && document.getElementById(btnId);
+  if(btn){ if(btn.disabled) return { ok:false, code:'busy', msg:'One moment…' }; btn.disabled = true; btn.classList.add('is-busy'); }
+  try{
+    const { data, error } = await sb.functions.invoke('phone-otp', { body });
+    if(!error && data && !data.error) return { ok:true, data };
+    let b = data, status = 0;
+    try{ if(error && error.context){ status = error.context.status || 0; b = await error.context.json(); } }catch(_){}
+    if(!b && (status===404 || (error && error.name==='FunctionsFetchError'))) return { ok:false, code:'unavailable', msg:"Can't reach the sign-in service" };
+    return { ok:false, code:(b && b.code) || '', msg:(b && b.error) || 'Something went wrong. Try again' };
+  }catch(e){ return { ok:false, code:'unavailable', msg:"Can't reach the sign-in service. Check your connection" }; }
+  finally{ if(btn){ btn.disabled = false; btn.classList.remove('is-busy'); } }
+}
+function otpWaitLeft(){ const f = _phoneFlow; return f && f.sentAt ? Math.max(0, Math.ceil((f.sentAt + f.wait*1000 - Date.now())/1000)) : 0; }
+function otpTick(){
+  const b = document.getElementById('otpResend');
+  if(!b){ clearInterval(_otpTimer); _otpTimer = null; return; }
+  const left = otpWaitLeft();
+  b.disabled = left > 0;
+  b.textContent = left > 0 ? `Send a new code in ${left}s` : 'Send a new code';
+}
+function ensureOtpTimer(){ if(!_otpTimer) _otpTimer = setInterval(otpTick, 1000); setTimeout(otpTick, 0); }
+function otpMasked(p){ return p ? `${p.slice(0,3)} ${p.slice(3)}` : ''; }
+function otpCodeFieldHTML(){
+  return `<div class="field auth-field"><label for="otp_code">6-digit code</label>
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="otp_code" class="otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,6)"></div>
+  </div>`;
+}
+function sheetVerifyPhone(){
+  const f = _phoneFlow || {};
+  ensureOtpTimer();
+  return `
+  <h2 id="authTitle" class="auth-title">Enter your code</h2>
+  <p class="auth-lede">We texted a 6-digit code to <strong>+960 ${escapeAttr(otpMasked(f.phone))}</strong>. It expires in 5 minutes.</p>
+  ${otpCodeFieldHTML().replace('placeholder="••••••"', 'placeholder="••••••" onkeydown="if(event.key===\'Enter\') submitPhoneSignup()"')}
+  <button class="btn btn-primary auth-go" id="otpGo" onclick="submitPhoneSignup()">Confirm and create account</button>
+  <div class="otp-links">
+    <button type="button" class="link-btn" id="otpResend" onclick="resendPhoneCode()" ${otpWaitLeft()>0?'disabled':''}>Send a new code</button>
+    <button type="button" class="link-btn" onclick="openSheet('signUp', {intent:'${_signupIntent||''}'})">Change number</button>
+  </div>`;
+}
+async function resendPhoneCode(){
+  const f = _phoneFlow; if(!f || otpWaitLeft()>0) return;
+  const r = await phoneOtp({ action:'send', phone: f.phone, purpose: f.purpose }, 'otpResend');
+  if(!r.ok){ toast(r.msg,'bad'); return; }
+  f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code';
+  toast('New code sent');
+  otpTick();
+}
+async function submitPhoneSignup(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const code = val('otp_code');
+  if(!/^\d{6}$/.test(code||'')){ toast('Enter the 6-digit code from the text message','bad'); return; }
+  const r = await phoneOtp({ action:'signup', phone: f.phone, code, name: f.name, email: f.email, password: f.pass }, 'otpGo');
+  if(!r.ok){ toast(r.msg,'bad'); return; }
+  const email = (r.data && r.data.email) || f.email, pass = f.pass;
+  _signupInFlight = true;
+  let cred;
+  try{ cred = await fbAuth.signInWithEmailAndPassword(email, pass); }
+  catch(e){ _signupInFlight = false; toast('Your account is ready. Sign in with your mobile number and password','good'); openSheet('signIn'); return; }
+  _phoneFlow = null; _pendingSignupPhone = null;
+  state.customerPhone = f.phone;
+  _signupInFlight = false;
+  await finishSignedIn(cred.user, pass, "Number confirmed. Welcome to Maarukeytu!");
+}
+function sheetResetPhone(){
+  const f = _phoneFlow || { step:'phone', phone:'' };
+  const codeStep = f.step === 'code';
+  if(codeStep) ensureOtpTimer();
+  return `
+  <h2 id="authTitle" class="auth-title">Reset your password</h2>
+  ${codeStep
+    ? `<p class="auth-lede">We texted a 6-digit code to <strong>+960 ${escapeAttr(otpMasked(f.phone))}</strong>. Enter it and choose a new password.</p>
+      ${otpCodeFieldHTML()}
+      <div class="field auth-field"><label for="otp_pass">New password</label>
+        <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="otp_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter') submitPhoneReset()">
+          <button type="button" class="ai-eye" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPass(this)">${ICON_AUTH_EYE}</button></div>
+      </div>
+      <button class="btn btn-primary auth-go" id="otpGo" onclick="submitPhoneReset()">Set new password</button>
+      <div class="otp-links">
+        <button type="button" class="link-btn" id="otpResend" onclick="resendPhoneCode()" ${otpWaitLeft()>0?'disabled':''}>Send a new code</button>
+        <button type="button" class="link-btn" onclick="otpResetBack()">Change number</button>
+      </div>`
+    : `<p class="auth-lede">Enter the mobile number on your account. We'll text you a code to set a new password.</p>
+      <div class="field auth-field"><label for="otp_phone">Mobile number</label>
+        <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_PHONE}</span><input id="otp_phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="7XXXXXX" value="${escapeAttr(f.phone||'')}" onkeydown="if(event.key==='Enter') sendResetCode()"></div>
+      </div>
+      <button class="btn btn-primary auth-go" id="otpSend" onclick="sendResetCode()">Text me a code</button>`}
+  <div class="auth-alt"><span>Signed up with an email?</span><button class="auth-alt-btn" onclick="otpResetByEmail()">Reset by email</button></div>
+  <div class="auth-alt" style="margin-top:4px;"><span>Remembered it?</span><button class="auth-alt-btn" onclick="openSheet('signIn', {intent:'${(f.intent||'')}'})">Back to sign in</button></div>`;
+}
+function otpResetBack(){ if(_phoneFlow){ _phoneFlow.step = 'phone'; } render(); }
+function otpResetByEmail(){
+  const intent = _phoneFlow && _phoneFlow.intent;
+  openSheet('signIn', { intent });
+  setTimeout(()=>{ const el = document.getElementById('auth_identifier'); if(el){ el.focus(); } toast('Type your email above, then tap Forgot password?'); _otpEmailOnly = true; }, 60);
+}
+async function sendResetCode(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const phone = otpLocalPhone(val('otp_phone'));
+  if(!phone){ toast('Enter your Maldives mobile number (7 digits, starting with 7 or 9)','bad'); return; }
+  f.phone = phone;
+  const r = await phoneOtp({ action:'send', phone, purpose:'reset' }, 'otpSend');
+  if(r.ok){ f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code'; render(); setTimeout(()=>{ const el = document.getElementById('otp_code'); if(el) el.focus(); }, 60); return; }
+  if(otpFallback(r)){
+    // SMS isn't set up yet: the old reset email to the account's address.
+    const { data, error } = await sb.functions.invoke('phone-login', { body: { action:'reset', phone } });
+    if(error){ toast('Could not send the reset email','bad'); return; }
+    toast((data && data.message) || 'If that number has an account, we sent a reset email');
+    return;
+  }
+  toast(r.msg,'bad');
+}
+async function submitPhoneReset(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const code = val('otp_code'), pass = val('otp_pass');
+  if(!/^\d{6}$/.test(code||'')){ toast('Enter the 6-digit code from the text message','bad'); return; }
+  if(!pass || pass.length < 6){ toast('Use a password with at least 6 characters','bad'); return; }
+  const r = await phoneOtp({ action:'reset', phone: f.phone, code, password: pass }, 'otpGo');
+  if(!r.ok){ toast(r.msg,'bad'); return; }
+  if(f.intent==='business' || f.intent==='delivery' || f.intent==='sell') state.pendingIntent = f.intent;
+  let cred;
+  try{ cred = await fbAuth.signInWithEmailAndPassword(r.data.email, pass); }
+  catch(e){ toast('Password changed. Sign in with your mobile number and new password','good'); openSheet('signIn'); return; }
+  _phoneFlow = null;
+  await finishSignedIn(cred.user, pass, 'Password changed. You\'re signed in!');
 }
 function sheetSetupMobile(){
   return `
