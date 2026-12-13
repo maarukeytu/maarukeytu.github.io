@@ -10,6 +10,12 @@
 //           code is the check) and its user_profiles row; { ok, email }
 //   { action:'reset',  phone, code, password }
 //        -> sets the account's new password; { ok, email }
+//   { action:'send', phone, purpose:'change' }   (signed in: Authorization
+//        Bearer <Firebase ID token>) -> texts a code to the NEW number, which
+//        must not belong to another account
+//   { action:'change', phone, code }              (signed in)
+//        -> saves it as the account's mobile number; { ok, phone }
+//        (2026-12-13: the app can't change a saved number any other way)
 //
 // Secrets (Supabase -> Edge Functions -> Secrets):
 //   MSGOWL_API_KEY            MsgOwl API key
@@ -40,6 +46,21 @@ const MSGOWL_API_KEY = Deno.env.get("MSGOWL_API_KEY") ?? "";
 const MSGOWL_SENDER_ID = Deno.env.get("MSGOWL_SENDER_ID") ?? "";
 const SA_RAW = Deno.env.get("FIREBASE_SERVICE_ACCOUNT") ?? "";
 const PEPPER = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const FIREBASE_API_KEY = Deno.env.get("FIREBASE_API_KEY") ?? "AIzaSyDH1UV0oqOW2ftAd-KqoJF2yuKeR0H6QF8";
+
+// The signed-in person, from their Firebase ID token (checked by Google).
+async function signedInUser(req: Request): Promise<{ uid: string; email: string } | null> {
+  const t = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!t || t.split(".").length !== 3) return null;
+  const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Referer": "https://maarukeytu.app/" },
+    body: JSON.stringify({ idToken: t }),
+  }).catch(() => null);
+  if (!r || !r.ok) return null;
+  const u = (await r.json().catch(() => ({})))?.users?.[0];
+  return u?.localId ? { uid: String(u.localId), email: String(u.email ?? "").toLowerCase() } : null;
+}
 
 function serviceAccount(): { client_email: string; private_key: string; project_id: string } | null {
   try {
@@ -133,9 +154,14 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: prof } = await db.from("user_profiles").select("user_id,email").eq("phone", phone).maybeSingle();
 
+  const me = (action === "change" || body.purpose === "change") ? await signedInUser(req) : null;
+  if ((action === "change" || body.purpose === "change") && !me) return fail("Sign in again, then try once more", 401, "signed_out");
+
   if (action === "send") {
-    const purpose = body.purpose === "reset" ? "reset" : "signup";
+    const purpose = body.purpose === "reset" ? "reset" : body.purpose === "change" ? "change" : "signup";
     if (purpose === "signup" && prof) return fail("This number already has an account. Sign in, or use Forgot password", 409, "phone_taken");
+    if (purpose === "change" && prof && prof.user_id === me!.uid) return fail("That's already your number", 409, "same_phone");
+    if (purpose === "change" && prof) return fail("This number belongs to another account", 409, "phone_taken");
     if (purpose === "reset" && !prof) return fail("No account uses this number. Check it, or create an account", 404, "no_account");
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null;
     const hourAgo = new Date(Date.now() - 3600_000).toISOString();
@@ -156,15 +182,15 @@ Deno.serve(async (req) => {
       expires_at: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(),
     });
     if (error) { console.error(error); return fail("Could not send the code. Try again", 500); }
-    const what = purpose === "reset" ? "reset your password" : "create your account";
+    const what = purpose === "reset" ? "reset your password" : purpose === "change" ? "change your mobile number" : "create your account";
     const sent = await sendSms(phone, `${code} is your Maarukeytu code to ${what}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`);
     if (!sent) return fail("The text message couldn't be sent. Try again in a minute", 502, "sms_failed");
     return json({ ok: true, seconds: RESEND_SECONDS });
   }
 
-  if (action !== "signup" && action !== "reset") return fail("Unknown action");
+  if (action !== "signup" && action !== "reset" && action !== "change") return fail("Unknown action");
   const password = String(body.password ?? "");
-  if (password.length < 6) return fail("Use a password with at least 6 characters");
+  if (action !== "change" && password.length < 6) return fail("Use a password with at least 6 characters");
 
   // Check the code: the newest unused one for this number and purpose.
   const code = String(body.code ?? "").replace(/\D/g, "");
@@ -182,6 +208,20 @@ Deno.serve(async (req) => {
   const { data: claimed } = await db.from("phone_otps").update({ used_at: new Date().toISOString() })
     .eq("id", otp.id).is("used_at", null).select("id");
   if (!claimed || !claimed.length) return fail("This code was already used. Tap Send a new code", 400, "code_expired");
+
+  if (action === "change") {
+    if (prof && prof.user_id !== me!.uid) return fail("This number belongs to another account", 409, "phone_taken");
+    const { data: mine } = await db.from("user_profiles").select("user_id").eq("user_id", me!.uid).maybeSingle();
+    const { error: cErr } = mine
+      ? await db.from("user_profiles").update({ phone }).eq("user_id", me!.uid)
+      : await db.from("user_profiles").insert({ user_id: me!.uid, phone, email: me!.email || null });
+    if (cErr) {
+      console.error("change", cErr);
+      if ((cErr as { code?: string }).code === "23505") return fail("This number belongs to another account", 409, "phone_taken");
+      return fail("Could not save the number. Try again", 500);
+    }
+    return json({ ok: true, phone });
+  }
 
   if (action === "reset") {
     if (!prof) return fail("No account uses this number", 404, "no_account");

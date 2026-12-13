@@ -1189,7 +1189,11 @@
   .btn-primary.danger-bg{background:#D92D20 !important; background-image:none !important; color:#fff !important; border-color:#D92D20 !important;}
   .btn-primary.danger-bg:disabled{opacity:.45;}
   .del-store-h{padding-right:44px;}
-  .del-store-btn{width:100%; color:var(--red) !important; border-color:rgba(217,45,32,.45) !important;}
+  .cs-phone{display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:42px;}
+.cs-phone .btn{width:auto; flex:none;}
+.cp-h{padding-right:44px;}
+.cp-h + p{padding-right:34px;}
+.del-store-btn{width:100%; color:var(--red) !important; border-color:rgba(217,45,32,.45) !important;}
   .del-store-list{margin:6px 0 14px; padding-right:0; padding-left:18px; font-size:.9em; line-height:1.5;}
   .del-store-list li{margin-bottom:4px;}
   .del-store-list li:first-child{padding-right:34px;}
@@ -8992,6 +8996,7 @@ function sheetHTML(){
   else if(state.sheet==='delSignup') body = sheetDelSignup();
   else if(state.sheet==='bizSettings') body = sheetBizSettings();
   else if(state.sheet==='deleteStore') body = sheetDeleteStore();
+    else if(state.sheet==='changePhone') body = sheetChangePhone();
   else if(state.sheet==='sfSection') body = sheetSfSection();
   else if(state.sheet==='sfHeader') body = sheetSfHeader();
   else if(state.sheet==='connectSwipe') body = sheetConnectSwipe();
@@ -12902,6 +12907,9 @@ function sheetCustSettings(){
   <h2>Settings</h2>
   <div class="field"><label>Display name</label><input id="cs_name" value="${escapeAttr(state.customerName)}"></div>
   ${sb && state.authed ? `<div class="field"><label>Email</label><input value="${escapeAttr(state.customerEmail)}" disabled style="opacity:.65;"></div>` : ''}
+  ${sb && state.authed ? `<div class="field"><label>Mobile number</label>
+    <div class="cs-phone"><span>${state.customerPhone ? '+960 '+escapeAttr(otpMasked(otpLocalPhone(state.customerPhone)||state.customerPhone)) : '<span class="muted">Not added</span>'}</span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="openChangePhone()">${state.customerPhone ? 'Change' : 'Add'}</button></div></div>` : ''}
   <button class="btn btn-primary" onclick="saveCustSettings()">Save changes</button>
   <div class="divider"></div>
   ${sb && state.authed ? `<button class="btn btn-outline" onclick="closeSheet(); openAddressBook();">📍 Delivery addresses</button><div class="divider"></div>` : ''}
@@ -17237,6 +17245,7 @@ function toggleOptChip(btn){
   const list = parseOptValues(hid.value); const v = btn.getAttribute('data-v');
   const k = list.indexOf(v); if(k>=0) list.splice(k,1); else list.push(v);
   hid.value = list.join(', '); btn.classList.toggle('on', k<0); btn.setAttribute('aria-pressed', String(k<0));
+  const tick = row.querySelector('input[data-opt-on]'); if(tick && !tick.checked && list.length){ tick.checked = true; row.classList.remove('off'); }
   updateOptSummary(row);
 }
 function addOptValues(btn){
@@ -17247,13 +17256,19 @@ function addOptValues(btn){
   row.querySelector('.opt-chips').innerHTML = optChipsHTML(hid.getAttribute('data-opt-name'), list);
   updateOptSummary(row);
 }
+// Clothes and sports gear: the box starts open with Size ticked, so the size
+// chips show straight away (2026-12-13, the owner's ask: Edit item seemed to
+// have no size choice while it sat folded).
+const SIZE_FIRST_CATS = ['Fashion','Sports & Outdoors'];
 function optionsEditorHTML(prefix, cat, opts, open){
   opts = opts || {};
+  const sizeFirst = SIZE_FIRST_CATS.includes(cat);
+  if(sizeFirst) open = true;
   const names = [...new Set([...(CATEGORY_OPTIONS[cat] || ['Option']), ...Object.keys(opts)])];
   return `<details class="opt-editor" id="${prefix}_opts" data-cat="${escapeAttr(cat||'')}"${open?' open':''}>
-    <summary class="opt-head"><span class="opt-head-txt"><strong>Options (optional)</strong><span class="muted opt-sum">${optSummaryText(opts)}</span></span>${ICON_CHEVRON_DOWN}</summary>
+    <summary class="opt-head"><span class="opt-head-txt"><strong>${sizeFirst ? 'Sizes and options' : 'Options (optional)'}</strong><span class="muted opt-sum">${optSummaryText(opts)}</span></span>${ICON_CHEVRON_DOWN}</summary>
     <p class="muted opt-help">Tick the options this item comes in, then tap its choices. Customers pick one of each before adding to cart.</p>
-    ${names.map(n=>{ const on = (opts[n]||[]).length>0; return `<div class="opt-row opt-row-chips${on?'':' off'}">
+    ${names.map(n=>{ const on = (opts[n]||[]).length>0 || (sizeFirst && n==='Size'); return `<div class="opt-row opt-row-chips${on?'':' off'}">
       <label class="chk-row opt-pick"><input type="checkbox" data-opt-on ${on?'checked':''} onchange="toggleOptRow(this)"><span class="chk-circle">${checkmarkSvg()}</span><span>${escapeAttr(n)}</span></label>
       <div class="opt-body">
       <input type="hidden" data-opt-name="${escapeAttr(n)}" value="${escapeAttr((opts[n]||[]).join(', '))}">
@@ -18831,7 +18846,11 @@ async function phoneOtp(body, btnId){
   const btn = btnId && document.getElementById(btnId);
   if(btn){ if(btn.disabled) return { ok:false, code:'busy', msg:'One moment…' }; btn.disabled = true; btn.classList.add('is-busy'); }
   try{
-    const { data, error } = await sb.functions.invoke('phone-otp', { body });
+    const opts = { body };
+    if(body && (body.action==='change' || body.purpose==='change') && fbAuth && fbAuth.currentUser){
+      opts.headers = { Authorization: 'Bearer ' + await fbAuth.currentUser.getIdToken() };
+    }
+    const { data, error } = await sb.functions.invoke('phone-otp', opts);
     if(!error && data && !data.error) return { ok:true, data };
     let b = data, status = 0;
     try{ if(error && error.context){ status = error.context.status || 0; b = await error.context.json(); } }catch(_){}
@@ -18917,6 +18936,61 @@ function sheetResetPhone(){
       <button class="btn btn-primary auth-go" id="otpSend" onclick="sendResetCode()">Text me a code</button>`}
   <div class="auth-alt"><span>Signed up with an email?</span><button class="auth-alt-btn" onclick="otpResetByEmail()">Reset by email</button></div>
   <div class="auth-alt" style="margin-top:4px;"><span>Remembered it?</span><button class="auth-alt-btn" onclick="openSheet('signIn', {intent:'${(f.intent||'')}'})">Back to sign in</button></div>`;
+}
+// ---- Changing the saved mobile number needs a text code to the NEW number
+// (2026-12-13, the owner's ask). The phone-otp function checks it and saves
+// the number; the database refuses any other change (phone_needs_code).
+function openChangePhone(){
+  if(!state.authed){ openSheet('signIn'); return; }
+  _phoneFlow = { purpose:'change', phone:'', sentAt:0, wait:60, step:'phone' };
+  openSheet('changePhone');
+}
+function sheetChangePhone(){
+  const f = _phoneFlow || { step:'phone', phone:'' };
+  const codeStep = f.step === 'code';
+  if(codeStep) ensureOtpTimer();
+  const back = `<button type="button" class="btn btn-ghost" style="width:100%;margin-top:6px;" onclick="openSheet('custSettings')">Back to Settings</button>`;
+  if(f.step === 'off') return `
+  <h2 class="cp-h">Change your mobile number</h2>
+  <p class="muted">Changing your number needs a code sent by text message, which isn't switched on yet. Try again later, or ask Live support to change it for you.</p>
+  ${back}`;
+  return `
+  <h2 class="cp-h">${state.customerPhone ? 'Change your mobile number' : 'Add your mobile number'}</h2>
+  ${codeStep
+    ? `<p class="muted">We texted a 6-digit code to <strong>+960 ${escapeAttr(otpMasked(f.phone))}</strong>. It expires in 5 minutes.</p>
+      ${otpCodeFieldHTML().replace('placeholder="••••••"', 'placeholder="••••••" onkeydown="if(event.key===\'Enter\') submitChangePhone()"')}
+      <button class="btn btn-primary" id="otpGo" style="width:100%;" onclick="submitChangePhone()">Confirm new number</button>
+      <div class="otp-links">
+        <button type="button" class="link-btn" id="otpResend" onclick="resendPhoneCode()" ${otpWaitLeft()>0?'disabled':''}>Send a new code</button>
+        <button type="button" class="link-btn" onclick="otpResetBack()">Use another number</button>
+      </div>`
+    : `<p class="muted">${state.customerPhone ? `Your number now: <strong>+960 ${escapeAttr(otpMasked(otpLocalPhone(state.customerPhone)||state.customerPhone))}</strong>. ` : ''}We'll text a code to the new number to check it's yours.</p>
+      <div class="field"><label for="otp_phone">New mobile number</label>
+        <input id="otp_phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" placeholder="7XXXXXX" value="${escapeAttr(f.phone||'')}" onkeydown="if(event.key==='Enter') sendChangeCode()"></div>
+      <button class="btn btn-primary" id="otpSend" style="width:100%;" onclick="sendChangeCode()">Text me a code</button>`}
+  ${back}`;
+}
+async function sendChangeCode(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const phone = otpLocalPhone(val('otp_phone'));
+  if(!phone){ toast('Enter a Maldives mobile number (7 digits, starting with 7 or 9)','bad'); return; }
+  if(phone === otpLocalPhone(state.customerPhone)){ toast("That's already your number",'bad'); return; }
+  f.phone = phone;
+  const r = await phoneOtp({ action:'send', phone, purpose:'change' }, 'otpSend');
+  if(r.ok){ f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code'; render(); setTimeout(()=>{ const el = document.getElementById('otp_code'); if(el) el.focus(); }, 60); return; }
+  if(otpFallback(r)){ f.step = 'off'; render(); return; }
+  toast(r.msg,'bad');
+}
+async function submitChangePhone(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const code = val('otp_code');
+  if(!/^\d{6}$/.test(code||'')){ toast('Enter the 6-digit code from the text message','bad'); return; }
+  const r = await phoneOtp({ action:'change', phone: f.phone, code }, 'otpGo');
+  if(!r.ok){ toast(r.msg,'bad'); return; }
+  state.customerPhone = (r.data && r.data.phone) || f.phone;
+  _phoneFlow = null;
+  openSheet('custSettings');
+  toast('Mobile number changed','good');
 }
 function otpResetBack(){ if(_phoneFlow){ _phoneFlow.step = 'phone'; } render(); }
 function otpResetByEmail(){
