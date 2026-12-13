@@ -3384,6 +3384,18 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .edge-back.went, .edge-back.gone{transition:opacity .2s, transform .2s; opacity:0 !important;}
   .edge-back.gone{transform:translate(-44px,-50%) scale(.7) !important;}
 
+
+  /* Size / option popup (2026-12-13) */
+  .po-head{display:flex; gap:12px; align-items:center; margin:0 0 14px; padding-right:40px;}
+  .po-thumb{width:76px; height:76px; flex:0 0 76px; border-radius:14px; overflow:hidden; background:#fff; display:block;}
+  .po-thumb img, .po-thumb > *{width:100%; height:100%; object-fit:cover;}
+  .po-info{min-width:0;}
+  .po-name{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:1em; line-height:1.3;}
+  .po-price{font-weight:800; margin-top:4px; color:var(--sunset-dk);}
+  .po-price s{font-weight:500; font-size:.85em; margin-left:4px;}
+  .po-stock{font-size:.82em; margin-top:2px;}
+  .po-opts{margin:0 0 14px;}
+  .po-opts .size-chip{min-width:56px;}
 </style>
 </head>
 <body>
@@ -8991,6 +9003,7 @@ function sheetHTML(){
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
+  else if(state.sheet==='pickOptions') body = sheetPickOptions();
   else if(state.sheet==='auctionLapse') body = sheetAuctionLapse();
   else if(state.sheet==='auctionRelist') body = sheetAuctionRelist();
   else if(state.sheet==='secondChance') body = sheetSecondChance();
@@ -15483,7 +15496,7 @@ function storeItemCardHTML(item, qty){
       ${favBtnHTML(item.id)}
       ${oosStickerHTML(item)}
       ${ratingBadgeHTML(item.businessId)}
-      ${!qty && !isOutOfStock(item)?`<button class="top-add-btn" onclick="event.stopPropagation(); addToCart('${item.id}')" title="Add to cart">+</button>`:''}
+      ${!qty && !isOutOfStock(item)?`<button class="top-add-btn"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); addToCart('${item.id}', 'card')" title="Add to cart">+</button>`:''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
       <h3>${item.name}</h3>
@@ -15730,8 +15743,8 @@ function itemActionsHTML(item){
           : atMax
             ? `<button class="btn btn-primary" disabled style="opacity:.55;">All ${item.stock} in stock are in your cart</button>`
           : missing.length
-            ? `<button class="btn btn-primary" disabled style="opacity:.55;">Choose ${escapeAttr(missing.map(n=>n.toLowerCase()).join(' and '))} to add to cart</button>`
-            : `<button class="btn btn-primary" onclick="addToCart('${item.id}')">Add to cart${label?` · ${escapeAttr(label)}`:''}</button>`}`;
+            ? `<button class="btn btn-primary" onclick="addToCart('${item.id}')">Add to cart</button>`
+            : `<button class="btn btn-primary" onclick="flyToCart(document.querySelector('.gal') || document.querySelector('.ip-photo')); addToCart('${item.id}')">Add to cart${label?` · ${escapeAttr(label)}`:''}</button>`}`;
     })() : ''}
     ${isRental ? (soonRental
       ? `<button class="btn btn-primary" onclick="closeSheet(); openBookRentalItem('${item.id}')">Book for ${fmtDateShort(item.availableFrom)}</button>`
@@ -16458,7 +16471,7 @@ function flyToCart(fromEl){
 }
 document.addEventListener('click', e=>{
   const b = e.target.closest && e.target.closest('.top-add-btn');
-  if(!b) return;
+  if(!b || b.dataset.opts) return;   // it opens the size popup; the photo flies once a size is picked
   const wrap = b.closest('.img-wrap') || b.closest('.top-card');
   if(wrap) flyToCart(wrap);
 }, true);
@@ -17195,16 +17208,51 @@ function refreshOptionsEditor(sel){
   const current = readOptionsEditor(prefix);
   box.outerHTML = optionsEditorHTML(prefix, sel.value, current, box.open);
 }
-function addToCart(itemId){
+// The size / option popup: photo, name, price, one row of chips per option
+// (only the values the seller listed), then Add to cart, which flies the photo
+// into the Cart tab.
+function openPickOptions(itemId){
+  const item = DB.items.find(i=>i.id===itemId); if(!item) return;
+  // A choice with only one value is picked already.
+  const o = itemOptions(item); Object.keys(o).forEach(n=>{ if(o[n].length===1 && !pickedOptsFor(itemId)[n]){ state.pickedOpts = state.pickedOpts || {}; state.pickedOpts[itemId] = { ...pickedOptsFor(itemId), [n]: o[n][0] }; } });
+  openSheet('pickOptions', { itemId });
+}
+function sheetPickOptions(){
+  const item = DB.items.find(i=>i.id===(state.sheetData||{}).itemId);
+  if(!item) return `<p class="muted">This item is no longer available.</p>`;
+  const missing = missingOptions(item), opts = pickedOptsFor(item.id), label = optsLabel(opts);
+  const atMax = item.stock!=null && cartQtyForItem(item.id)>=item.stock;
+  const off = saleOff(item);
+  return `<div class="po-head">
+    <span class="po-thumb" id="poThumb">${itemThumbHTML(item)}</span>
+    <div class="po-info"><strong class="po-name">${escapeAttr(item.name)}</strong>
+      <div class="po-price">${money(effectivePrice(item))}${off?` <s class="muted">${money(item.price)}</s>`:''}</div>
+      ${item.stock!=null?`<div class="muted po-stock">${item.stock} in stock</div>`:''}</div>
+  </div>
+  <div class="po-opts">${optionPickerHTML(item)}</div>
+  <div class="row" style="gap:8px;">
+    <button class="btn btn-ghost" style="flex:1;" onclick="closeSheet()">Cancel</button>
+    ${atMax
+      ? `<button class="btn btn-primary" style="flex:2; opacity:.55;" disabled>All ${item.stock} are in your cart</button>`
+      : missing.length
+        ? `<button class="btn btn-primary" style="flex:2; opacity:.55;" disabled>Choose ${escapeAttr(missing.map(n=>n.toLowerCase()).join(' and '))}</button>`
+        : `<button class="btn btn-primary" style="flex:2;" onclick="addFromPicker('${item.id}')">Add to cart · ${escapeAttr(label)}</button>`}
+  </div>`;
+}
+function addFromPicker(itemId){
+  const thumb = document.getElementById('poThumb');
+  if(thumb) flyToCart(thumb);   // the ghost lives on <body>, so it keeps flying while the popup closes
+  addToCart(itemId, 'picker');
+}
+function addToCart(itemId, from){
   if(sb && !state.authed){ state.pendingCartItemId = itemId; openSheet('signIn', {intent:'cart'}); return; }
   const item = DB.items.find(i=>i.id===itemId);
   if(!item) return;
+  // An item with sizes / options: the "+" on a card always asks which one, and
+  // Add to cart asks while something isn't chosen yet (2026-12-13, the owner's ask).
+  if(hasOptions(item) && from!=='picker' && (from==='card' || missingOptions(item).length)){ openPickOptions(itemId); return; }
   const missing = missingOptions(item);
-  if(missing.length){
-    // quick "+" on a card: open the item so the options can be chosen
-    if(state.screen!=='custItem' || state.viewItemId!==itemId){ openItemDetail(itemId); }
-    toast(`Choose ${missing.map(n=>n.toLowerCase()).join(' and ')} first`,'bad'); return;
-  }
+  if(missing.length){ toast(`Choose ${missing.map(n=>n.toLowerCase()).join(' and ')} first`,'bad'); return; }
   const opts = hasOptions(item) ? pickedOptsFor(itemId) : {};
   const max = item.stock!=null ? item.stock : Infinity;
   if(cartQtyForItem(itemId) >= max){ toast('No more in stock','bad'); return; }
