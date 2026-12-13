@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = 'https://maarukeytu.github.io/';
+const SITE = 'https://maarukeytu.app/';
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const SB_URL = (html.match(/const SUPABASE_URL = "([^"]+)"/) || [])[1];
 const SB_KEY = (html.match(/const SUPABASE_ANON_KEY = "([^"]+)"/) || [])[1];
