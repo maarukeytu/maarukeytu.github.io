@@ -14743,7 +14743,7 @@ function handleEdgeSwipeStart(e){
   if(tg && tg.addEventListener){
     const off = ()=>{ tg.removeEventListener('touchmove', handleEdgeSwipeMove); tg.removeEventListener('touchend', onEnd); tg.removeEventListener('touchcancel', onCancel); };
     const onEnd = ()=>{ off(); handleEdgeSwipeEnd(); }, onCancel = ()=>{ off(); handleEdgeSwipeCancel(); };
-    tg.addEventListener('touchmove', handleEdgeSwipeMove, { passive:true });
+    tg.addEventListener('touchmove', handleEdgeSwipeMove, { passive:false });
     tg.addEventListener('touchend', onEnd, { passive:true });
     tg.addEventListener('touchcancel', onCancel, { passive:true });
   }
@@ -14797,9 +14797,15 @@ function handleEdgeSwipeMove(e){
     // A clearly-more-vertical drag is a page scroll, not a back-swipe -
     // bail out and let it scroll normally instead of fighting it.
     if(Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)){ _edgeSwipeActive = false; edgeBackHide(false); return; }
+    // Keep the touch from the start (2026-12-12): if the photo gallery or the
+    // page begins scrolling under the finger and is then replaced by Home,
+    // an iPhone can stay in that scroll and ignore the next taps. On iOS only
+    // the first moves decide whether the browser scrolls.
+    if(Math.abs(dx) >= Math.abs(dy) && e.cancelable) e.preventDefault();
     if(Math.abs(dx) < 6) return;
     _edgeSwipeDeciding = false;
   }
+  if(e.cancelable) e.preventDefault();
   _edgeSwipeDx = Math.max(0, dx);
   edgeBackShow(t.clientY);
 }
@@ -14809,7 +14815,8 @@ function handleEdgeSwipeEnd(){
   const go = _edgeSwipeDx > 0 && edgeBackArmed();
   _edgeSwipeDx = 0;
   edgeBackHide(go);
-  if(go) goBackScreen();
+  // Go back once the touch is fully over (like the Back button, which runs on a click).
+  if(go) setTimeout(()=>{ try{ goBackScreen(); }catch(e){ console.error(e); } }, 30);
 }
 // Swipe between tabs: on any screen with a row of .tab buttons (cart stores,
 // My orders, a store's Buy Now / Auction / Rental, My items categories,
@@ -14887,7 +14894,7 @@ document.addEventListener('touchmove', tabSwipeMove, { passive:true });
 document.addEventListener('touchend', tabSwipeEnd, { passive:true });
 document.addEventListener('touchcancel', ()=>{ if(_tabSw && _tabSw.panes) _tabSw.panes.forEach(p=>{ p.style.transform=''; p.style.opacity=''; }); _tabSw = null; }, { passive:true });
 document.addEventListener('touchstart', handleEdgeSwipeStart, { passive:true });
-document.addEventListener('touchmove', handleEdgeSwipeMove, { passive:true });
+document.addEventListener('touchmove', handleEdgeSwipeMove, { passive:false });   // not passive: the back swipe keeps the touch (see handleEdgeSwipeMove)
 document.addEventListener('touchend', handleEdgeSwipeEnd, { passive:true });
 document.addEventListener('touchcancel', handleEdgeSwipeCancel, { passive:true });
 const LISTING_TYPE_META = {
