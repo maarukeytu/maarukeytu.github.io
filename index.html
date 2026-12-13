@@ -706,11 +706,17 @@
     display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:99px;
     background:#FFF1D6; color:var(--amber); font-size:.84em; font-weight:800;
   }
+  /* Out of stock (2026-12-13, the owner's ask): a red-lined box with outlined
+     bold letters, no fill, so the photo shows through. */
   .oos-stamp{
     position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-8deg);
-    border-radius:8px; padding:4px 12px; white-space:nowrap;
-    color:#fff; background:var(--red); font-weight:800; font-size:.76em;
+    border-radius:8px; padding:3px 10px; white-space:nowrap; pointer-events:none;
+    border:2px solid #D92D20; background:rgba(255,255,255,.12);
+    color:transparent; -webkit-text-stroke:1px #D92D20; paint-order:stroke fill;
+    font-weight:900; font-size:.9em; letter-spacing:.03em; text-transform:uppercase;
+    filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 3px rgba(255,255,255,.7));
   }
+  .ip-photo .oos-stamp, .gal .oos-stamp{border-width:3px; border-radius:12px; padding:6px 18px; font-size:clamp(20px, 6.5vw, 34px); -webkit-text-stroke:1.6px #D92D20;}
   .top-card .info{padding:10px 4px 2px;}
   .biz-label{font-size:.8em; color:var(--ink-dim); font-weight:600;}
   .top-card h3{font-size:.95em; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0 0 .2em;}
