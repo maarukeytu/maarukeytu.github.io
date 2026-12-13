@@ -6868,7 +6868,33 @@ function viewShuffle(list, salt){
   return list.slice().sort((a,b)=>(key(a)-key(b)) || (seededRank(String(a.id||a),seed)-seededRank(String(b.id||b),seed)));
 }
 const _SPLASH_HTML = (document.querySelector('#app .splash') || {}).outerHTML || '<div class="splash"></div>';
+// Redraws wait while a finger is on the screen (2026-12-13, the owner's report:
+// after going back to Home, tapping an item sometimes did nothing). A redraw
+// that comes in by itself (the full catalogue, reviews or the live refresh
+// finishing loading) replaced the card under the finger between touchstart and
+// touchend, so the phone dropped the tap. The redraw now runs once the finger
+// lifts, after the tap's own click. A finger held still for 1.5 s lets it
+// through, so a lost touchend can never freeze the screen.
+let _touchDown = false, _touchLast = 0, _renderPending = false, _renderRetryT = null;
+document.addEventListener('touchstart', e=>{ _touchDown = true; _touchLast = Date.now(); }, { passive:true, capture:true });
+document.addEventListener('touchmove', ()=>{ _touchLast = Date.now(); }, { passive:true, capture:true });
+function touchLifted(e){
+  if(e && e.touches && e.touches.length) return;
+  _touchDown = false;
+  if(_renderPending) setTimeout(()=>{ if(_renderPending && !_touchDown) render(); }, 60);
+}
+document.addEventListener('touchend', touchLifted, { passive:true, capture:true });
+document.addEventListener('touchcancel', touchLifted, { passive:true, capture:true });
+function renderWaitsForTouch(){
+  if(!_touchDown || !storageReady) return false;
+  if(Date.now() - _touchLast > 1500){ _touchDown = false; return false; }
+  _renderPending = true;
+  if(!_renderRetryT) _renderRetryT = setTimeout(function retry(){ _renderRetryT = null; if(_renderPending){ if(renderWaitsForTouch()) return; render(); } }, 300);
+  return true;
+}
 function render(){
+  if(renderWaitsForTouch()) return;
+  _renderPending = false;
   const app = document.getElementById('app');
   { const vk = state.adminMode ? 'admin' : [state.role, state.screen, state.screen==='custHome' ? [state.homeListingType, state.homeCategory, state.homeSubcat||'', state.homeSearch].join('|') : ''].join(':');
     // A new Home view = new listing type / category / search. Coming back to the
