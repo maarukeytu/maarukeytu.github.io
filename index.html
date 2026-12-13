@@ -6755,8 +6755,11 @@ function restoreHomeScroll(){
   if(state.adminMode || state.role!=='customer') return false;
   const y = state.screen==='custHome' ? _homeScrollY : state.screen==='custStore' ? _storeScrollY[storeScrollKey()] : 0;
   if(!y) return false;
-  const put = ()=>{ document.documentElement.scrollTop = y; document.body.scrollTop = y; window.scrollTo(0, y); };
+  // Only the part that scrolls: on an iPhone, also setting <html> pushed the
+  // whole page down and taps then hit nothing (2026-12-13).
+  const put = ()=>{ if(bodyScrolls()){ document.body.scrollTop = y; if(document.documentElement.scrollTop) window.scrollTo(0, 0); } else { document.documentElement.scrollTop = y; document.body.scrollTop = y; window.scrollTo(0, y); } };
   put(); requestAnimationFrame(put);
+  setTimeout(fixViewportDrift, 250); setTimeout(fixViewportDrift, 800);
   return true;
 }
 // The browser's own Back (and a mouse's back button, Alt+←) steps back
@@ -6905,6 +6908,37 @@ function renderWaitsForTouch(){
 // When a short, still tap gets no click within 350 ms, press what is under
 // the finger ourselves. Not after a scroll was still moving (a tap then only
 // stops the scroll), not for long presses or moving fingers.
+// ===== Viewport drift (2026-12-13, found with the tap check) =====
+// After Back put Home at its old scroll spot, the owner's iPhone showed the
+// page 884px lower than where it hit-tested taps (visualViewport.offsetTop
+// 884 at zoom 1), so every tap landed on <html> and did nothing while
+// scrolling still worked. When the zoom is 1 and no box is being typed in,
+// the two views should line up: scroll the page to where it is shown.
+let _vpFixes = 0;
+// The page scrolls inside <body>; <html> itself should never be scrolled.
+function bodyScrolls(){ const b = document.body; return !!b && b.scrollHeight > b.clientHeight + 1 && document.documentElement.scrollHeight <= innerHeight + 2; }
+function fixViewportDrift(){
+  const vv = window.visualViewport, a = document.activeElement;
+  if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return null;   // the keyboard moves it on purpose
+  if(vv && Math.abs(vv.scale - 1) > 0.01) return null;                 // pinch-zoomed on purpose
+  const rootY = document.documentElement.scrollTop || window.pageYOffset || 0;
+  const dx = vv ? Math.round(vv.offsetLeft) : 0, dy = vv ? Math.round(vv.offsetTop) : 0;
+  const rootOff = bodyScrolls() && Math.abs(rootY) >= 2;
+  if(!rootOff && Math.abs(dx) < 2 && Math.abs(dy) < 2) return null;
+  try{
+    if(bodyScrolls()) window.scrollTo(0, 0);   // put <html> back; the body keeps its own scroll
+    else window.scrollTo((window.scrollX || 0) + dx, (window.scrollY || 0) + dy);
+  }catch(e){}
+  _vpFixes++;
+  return { dx, dy, rootY };
+}
+let _vpDriftT = null;
+function fixViewportDriftSoon(){ clearTimeout(_vpDriftT); _vpDriftT = setTimeout(fixViewportDrift, 160); }
+if(window.visualViewport){
+  visualViewport.addEventListener('scroll', fixViewportDriftSoon);
+  visualViewport.addEventListener('resize', fixViewportDriftSoon);
+}
+window.addEventListener('scroll', fixViewportDriftSoon, { passive:true });
 let _trTap = null, _trScrollAt = 0, _trRescues = 0, _trLastEl = null;
 window.addEventListener('scroll', ()=>{ _trScrollAt = Date.now(); }, { passive:true, capture:true });
 document.addEventListener('touchstart', e=>{
@@ -6922,8 +6956,15 @@ document.addEventListener('touchend', ()=>{
   setTimeout(()=>{
     if(_trTap !== c || c.click || c.moved) return;
     if(_trScrollAt >= c.t0 - 120) return;   // the page was still moving: the tap only stopped it
-    const el = document.elementFromPoint(c.x, c.y);
-    if(!el || el === document.body || el === document.documentElement) return;
+    let el = document.elementFromPoint(c.x, c.y);
+    if(!el || el === document.body || el === document.documentElement){
+      // The page drifted from where it's shown: line it up and look again
+      // where the finger really was.
+      const d = fixViewportDrift(); if(!d) return;
+      el = document.elementFromPoint(c.x, c.y);
+      if(!el || el === document.body || el === document.documentElement){ c.x -= d.dx; c.y -= d.dy; el = document.elementFromPoint(c.x, c.y); }
+      if(!el || el === document.body || el === document.documentElement) return;
+    }
     c.click = true; c.rescued = true; _trRescues++; _trLastEl = el;
     if(_tcLast) _tcLast.rescued = true;
     if(el.matches && el.matches('input, textarea, select')){ try{ el.focus(); }catch(e){} }
@@ -6977,7 +7018,7 @@ document.addEventListener('touchend', ()=>{
       'click came: ' + (c.click || 'NO'),
       'last error: ' + (_tcErr || 'none') + (_tcErr && _tcErr !== c.err0 ? ' (NEW)' : ''),
       'tap ' + c.dur + 'ms · redraw waiting ' + c.pend + '/' + _renderPending + ' · finger flag ' + _touchDown,
-      'scroll ' + Math.round(pageScrollY()) + ' · zoom ' + (vv ? vv.scale.toFixed(2) + ' off ' + Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) : '-') + ' · width ' + innerWidth,
+      'scroll ' + Math.round(pageScrollY()) + ' · zoom ' + (vv ? vv.scale.toFixed(2) + ' off ' + Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) : '-') + ' · width ' + innerWidth + ' · lined up ' + _vpFixes + ' · html y ' + Math.round(document.documentElement.scrollTop || window.pageYOffset || 0),
       'app move "' + ((app && app.style.transform) || '') + '" · sheet ' + (state.sheet || '-') + ' · menu ' + !!state.drawerOpen + ' · panel ' + (state.deskPanel || '-') + ' · cats ' + !!state.deskCatsOpen,
       'history ' + _screenHistory.length + '/' + _histDepth + '/' + _skipPop + ' · focus ' + tcDesc(document.activeElement)
     ];
