@@ -7010,6 +7010,7 @@ function render(){
   { const sp = app.querySelector('.splash');
     if(sp && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const ov = sp.cloneNode(true); ov.classList.add('sp-out'); ov.removeAttribute('role'); ov.setAttribute('aria-hidden','true'); document.body.appendChild(ov); setTimeout(()=>ov.remove(), 1000); } }
   if(_itemsPartial && fullCatalogueNeeded()) needAllItems();   // the opening screen (already in the page on first load)
+  const _sheetSnap = snapSheetFields();
   if(state.adminMode) renderAdmin();
   else if(state.role==='business') renderBusiness();
   else if(state.role==='delivery') renderDelivery();
@@ -7019,6 +7020,7 @@ function render(){
   // it. Appended here (rather than baked into each render*() above) since "Back
   // to shopping" is reachable from several different screens/sheets at once.
   if(_confirmSwitchOpen) app.insertAdjacentHTML('beforeend', confirmSwitchOverlayHTML());
+  restoreSheetFields(_sheetSnap);
   const _scrKey = [state.adminMode?'admin':state.role, state.screen, state.viewItemId||''].join(':');
   if(_scrKey !== render._last && !REDUCED_MOTION){ const first = app.querySelector('.shell, .admin, .landing, .wrap') || app.firstElementChild; if(first){ first.classList.remove('screen-in'); void first.offsetWidth; first.classList.add('screen-in'); } }
   render._last = _scrKey;
@@ -7028,6 +7030,46 @@ function render(){
   if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Maarukeytu server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
 }
 
+
+// A redraw rebuilds the open popup from scratch, so whatever was typed in it
+// vanished whenever something loaded in the background (2026-12-13: the
+// sign-up form emptied itself about a second after opening the app). Before a
+// redraw the popup's fields are noted; afterwards, on the same popup, a field
+// the person changed gets its value (and the cursor) back, unless the code
+// itself drew it with a different value this time.
+function fieldDefault(el){
+  if(el.type==='checkbox' || el.type==='radio') return el.defaultChecked;
+  if(el.tagName==='SELECT'){ const o = [...el.options].find(o=>o.defaultSelected) || el.options[0]; return o ? o.value : ''; }
+  return el.defaultValue;
+}
+function fieldValue(el){ return (el.type==='checkbox' || el.type==='radio') ? el.checked : el.value; }
+function snapSheetFields(){
+  if(!state.sheet) return null;
+  const wrap = document.querySelector('#app .sheet-wrap'); if(!wrap) return null;
+  const fields = {};
+  wrap.querySelectorAll('input[id], textarea[id], select[id]').forEach(el=>{
+    if(el.type==='file') return;
+    const v = fieldValue(el), d = fieldDefault(el);
+    if(v !== d) fields[el.id] = { v, d };
+  });
+  const a = document.activeElement;
+  const focus = a && a.id && wrap.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)
+    ? { id: a.id, s: (()=>{ try{ return [a.selectionStart, a.selectionEnd]; }catch(_){ return null; } })() } : null;
+  return { sheet: state.sheet, data: state.sheetData, gen: _sheetGen, fields, focus };
+}
+function restoreSheetFields(snap){
+  if(!snap || state.sheet!==snap.sheet || state.sheetData!==snap.data || _sheetGen!==snap.gen) return;   // a popup opened again starts fresh
+  const wrap = document.querySelector('#app .sheet-wrap'); if(!wrap) return;
+  for(const id in snap.fields){
+    const el = document.getElementById(id), f = snap.fields[id];
+    if(!el || !wrap.contains(el) || fieldDefault(el) !== f.d) continue;
+    if(el.type==='checkbox' || el.type==='radio') el.checked = f.v; else el.value = f.v;
+  }
+  const fo = snap.focus && document.getElementById(snap.focus.id);
+  if(fo && wrap.contains(fo) && document.activeElement!==fo){
+    try{ fo.focus({ preventScroll:true }); if(snap.focus.s && snap.focus.s[0]!=null) fo.setSelectionRange(snap.focus.s[0], snap.focus.s[1]); }catch(_){}
+  }
+}
 
 /* =================== MOTION: scroll reveal, image fade, parallax =================== */
 // Cards and sections slide + fade in as they scroll into view and fade out as
@@ -18655,6 +18697,7 @@ async function submitSignUp(){
   // The account exists from here on: a failed name/email step shouldn't
   // strand the user, they can resend from the next screen.
   try{ await cred.user.updateProfile({ displayName: name }); }catch(e){ console.warn(e); }
+  signupPhoneRemember(cred.user.uid, mob);
   _verifySendError = '';
   try{ await fbSendVerification(cred.user); startVerifyCooldown(60); }
   catch(e){ console.warn(e); _verifySendError = fbErrorText(e); toast("Account created, but the email didn't send: "+_verifySendError, 'bad'); }
@@ -18662,6 +18705,39 @@ async function submitSignUp(){
   _signupInFlight = false;
   _pendingSignupPassword = pass;
   openSheet('verifyEmail');
+}
+// The number typed at sign-up, kept on this device until the email is
+// confirmed (a convenience: the link often opens in a new tab, which
+// otherwise wouldn't know it and asks again). The account row is the record.
+function signupPhoneRemember(uid, p){ try{ localStorage.setItem('mx_signup_phone_'+uid, p); }catch(_){} }
+function signupPhoneRecall(uid){ try{ return localStorage.getItem('mx_signup_phone_'+uid) || ''; }catch(_){ return ''; } }
+function signupPhoneForget(uid){ try{ localStorage.removeItem('mx_signup_phone_'+uid); }catch(_){} }
+// The page was opened after the email link was tapped (often a new tab):
+// sign them in if the saved Firebase sign-in is verified now (reloaded once
+// if it still says not verified), and finish sign-up by saving the number
+// from the form, instead of asking for it again.
+async function verifiedSinceLastOpen(u){
+  if(!u) return false;
+  if(u.emailVerified){   // verified, sign-up not finished on this device
+    if(!signupPhoneRecall(u.uid)) return false;
+    try{ await u.getIdToken(true); }catch(_){ return false; }   // the saved token may still say "not verified"
+    return true;
+  }
+  try{ await u.reload(); }catch(_){ return false; }
+  const v = fbAuth.currentUser;
+  if(!v || !v.emailVerified) return false;
+  try{ await v.getIdToken(true); }catch(_){ return false; }
+  applySession(fbSession(v));
+  return true;
+}
+async function finishVerifiedOnOpen(){
+  const u = fbAuth && fbAuth.currentUser; if(!u || !state.authed) return;
+  _pendingSignupPhone = signupPhoneRecall(u.uid) || null;
+  _pendingVerifyEmail = u.email;
+  _signupInFlight = true;
+  toast("Email confirmed. You're signed in!");
+  try{ await finishSignupPostAuth(u.uid, null); }catch(e){ console.error(e); _signupInFlight = false; }
+  render();
 }
 // After tapping the verification link in the Firebase email, the person
 // comes back and this reloads their account, then finishes setup.
@@ -18700,13 +18776,22 @@ async function finishSignupPostAuth(userId, password){
   // password field); that account just gets its keypair a little later,
   // via the self-heal in unlockMyPrivateKey() on its first real login.
   const keyCols = password ? await genKeypairAndWrap(password) : {};
+  // Already saved (the email link was opened in another tab, which finished
+  // sign-up there): nothing to insert.
+  { const { data: have } = await sb.from('user_profiles').select('phone').eq('user_id', userId).maybeSingle();
+    if(have && have.phone){
+      state.customerPhone = have.phone; _pendingSignupPhone = null; signupPhoneForget(userId);
+      _pendingVerifyEmail = null; _pendingSignupUserId = null;
+      state.sheet = null; state.sheetData = null; _signupInFlight = false;
+      resolvePendingIntent(); return;
+    } }
   if(_pendingSignupPhone && /^[79]\d{6}$/.test(_pendingSignupPhone)){
     const email = _pendingVerifyEmail || state.customerEmail;
     const phoneToSave = _pendingSignupPhone;
     const { error: profileErr } = await sb.from('user_profiles').insert({ user_id: userId, phone: phoneToSave, email, ...keyCols });
     _pendingSignupPhone = null;
     if(!profileErr){
-      __myPendingKeyCols = null;
+      __myPendingKeyCols = null; signupPhoneForget(userId);
       state.customerPhone = phoneToSave;
       _pendingVerifyEmail = null; _pendingSignupUserId = null;
       state.sheet = null; state.sheetData = null;
@@ -19032,7 +19117,7 @@ function sheetSetupMobile(){
   return `
   <h2>Add your mobile number</h2>
   <p class="muted">Signed up as: <strong>${_pendingVerifyEmail || state.customerEmail}</strong></p>
-  <div class="field" style="margin-top:14px;"><label>Mobile number</label><input id="sm_phone" placeholder="7XXXXXX"></div>
+  <div class="field" style="margin-top:14px;"><label>Mobile number</label><input id="sm_phone" type="tel" inputmode="numeric" placeholder="7XXXXXX" value="${escapeAttr(signupPhoneRecall(_pendingSignupUserId || state.customerId))}"></div>
   <button class="btn btn-primary" style="margin-top:14px;" onclick="submitMobileNumber()">Save</button>
   <button class="link-btn" style="margin-top:12px; display:block; width:100%; text-align:center;" onclick="skipMobileSetup()">Skip for now</button>`;
 }
@@ -20070,7 +20155,8 @@ const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in befor
   ]).catch(()=>null) : Promise.resolve(null);
   let early = null;
   try{ early = await Promise.race([authFirst.then(u=>({ u })), new Promise(res=>setTimeout(()=>res(null), AUTH_WAIT_MS))]); }catch(e){}
-  if(early){ try{ applySession(fbSession(early.u)); }catch(e){ console.error('Session restore failed:', e); } }
+  let verifiedOnOpen = false;
+  if(early){ try{ applySession(fbSession(early.u)); verifiedOnOpen = await verifiedSinceLastOpen(early.u); if(verifiedOnOpen) _signupInFlight = true; /* finishVerifiedOnOpen() below saves the number; don't ask for it meanwhile */ }catch(e){ console.error('Session restore failed:', e); } }
   // Shoppers see the shop as soon as stage 1 of loadDB is in; a store owner
   // or rider opening on their own screen waits for their orders (stage 2), so
   // it never shows an empty order list first.
@@ -20119,6 +20205,7 @@ const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in befor
   }
   try{ if(!/[?&](item|store)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
+  if(verifiedOnOpen){ try{ await finishVerifiedOnOpen(); }catch(e){ console.error(e); } }
   try{ render(); }
   catch(e){ console.error('Render failed:', e); document.getElementById('app').innerHTML = startupErrorHTML(e); }
 })();

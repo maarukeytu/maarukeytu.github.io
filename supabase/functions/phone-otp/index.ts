@@ -147,12 +147,20 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return fail("Bad request"); }
   const action = String(body.action ?? "");
   if (action === "status") return json({ ready: ready() });
-  if (!ready()) return fail("SMS codes aren't set up yet", 503, "sms_not_configured");
+  // Sign-up checks the number even without SMS (2026-12-13): the app then
+  // signs up by email, and a number already on an account must stop it there,
+  // not after the email link.
+  const signupSend = action === "send" && body.purpose !== "reset" && body.purpose !== "change";
+  if (!ready() && !signupSend) return fail("SMS codes aren't set up yet", 503, "sms_not_configured");
 
   const phone = localPhone(body.phone);
   if (!phone) return fail("Enter a valid Maldives mobile number (7 digits, starting with 7 or 9)");
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: prof } = await db.from("user_profiles").select("user_id,email").eq("phone", phone).maybeSingle();
+  if (!ready()) {
+    if (prof) return fail("This number already has an account. Sign in, or use Forgot password", 409, "phone_taken");
+    return fail("SMS codes aren't set up yet", 503, "sms_not_configured");
+  }
 
   const me = (action === "change" || body.purpose === "change") ? await signedInUser(req) : null;
   if ((action === "change" || body.purpose === "change") && !me) return fail("Sign in again, then try once more", 401, "signed_out");
