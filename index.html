@@ -1186,6 +1186,13 @@
   .item-status.paused{color:var(--ink-dim);}
   .danger-txt{color:var(--red) !important;}
   .danger-bg{background:var(--red) !important; box-shadow:none !important;}
+  .btn-primary.danger-bg{background:#D92D20 !important; background-image:none !important; color:#fff !important; border-color:#D92D20 !important;}
+  .btn-primary.danger-bg:disabled{opacity:.45;}
+  .del-store-h{padding-right:44px;}
+  .del-store-btn{width:100%; color:var(--red) !important; border-color:rgba(217,45,32,.45) !important;}
+  .del-store-list{margin:6px 0 14px; padding-right:0; padding-left:18px; font-size:.9em; line-height:1.5;}
+  .del-store-list li{margin-bottom:4px;}
+  .del-store-list li:first-child{padding-right:34px;}
   .photo-slots{display:grid; grid-template-columns:repeat(auto-fill, minmax(88px,1fr)); gap:8px;}
   .ps-tile{position:relative; aspect-ratio:1/1; border-radius:14px; overflow:hidden; background:var(--sand-2); border:1px solid var(--edge);}
   .ps-tile img{width:100%; height:100%; object-fit:cover;}
@@ -5201,7 +5208,7 @@ async function loadDB(opts){
     const useSample = !!(onCore && sampleRes && !sampleRes.error && Array.isArray(sampleRes.data) && sampleRes.data.length);
     const [b,i,au,d,cc,fr,ps,, swipeRes,, ha] = await Promise.all([q.b, useSample ? sampleRes : selectItems(), q.au,q.d,q.cc,q.fr,q.ps,q.sales,q.swipe,q.likes,q.ha]);
     reportFailed([['businesses',b],['items',i],['auctions',au],['delivery',d],['custom categories',cc]]);
-    DB.businesses = (b.data||[]).map(r=>fromDbRow('businesses',r));
+    DB.businesses = (b.data||[]).filter(r=>!r.deleted_at).map(r=>fromDbRow('businesses',r));
     DB.items = (i.data||[]).map(r=>fromDbRow('items',r));
     _itemsPartial = useSample; _fullItemsP = null;
     _homeLead = useSample ? new Set(DB.items.map(x=>x.id)) : null;
@@ -6041,7 +6048,7 @@ async function refreshLiveListings(){
     if(!changed && Object.keys(_liveSig).length && _liveSeen){ checkNewRiderJobs(); return; }
     _liveSeen = true;
     if(i && !(await refreshItemsLight(i.data||[]))) return;   // a failed top-up: try again next time
-    if(b){ const sw = new Map(DB.businesses.map(x=>[x.id, x.swipeConnected])); DB.businesses = (b.data||[]).map(r=>{ const x = fromDbRow('businesses',r); x.swipeConnected = sw.get(x.id); return x; }); }
+    if(b){ const sw = new Map(DB.businesses.map(x=>[x.id, x.swipeConnected])); DB.businesses = (b.data||[]).filter(r=>!r.deleted_at).map(r=>{ const x = fromDbRow('businesses',r); x.swipeConnected = sw.get(x.id); return x; }); }
     if(au) DB.auctions = (au.data||[]).map(r=>fromDbRow('auctions',r));
     DB.orders = await Promise.all((o.data||[]).map(async r=>{ const ord=fromDbRow('orders',r); await decryptOrderRow(ord, r); return ord; }));
     // Only auto-render on the screens that actually read this data, and never
@@ -8984,6 +8991,7 @@ function sheetHTML(){
   if(state.sheet==='bizSignup') body = sheetBizSignup();
   else if(state.sheet==='delSignup') body = sheetDelSignup();
   else if(state.sheet==='bizSettings') body = sheetBizSettings();
+  else if(state.sheet==='deleteStore') body = sheetDeleteStore();
   else if(state.sheet==='sfSection') body = sheetSfSection();
   else if(state.sheet==='sfHeader') body = sheetSfHeader();
   else if(state.sheet==='connectSwipe') body = sheetConnectSwipe();
@@ -12578,7 +12586,83 @@ function sheetBizSettings(){
   ${settingsSectionLabel('Account')}
   <button class="btn btn-outline" onclick="confirmSwitchRole()">Back to shopping</button>
   ${sb ? `<button class="btn btn-outline" style="margin-top:10px;" onclick="signOutCustomer()">Sign out</button>` : ''}
+  ${settingsSectionLabel(isPersonal(biz)?'Stop selling':'Delete store')}
+  <p class="muted" style="font-size:.86em; margin:0 0 8px;">${isPersonal(biz)?'Removes your seller profile and every item you listed.':'Removes this store, its page and every item in it.'} Your account stays, so you can register a new ${isPersonal(biz)?'seller profile or store':'store'} later with the same number.</p>
+  <button class="btn btn-outline del-store-btn" onclick="openDeleteStore()">${isPersonal(biz)?'Delete my seller profile':'Delete this store'}</button>
   `;
+}
+
+/* ---- Delete my store (2026-12-13, the owner's ask) ----
+   delete_my_business() checks what's still open (store_delete_blockers())
+   and removes the items; the store row stays hidden for the order history. */
+const STORE_BUSY_TEXT = {
+  orders:'Orders still in progress. Finish, hand over or decline them first',
+  rentals:'Rental items still with customers. Mark them returned first',
+  refunds:'Refunds you still owe customers. Mark them refunded first',
+  bookings:'Rental bookings waiting or coming up. Decline or finish them first',
+  auctions:'Auctions still running with bids. Wait until they end',
+  fees:'Maarukeytu fees or a monthly bill not paid yet. Pay them first'
+};
+let _delStore = { busy:null, typed:'', working:false };
+async function openDeleteStore(){
+  const biz = currentBiz(); if(!biz) return;
+  _delStore = { busy:null, typed:'', working:false, id:biz.id };
+  openSheet('deleteStore');
+  if(!sb){ _delStore.busy = []; render(); return; }
+  const { data, error } = await sb.rpc('store_delete_blockers', { p_business_id: biz.id });
+  if(_delStore.id !== biz.id) return;
+  _delStore.busy = error ? [] : (data||[]);
+  if(state.sheet==='deleteStore') render();
+}
+function sheetDeleteStore(){
+  const biz = DB.businesses.find(b=>b.id===_delStore.id);
+  if(!biz) return `<p class="muted">Store not found.</p>`;
+  const word = isPersonal(biz) ? 'seller profile' : 'store';
+  const n = DB.items.filter(i=>i.businessId===biz.id).length;
+  const busy = _delStore.busy;
+  const match = nameKey(_delStore.typed) === nameKey(biz.name);
+  return `<h2 class="del-store-h">Delete ${escapeAttr(biz.name)}?</h2>
+  <ul class="del-store-list">
+    <li>Your ${word} page and all ${n} item${n===1?'':'s'} (photos, reviews, questions, likes) are removed. This can't be undone.</li>
+    <li>Customers keep their past orders, with your ${word}'s name on them.</li>
+    <li>Your account stays. You can register a new ${word} with the same number any time.</li>
+  </ul>
+  ${busy===null ? `<p class="muted" style="font-size:.88em;">Checking your ${word}…</p>` : busy.length ? `<div class="card notice-warn" style="margin:8px 0 14px;"><p style="font-size:.9em; margin:0 0 6px;"><strong>You can't delete it yet:</strong></p><ul style="margin:0; padding-left:18px; font-size:.88em;">${busy.map(k=>`<li>${STORE_BUSY_TEXT[k]||k}</li>`).join('')}</ul></div>` : `
+  <div class="field"><label for="del_store_name">Type the ${word} name to confirm: <strong>${escapeAttr(biz.name)}</strong></label><input id="del_store_name" value="${escapeAttr(_delStore.typed)}" autocomplete="off" oninput="delStoreTyped(this.value)"></div>`}
+  <div class="row" style="gap:8px; margin-top:6px;">
+    <button class="btn btn-ghost" style="flex:1;" onclick="closeSheet()">Keep it</button>
+    ${busy && !busy.length ? `<button id="delStoreGo" class="btn btn-primary danger-bg" style="flex:1;" ${match && !_delStore.working ? '' : 'disabled'} onclick="deleteStoreNow()">${_delStore.working?'Deleting…':'Delete'}</button>` : ''}
+  </div>`;
+}
+function delStoreTyped(v){
+  _delStore.typed = v;
+  const biz = DB.businesses.find(b=>b.id===_delStore.id), go = document.getElementById('delStoreGo');
+  if(go && biz) go.disabled = nameKey(v) !== nameKey(biz.name);
+}
+async function deleteStoreNow(){
+  const biz = DB.businesses.find(b=>b.id===_delStore.id);
+  if(!biz || _delStore.working) return;
+  if(nameKey(val('del_store_name')) !== nameKey(biz.name)){ toast('Type the name exactly as shown','bad'); return; }
+  _delStore.working = true; render();
+  if(sb){
+    const { error } = await sb.rpc('delete_my_business', { p_business_id: biz.id });
+    if(error){
+      _delStore.working = false;
+      const m = error.message||'';
+      if(/store_busy:/.test(m)){ _delStore.busy = m.split('store_busy:')[1].split(',').map(x=>x.trim()); render(); return; }
+      toast(/not_owner/.test(m) ? "Only the store's owner can delete it" : "Couldn't delete it. Please try again",'bad'); render(); return;
+    }
+  }
+  const name = biz.name, personal = isPersonal(biz);
+  DB.businesses = DB.businesses.filter(b=>b.id!==biz.id);
+  DB.items = DB.items.filter(i=>i.businessId!==biz.id);
+  _delStore = { busy:null, typed:'', working:false };
+  closeSheet();
+  try{ localStorage.removeItem('mx_work_mode'); }catch(e){}
+  _screenHistory = [];
+  state = {...state, role:'customer', screen:'custHome', activeBizId:null, activeDelId:null, drawerOpen:false, browseBizId:null};
+  render();
+  toast(`${name} was deleted. You can register a new ${personal?'seller profile':'store'} any time`);
 }
 // Saves the phone's current GPS position as the store's location; riders
 // within NEARBY_KM who are online then see its delivery jobs.
