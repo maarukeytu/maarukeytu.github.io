@@ -12,7 +12,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Firebase Web API key (public, the same one the app uses).
 const FIREBASE_API_KEY = Deno.env.get("FIREBASE_API_KEY") ?? "AIzaSyDH1UV0oqOW2ftAd-KqoJF2yuKeR0H6QF8";
-const APP_URL = "https://maarukeytu.github.io/";
+const APP_URL = "https://maarukeytu.app/";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -21,7 +21,7 @@ const CORS = {
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json", ...CORS } });
 const fb = (ep: string, body: unknown) => fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${ep}?key=${FIREBASE_API_KEY}`, {
   method: "POST",
-  headers: { "Content-Type": "application/json", "Referer": "https://maarukeytu.github.io/" },
+  headers: { "Content-Type": "application/json", "Referer": "https://maarukeytu.app/" },
   body: JSON.stringify(body),
 });
 const BAD = "Incorrect mobile/email or password. New here? Sign up below";
