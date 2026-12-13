@@ -17245,6 +17245,7 @@ function toggleOptChip(btn){
   const list = parseOptValues(hid.value); const v = btn.getAttribute('data-v');
   const k = list.indexOf(v); if(k>=0) list.splice(k,1); else list.push(v);
   hid.value = list.join(', '); btn.classList.toggle('on', k<0); btn.setAttribute('aria-pressed', String(k<0));
+  const tick = row.querySelector('input[data-opt-on]'); if(tick && !tick.checked && list.length){ tick.checked = true; row.classList.remove('off'); }
   updateOptSummary(row);
 }
 function addOptValues(btn){
@@ -17255,13 +17256,19 @@ function addOptValues(btn){
   row.querySelector('.opt-chips').innerHTML = optChipsHTML(hid.getAttribute('data-opt-name'), list);
   updateOptSummary(row);
 }
+// Clothes and sports gear: the box starts open with Size ticked, so the size
+// chips show straight away (2026-12-13, the owner's ask: Edit item seemed to
+// have no size choice while it sat folded).
+const SIZE_FIRST_CATS = ['Fashion','Sports & Outdoors'];
 function optionsEditorHTML(prefix, cat, opts, open){
   opts = opts || {};
+  const sizeFirst = SIZE_FIRST_CATS.includes(cat);
+  if(sizeFirst) open = true;
   const names = [...new Set([...(CATEGORY_OPTIONS[cat] || ['Option']), ...Object.keys(opts)])];
   return `<details class="opt-editor" id="${prefix}_opts" data-cat="${escapeAttr(cat||'')}"${open?' open':''}>
-    <summary class="opt-head"><span class="opt-head-txt"><strong>Options (optional)</strong><span class="muted opt-sum">${optSummaryText(opts)}</span></span>${ICON_CHEVRON_DOWN}</summary>
+    <summary class="opt-head"><span class="opt-head-txt"><strong>${sizeFirst ? 'Sizes and options' : 'Options (optional)'}</strong><span class="muted opt-sum">${optSummaryText(opts)}</span></span>${ICON_CHEVRON_DOWN}</summary>
     <p class="muted opt-help">Tick the options this item comes in, then tap its choices. Customers pick one of each before adding to cart.</p>
-    ${names.map(n=>{ const on = (opts[n]||[]).length>0; return `<div class="opt-row opt-row-chips${on?'':' off'}">
+    ${names.map(n=>{ const on = (opts[n]||[]).length>0 || (sizeFirst && n==='Size'); return `<div class="opt-row opt-row-chips${on?'':' off'}">
       <label class="chk-row opt-pick"><input type="checkbox" data-opt-on ${on?'checked':''} onchange="toggleOptRow(this)"><span class="chk-circle">${checkmarkSvg()}</span><span>${escapeAttr(n)}</span></label>
       <div class="opt-body">
       <input type="hidden" data-opt-name="${escapeAttr(n)}" value="${escapeAttr((opts[n]||[]).join(', '))}">
