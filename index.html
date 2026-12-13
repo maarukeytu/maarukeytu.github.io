@@ -3384,11 +3384,18 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .edge-back.went, .edge-back.gone{transition:opacity .2s, transform .2s; opacity:0 !important;}
   .edge-back.gone{transform:translate(-44px,-50%) scale(.7) !important;}
 
-  /* Tap check box (temporary, owner only) */
-  .tap-check{position:fixed; left:8px; right:8px; bottom:calc(70px + env(safe-area-inset-bottom, 0px)); z-index:10001; background:#1E1608; color:#FBF1D2;
-    font:11px/1.4 ui-monospace, Menlo, monospace; padding:10px 12px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.4); word-break:break-word;}
-  .tap-check > div:first-child{font-weight:700; color:#F3D98C; margin-bottom:4px;}
-  .tap-check .tc-x{margin-top:6px; opacity:.6;}
+
+  /* Size / option popup (2026-12-13) */
+  .po-head{display:flex; gap:12px; align-items:center; margin:0 0 14px; padding-right:40px;}
+  .po-thumb{width:76px; height:76px; flex:0 0 76px; border-radius:14px; overflow:hidden; background:#fff; display:block;}
+  .po-thumb img, .po-thumb > *{width:100%; height:100%; object-fit:cover;}
+  .po-info{min-width:0;}
+  .po-name{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:1em; line-height:1.3;}
+  .po-price{font-weight:800; margin-top:4px; color:var(--sunset-dk);}
+  .po-price s{font-weight:500; font-size:.85em; margin-left:4px;}
+  .po-stock{font-size:.82em; margin-top:2px;}
+  .po-opts{margin:0 0 14px;}
+  .po-opts .size-chip{min-width:56px;}
 </style>
 </head>
 <body>
@@ -6966,66 +6973,10 @@ document.addEventListener('touchend', ()=>{
       if(!el || el === document.body || el === document.documentElement) return;
     }
     c.click = true; c.rescued = true; _trRescues++; _trLastEl = el;
-    if(_tcLast) _tcLast.rescued = true;
     if(el.matches && el.matches('input, textarea, select')){ try{ el.focus(); }catch(e){} }
     // A real click event: el.click() doesn't exist on SVG parts (the icons inside buttons).
     try{ el.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, view:window, clientX:c.x, clientY:c.y, detail:1 })); }catch(e){ console.error('tap rescue', e); }
   }, 350);
-}, { passive:true, capture:true });
-// ===== Tap check (2026-12-13, temporary, the owner's account only) =====
-// Home items sometimes don't open after going back on the owner's iPhone and
-// nothing reproduces it in a test browser. When a tap on an item doesn't
-// open anything, this shows a small box with what the phone touched, what is
-// under the finger now, whether a click came, the last script error and the
-// page state, so a screenshot shows the cause. Only for the owner's signed-in
-// account (compared by a hash, no address in the code). Remove once fixed.
-const TAP_CHECK_HASH = 55009170;
-let _tcLast = null, _tcErr = '';
-window.addEventListener('error', e=>{ _tcErr = String((e && (e.message || (e.error && e.error.message))) || 'error').slice(0, 140) + (e && e.lineno ? ' @' + e.lineno : ''); });
-window.addEventListener('unhandledrejection', e=>{ _tcErr = 'promise: ' + String(e && e.reason && (e.reason.message || e.reason)).slice(0, 140); });
-function tapCheckOn(){ try{ return !!state.customerEmail && hashStr('tapcheck:' + String(state.customerEmail).toLowerCase()) === TAP_CHECK_HASH; }catch(e){ return false; } }
-function tcDesc(el){
-  if(!el || !el.tagName) return String(el);
-  const one = n => n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className.trim() ? '.' + n.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
-  const out = []; let n = el; for(let i=0; n && n.tagName && i<3; i++, n = n.parentElement) out.push(one(n));
-  return out.join(' < ');
-}
-document.addEventListener('touchstart', e=>{
-  if(!tapCheckOn() || !e.touches || e.touches.length !== 1){ _tcLast = null; return; }
-  const t = e.touches[0];
-  _tcLast = { x:t.clientX, y:t.clientY, t0:Date.now(), tg:e.target, moved:false, click:null, screen:state.screen, item:state.viewItemId, conn0:!!(e.target && e.target.isConnected), err0:_tcErr, renders:0 };
-}, { passive:true, capture:true });
-document.addEventListener('touchmove', e=>{
-  const c = _tcLast; if(!c || !e.touches || !e.touches[0]) return;
-  if(Math.hypot(e.touches[0].clientX - c.x, e.touches[0].clientY - c.y) > 10) c.moved = true;
-}, { passive:true, capture:true });
-document.addEventListener('click', e=>{ if(_tcLast && !_tcLast.click) _tcLast.click = tcDesc(e.target); }, true);
-document.addEventListener('touchend', ()=>{
-  const c = _tcLast; if(!c || c.moved) return;
-  c.dur = Date.now() - c.t0; c.conn1 = !!(c.tg && c.tg.isConnected); c.pend = _renderPending;
-  // Any tap anywhere (2026-12-13, the owner: after going back nothing at all
-  // can be pressed, not the logo, the menu or the bottom bar, but the page
-  // still scrolls): report every short tap that never became a click.
-  setTimeout(()=>{
-    if(_tcLast !== c) return;
-    if(c.click && !c.rescued && !(_tcErr && _tcErr !== c.err0)) return;   // a normal tap with no new error: all good
-    const hit = document.elementFromPoint(c.x, c.y), vv = window.visualViewport, app = document.getElementById('app');
-    const lines = [
-      (c.rescued ? 'The phone ignored this tap; the app pressed it for you (' + _trRescues + ' so far). Screenshot this, please.' : 'This tap did nothing. Screenshot this, please.'),
-      'screen ' + c.screen + ' → ' + state.screen + ' · touched: ' + tcDesc(c.tg),
-      'touched still on page: start ' + c.conn0 + ', end ' + c.conn1,
-      'under finger now: ' + tcDesc(hit),
-      'click came: ' + (c.click || 'NO'),
-      'last error: ' + (_tcErr || 'none') + (_tcErr && _tcErr !== c.err0 ? ' (NEW)' : ''),
-      'tap ' + c.dur + 'ms · redraw waiting ' + c.pend + '/' + _renderPending + ' · finger flag ' + _touchDown,
-      'scroll ' + Math.round(pageScrollY()) + ' · zoom ' + (vv ? vv.scale.toFixed(2) + ' off ' + Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) : '-') + ' · width ' + innerWidth + ' · lined up ' + _vpFixes + ' · html y ' + Math.round(document.documentElement.scrollTop || window.pageYOffset || 0),
-      'app move "' + ((app && app.style.transform) || '') + '" · sheet ' + (state.sheet || '-') + ' · menu ' + !!state.drawerOpen + ' · panel ' + (state.deskPanel || '-') + ' · cats ' + !!state.deskCatsOpen,
-      'history ' + _screenHistory.length + '/' + _histDepth + '/' + _skipPop + ' · focus ' + tcDesc(document.activeElement)
-    ];
-    let box = document.getElementById('tapCheck');
-    if(!box){ box = document.createElement('div'); box.id = 'tapCheck'; box.className = 'tap-check'; box.onclick = ()=>box.remove(); document.body.appendChild(box); }
-    box.innerHTML = lines.map(l => `<div>${escapeAttr(l)}</div>`).join('') + '<div class="tc-x">Tap this box to close</div>';
-  }, 700);
 }, { passive:true, capture:true });
 function render(){
   if(renderWaitsForTouch()) return;
@@ -9052,6 +9003,7 @@ function sheetHTML(){
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
+  else if(state.sheet==='pickOptions') body = sheetPickOptions();
   else if(state.sheet==='auctionLapse') body = sheetAuctionLapse();
   else if(state.sheet==='auctionRelist') body = sheetAuctionRelist();
   else if(state.sheet==='secondChance') body = sheetSecondChance();
@@ -15544,7 +15496,7 @@ function storeItemCardHTML(item, qty){
       ${favBtnHTML(item.id)}
       ${oosStickerHTML(item)}
       ${ratingBadgeHTML(item.businessId)}
-      ${!qty && !isOutOfStock(item)?`<button class="top-add-btn" onclick="event.stopPropagation(); addToCart('${item.id}')" title="Add to cart">+</button>`:''}
+      ${!qty && !isOutOfStock(item)?`<button class="top-add-btn"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); addToCart('${item.id}', 'card')" title="Add to cart">+</button>`:''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
       <h3>${item.name}</h3>
@@ -15791,8 +15743,8 @@ function itemActionsHTML(item){
           : atMax
             ? `<button class="btn btn-primary" disabled style="opacity:.55;">All ${item.stock} in stock are in your cart</button>`
           : missing.length
-            ? `<button class="btn btn-primary" disabled style="opacity:.55;">Choose ${escapeAttr(missing.map(n=>n.toLowerCase()).join(' and '))} to add to cart</button>`
-            : `<button class="btn btn-primary" onclick="addToCart('${item.id}')">Add to cart${label?` · ${escapeAttr(label)}`:''}</button>`}`;
+            ? `<button class="btn btn-primary" onclick="addToCart('${item.id}')">Add to cart</button>`
+            : `<button class="btn btn-primary" onclick="flyToCart(document.querySelector('.gal') || document.querySelector('.ip-photo')); addToCart('${item.id}')">Add to cart${label?` · ${escapeAttr(label)}`:''}</button>`}`;
     })() : ''}
     ${isRental ? (soonRental
       ? `<button class="btn btn-primary" onclick="closeSheet(); openBookRentalItem('${item.id}')">Book for ${fmtDateShort(item.availableFrom)}</button>`
@@ -16519,7 +16471,7 @@ function flyToCart(fromEl){
 }
 document.addEventListener('click', e=>{
   const b = e.target.closest && e.target.closest('.top-add-btn');
-  if(!b) return;
+  if(!b || b.dataset.opts) return;   // it opens the size popup; the photo flies once a size is picked
   const wrap = b.closest('.img-wrap') || b.closest('.top-card');
   if(wrap) flyToCart(wrap);
 }, true);
@@ -17256,16 +17208,51 @@ function refreshOptionsEditor(sel){
   const current = readOptionsEditor(prefix);
   box.outerHTML = optionsEditorHTML(prefix, sel.value, current, box.open);
 }
-function addToCart(itemId){
+// The size / option popup: photo, name, price, one row of chips per option
+// (only the values the seller listed), then Add to cart, which flies the photo
+// into the Cart tab.
+function openPickOptions(itemId){
+  const item = DB.items.find(i=>i.id===itemId); if(!item) return;
+  // A choice with only one value is picked already.
+  const o = itemOptions(item); Object.keys(o).forEach(n=>{ if(o[n].length===1 && !pickedOptsFor(itemId)[n]){ state.pickedOpts = state.pickedOpts || {}; state.pickedOpts[itemId] = { ...pickedOptsFor(itemId), [n]: o[n][0] }; } });
+  openSheet('pickOptions', { itemId });
+}
+function sheetPickOptions(){
+  const item = DB.items.find(i=>i.id===(state.sheetData||{}).itemId);
+  if(!item) return `<p class="muted">This item is no longer available.</p>`;
+  const missing = missingOptions(item), opts = pickedOptsFor(item.id), label = optsLabel(opts);
+  const atMax = item.stock!=null && cartQtyForItem(item.id)>=item.stock;
+  const off = saleOff(item);
+  return `<div class="po-head">
+    <span class="po-thumb" id="poThumb">${itemThumbHTML(item)}</span>
+    <div class="po-info"><strong class="po-name">${escapeAttr(item.name)}</strong>
+      <div class="po-price">${money(effectivePrice(item))}${off?` <s class="muted">${money(item.price)}</s>`:''}</div>
+      ${item.stock!=null?`<div class="muted po-stock">${item.stock} in stock</div>`:''}</div>
+  </div>
+  <div class="po-opts">${optionPickerHTML(item)}</div>
+  <div class="row" style="gap:8px;">
+    <button class="btn btn-ghost" style="flex:1;" onclick="closeSheet()">Cancel</button>
+    ${atMax
+      ? `<button class="btn btn-primary" style="flex:2; opacity:.55;" disabled>All ${item.stock} are in your cart</button>`
+      : missing.length
+        ? `<button class="btn btn-primary" style="flex:2; opacity:.55;" disabled>Choose ${escapeAttr(missing.map(n=>n.toLowerCase()).join(' and '))}</button>`
+        : `<button class="btn btn-primary" style="flex:2;" onclick="addFromPicker('${item.id}')">Add to cart · ${escapeAttr(label)}</button>`}
+  </div>`;
+}
+function addFromPicker(itemId){
+  const thumb = document.getElementById('poThumb');
+  if(thumb) flyToCart(thumb);   // the ghost lives on <body>, so it keeps flying while the popup closes
+  addToCart(itemId, 'picker');
+}
+function addToCart(itemId, from){
   if(sb && !state.authed){ state.pendingCartItemId = itemId; openSheet('signIn', {intent:'cart'}); return; }
   const item = DB.items.find(i=>i.id===itemId);
   if(!item) return;
+  // An item with sizes / options: the "+" on a card always asks which one, and
+  // Add to cart asks while something isn't chosen yet (2026-12-13, the owner's ask).
+  if(hasOptions(item) && from!=='picker' && (from==='card' || missingOptions(item).length)){ openPickOptions(itemId); return; }
   const missing = missingOptions(item);
-  if(missing.length){
-    // quick "+" on a card: open the item so the options can be chosen
-    if(state.screen!=='custItem' || state.viewItemId!==itemId){ openItemDetail(itemId); }
-    toast(`Choose ${missing.map(n=>n.toLowerCase()).join(' and ')} first`,'bad'); return;
-  }
+  if(missing.length){ toast(`Choose ${missing.map(n=>n.toLowerCase()).join(' and ')} first`,'bad'); return; }
   const opts = hasOptions(item) ? pickedOptsFor(itemId) : {};
   const max = item.stock!=null ? item.stock : Infinity;
   if(cartQtyForItem(itemId) >= max){ toast('No more in stock','bad'); return; }
