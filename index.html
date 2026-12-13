@@ -3373,6 +3373,16 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .picker-card .ic{background:transparent; padding:0; overflow:hidden;}
   .picker-card .txt h3{font-size:1.08em; margin:0 0 3px;}
   .picker-card .txt small{display:block;}
+
+  /* Swipe back (2026-12-12): a gold arrow follows the finger; the page stays still */
+  .edge-back{position:fixed; left:0; top:50%; width:44px; height:44px; border-radius:50%; z-index:10000; pointer-events:none;
+    display:flex; align-items:center; justify-content:center; color:#8A6512; background:rgba(255,253,247,.96);
+    border:1.5px solid rgba(138,101,18,.35); box-shadow:0 6px 18px rgba(58,42,12,.22); opacity:0;
+    transform:translate(-44px,-50%); transition:background .15s, color .15s;}
+  .edge-back svg{width:22px; height:22px;}
+  .edge-back.armed{background:linear-gradient(135deg,#C9962E,#8A6512); color:#fff; border-color:transparent;}
+  .edge-back.went, .edge-back.gone{transition:opacity .2s, transform .2s; opacity:0 !important;}
+  .edge-back.gone{transform:translate(-44px,-50%) scale(.7) !important;}
 </style>
 </head>
 <body>
@@ -14712,7 +14722,8 @@ document.addEventListener('touchend', handleSwipeEnd, { passive:true });
 // never navigate away - see EDGE_SWIPE_HOME_SCREENS) or while any sheet/
 // notification dropdown/drawer is open (those close instantly via the
 // anywhere-swipe above instead, which already exists for exactly that).
-const EDGE_SWIPE_ZONE = 24;
+const EDGE_SWIPE_ZONE = 32;   // a little wider (2026-12-12): phones in a case start the swipe further in
+let _edgeSwipeT0 = 0;
 const EDGE_SWIPE_HOME_SCREENS = new Set(['custHome','bizHome','delHome']);
 let _edgeSwipeActive = false, _edgeSwipeDeciding = false, _edgeSwipeStartX = 0, _edgeSwipeStartY = 0, _edgeSwipeDx = 0;
 function edgeSwipeEligible(){
@@ -14721,7 +14732,7 @@ function edgeSwipeEligible(){
 function handleEdgeSwipeStart(e){
   const t = e.touches && e.touches[0]; if(!t) return;
   if(t.clientX > EDGE_SWIPE_ZONE || !edgeSwipeEligible()){ _edgeSwipeActive = false; return; }
-  _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0;
+  _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0; _edgeSwipeT0 = Date.now();
   _edgeSwipeActive = true; _edgeSwipeDeciding = true;
   // Touch events go to the element the finger first touched. If the screen is
   // redrawn mid-swipe (reviews or the catalogue finishing loading on the item
@@ -14737,18 +14748,45 @@ function handleEdgeSwipeStart(e){
     tg.addEventListener('touchcancel', onCancel, { passive:true });
   }
 }
-// The phone took the touch away (a system gesture, a call): put #app back.
+// The swipe no longer moves the page (2026-12-12, the owner's report: after
+// swiping back on an iPhone Home Screen app, items on Home couldn't be tapped).
+// Sliding #app sideways is what iPhones can get wrong afterwards, so the page
+// stays still and a round gold back arrow follows the finger from the left
+// edge instead (`.edge-back`, outside #app); it fills in once letting go will
+// go back.
+let _edgeBackEl = null;
+function edgeBackArmed(){
+  const fast = _edgeSwipeDx > 40 && _edgeSwipeDx / Math.max(1, Date.now() - _edgeSwipeT0) > 0.35;
+  return _edgeSwipeDx > Math.min(110, window.innerWidth / 3.5) || fast;
+}
+function edgeBackShow(y){
+  if(!_edgeBackEl){
+    _edgeBackEl = document.createElement('div'); _edgeBackEl.className = 'edge-back'; _edgeBackEl.setAttribute('aria-hidden','true');
+    _edgeBackEl.innerHTML = ICON_BACK; document.body.appendChild(_edgeBackEl);
+  }
+  const p = Math.min(1, _edgeSwipeDx / 110);
+  _edgeBackEl.style.top = Math.max(60, Math.min(window.innerHeight - 60, y)) + 'px';
+  _edgeBackEl.style.transform = `translate(${-44 + p * 64}px, -50%) scale(${.7 + p * .3})`;
+  _edgeBackEl.style.opacity = String(Math.min(1, p * 1.6));
+  _edgeBackEl.classList.toggle('armed', edgeBackArmed());
+}
+function edgeBackHide(went){
+  const el = _edgeBackEl; _edgeBackEl = null; if(!el) return;
+  el.classList.add(went ? 'went' : 'gone');
+  setTimeout(()=>el.remove(), 220);
+}
+// The phone took the touch away (a system gesture, a call): just hide the arrow.
 function handleEdgeSwipeCancel(){
   if(!_edgeSwipeActive) return;
   _edgeSwipeActive = false; _edgeSwipeDx = 0;
-  clearEdgeSwipe();
+  edgeBackHide(false); clearEdgeSwipe();
 }
 // Never leave #app moved: a transform on it pins the fixed headers and bars to
 // it instead of the screen, and the page sits off to the side.
 function clearEdgeSwipe(){
   if(_edgeSwipeActive) return;
   const app = document.getElementById('app');
-  if(app && app.style.transform){ app.style.transition = 'none'; app.style.transform = ''; }
+  if(app && (app.style.transform || app.style.transition)){ app.style.transition = ''; app.style.transform = ''; }
   document.body.classList.remove('edge-swiping');
 }
 function handleEdgeSwipeMove(e){
@@ -14758,39 +14796,20 @@ function handleEdgeSwipeMove(e){
   if(_edgeSwipeDeciding){
     // A clearly-more-vertical drag is a page scroll, not a back-swipe -
     // bail out and let it scroll normally instead of fighting it.
-    if(Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)){ _edgeSwipeActive = false; return; }
+    if(Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)){ _edgeSwipeActive = false; edgeBackHide(false); return; }
     if(Math.abs(dx) < 6) return;
     _edgeSwipeDeciding = false;
   }
   _edgeSwipeDx = Math.max(0, dx);
-  // While #app is moved, its position:fixed children (the closed menu sitting
-  // just off the left edge) would move with it and slide into view: hide them.
-  document.body.classList.add('edge-swiping');
-  const app = document.getElementById('app');
-  app.style.transition = 'none';
-  app.style.transform = `translateX(${_edgeSwipeDx}px)`;
+  edgeBackShow(t.clientY);
 }
 function handleEdgeSwipeEnd(){
   if(!_edgeSwipeActive) return;
   _edgeSwipeActive = false;
-  if(_edgeSwipeDx<=0) return;
-  const app = document.getElementById('app');
-  const width = window.innerWidth;
-  if(_edgeSwipeDx > width/2){
-    app.style.transition = 'transform .22s ease-out';
-    app.style.transform = `translateX(${width}px)`;
-    setTimeout(()=>{
-      app.style.transition = 'none';
-      app.style.transform = '';
-      document.body.classList.remove('edge-swiping');
-      goBackScreen();
-    }, 220);
-  } else {
-    app.style.transition = 'transform .2s ease-out';
-    app.style.transform = 'translateX(0)';
-    setTimeout(()=>{ if(!_edgeSwipeActive){ app.style.transition = 'none'; app.style.transform = ''; document.body.classList.remove('edge-swiping'); } }, 200);   // no transform left behind: it would pin position:fixed headers to #app
-  }
+  const go = _edgeSwipeDx > 0 && edgeBackArmed();
   _edgeSwipeDx = 0;
+  edgeBackHide(go);
+  if(go) goBackScreen();
 }
 // Swipe between tabs: on any screen with a row of .tab buttons (cart stores,
 // My orders, a store's Buy Now / Auction / Rental, My items categories,
