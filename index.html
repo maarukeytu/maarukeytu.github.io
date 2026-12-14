@@ -810,6 +810,13 @@
   .switch span{position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(13,43,51,.25); transition:transform .2s ease;}
   .switch.on{background:var(--palm);}
   .switch.on span{transform:translateX(22px);}
+  .switch:disabled{opacity:.45;}
+  /* Live on / off switch for listings (My items select bar, Edit item) */
+  .live-sw{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; padding:10px 12px; border-radius:14px; background:rgba(138,101,18,.07); border:1px solid rgba(138,101,18,.14);}
+  .live-sw .ls-txt{display:flex; flex-direction:column; min-width:0;}
+  .live-sw .ls-txt strong{font-size:.98em;}
+  .live-sw .ls-txt span{font-size:.82em; color:var(--ink-600, #5c4a26);}
+  .live-sw.is-on{background:#F1FBF6; border-color:rgba(31,140,90,.25);}
   .rider-status.is-online{border-color:var(--palm); background:#F1FBF6;}
 
   /* ---------- Admin (Super Admin console) ----------
@@ -1187,7 +1194,7 @@
   .sel-bar{position:sticky; top:var(--tb-h, 70px); z-index:20; background:var(--surface); border:1px solid var(--edge); border-radius:16px; padding:12px; margin-bottom:12px; box-shadow:var(--shadow-lift);}
   .sel-all{display:inline-flex; align-items:center; gap:8px; background:none; border:none; padding:4px 0; font-weight:700; color:var(--ink);}
   .sel-acts{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px;}
-  @media (min-width:700px){ .sel-acts{grid-template-columns:repeat(4,1fr);} }
+  @media (min-width:700px){ .sel-acts{grid-template-columns:repeat(2,1fr);} }
   .sel-wrap{position:relative; display:flex; align-items:center; gap:8px;}
   .sel-wrap > .item-card{flex:1; min-width:0;}
   .sel-wrap.on > .item-card{border-color:var(--lagoon-500); box-shadow:0 0 0 2px var(--lagoon-500);}
@@ -10678,12 +10685,26 @@ function bizSelectBarHTML(list){
       <button class="sel-all" onclick="bizSelectAll()">${iconCheckCircle(all)} ${all?'Unselect all':`Select all (${list.length})`}</button>
       <strong>${n} selected</strong>
     </div>
+    ${liveSwitchHTML(DB.items.filter(i=>(state.bizSel||{})[i.id]), 'selectedBizIds()')}
     <div class="sel-acts">
-      <button class="btn btn-ghost btn-sm" ${n?'':'disabled'} onclick="setItemsPaused(selectedBizIds(), true)">Pause</button>
-      <button class="btn btn-ghost btn-sm" ${n?'':'disabled'} onclick="setItemsPaused(selectedBizIds(), false)">Resume</button>
       <button class="btn btn-ghost btn-sm" ${n?'':'disabled'} onclick="openSheet('bulkEdit')">Edit stock, price…</button>
       <button class="btn btn-ghost btn-sm danger-txt" ${n?'':'disabled'} onclick="askDeleteItems(selectedBizIds())">Delete</button>
     </div>
+  </div>`;
+}
+// One Live on / off switch instead of Pause + Resume (2026-12-14, the owner's
+// ask): on = every chosen item is listed; off = paused (or some are). Tapping it
+// when anything is paused lists them all again; when all are live it pauses them.
+function liveSwitchHTML(items, idsExpr){
+  const n = items.length, paused = items.filter(i=>i.paused).length, on = n > 0 && paused === 0;
+  const sub = !n ? 'Choose items first'
+    : on ? (n===1 ? 'Customers can see it' : `All ${n} can be seen by customers`)
+    : paused === n ? (n===1 ? 'Paused. Customers can\u2019t see it' : `All ${n} paused. Customers can\u2019t see them`)
+    : `${paused} paused, ${n-paused} live`;
+  return `<div class="live-sw ${on?'is-on':''}">
+    <div class="ls-txt"><strong id="liveSwLbl">${on ? 'Live' : 'Paused'}</strong><span>${sub}</span></div>
+    <button type="button" class="switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-labelledby="liveSwLbl" ${n?'':'disabled'}
+      onclick="setItemsPaused(${idsExpr}, ${on})"><span></span></button>
   </div>`;
 }
 async function setItemsPaused(ids, paused){
@@ -12021,9 +12042,9 @@ function sheetEditItem(){
   </div>
   <button class="btn btn-primary" style="margin-top:14px;" onclick="submitEditItem('${item.id}')">Save changes</button>
   <div class="row" style="gap:8px; margin-top:10px;">
-    <button class="btn btn-ghost" style="flex:1;" onclick="setItemsPaused(['${item.id}'], ${!item.paused}).then(()=>closeSheet())">${item.paused?'Resume listing':'Pause listing'}</button>
     <button class="btn btn-ghost danger-txt" style="flex:1;" onclick="askDeleteItems(['${item.id}'])">Delete listing</button>
   </div>
+  <div style="margin-top:10px;">${liveSwitchHTML([item], `['${item.id}']`)}</div>
   ${isApprovedItem(item) ? `<button class="btn btn-ghost" style="margin-top:8px;" onclick="openShare('item','${item.id}')">${ICON_SHARE} Share this item</button>` : ''}
   ${editItemFeaturedHTML(item)}`;
 }
