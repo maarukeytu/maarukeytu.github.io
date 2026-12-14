@@ -18895,7 +18895,7 @@ function sheetVerifyEmail(){
   </ol>
   <button class="btn btn-primary" onclick="confirmedSignIn()">I've confirmed my email</button>
   <button class="link-btn" id="resendVerifyBtn" style="margin-top:12px; padding-left:0;" onclick="resendVerifyCode()" ${Date.now()<_verifyResendAt?'disabled':''}>${Date.now()<_verifyResendAt?`Resend email in ${Math.ceil((_verifyResendAt-Date.now())/1000)}s`:'Resend email'}</button>
-  <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "maldexpress". It comes from noreply@maldexpress.firebaseapp.com.</p>`;
+  <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "Maarukeytu". It comes from noreply@maarukeytu.app.</p>`;
 }
 async function resendVerifyCode(){
   if(!requireOnline()) return;
