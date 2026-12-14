@@ -9039,6 +9039,7 @@ function sheetHTML(){
   else if(state.sheet==='bizSettings') body = sheetBizSettings();
   else if(state.sheet==='deleteStore') body = sheetDeleteStore();
     else if(state.sheet==='changePhone') body = sheetChangePhone();
+  else if(state.sheet==='newPassword') body = sheetNewPassword();
   else if(state.sheet==='sfSection') body = sheetSfSection();
   else if(state.sheet==='sfHeader') body = sheetSfHeader();
   else if(state.sheet==='connectSwipe') body = sheetConnectSwipe();
@@ -9100,7 +9101,7 @@ function sheetHTML(){
   else if(state.sheet==='bookingDetailCust') body = sheetBookingDetailCust();
   else if(state.sheet==='uploadBookingSlip') body = sheetUploadBookingSlip();
   const dismissable = state.sheet!=='verifyEmail' && state.sheet!=='setupMobile';
-  const auth = state.sheet==='signIn' || state.sheet==='signUp' || state.sheet==='verifyPhone' || state.sheet==='resetPhone';
+  const auth = state.sheet==='signIn' || state.sheet==='signUp' || state.sheet==='verifyPhone' || state.sheet==='resetPhone' || state.sheet==='newPassword';
   return `
   <div class="sheet-wrap${state.sheetClosing?'':' show'}${auth?' auth-wrap':''}" id="sheetWrap">
     <div class="backdrop" ${dismissable?`onclick="closeSheet()"`:''}></div>
@@ -18545,7 +18546,7 @@ function sheetSignIn(){
   <h2 id="authTitle" class="auth-title">Welcome back</h2>
   <p class="auth-lede">${copy}</p>
   <div class="field auth-field"><label for="auth_identifier">Mobile or email</label>
-    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_USER}</span><input id="auth_identifier" autocomplete="username" inputmode="email" placeholder="you@example.com or 7XXXXXX" onkeydown="if(event.key==='Enter') document.getElementById('auth_pass').focus()"></div>
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_USER}</span><input id="auth_identifier" autocomplete="username" inputmode="email" placeholder="you@example.com or 7XXXXXX" value="${escapeAttr((state.sheetData && state.sheetData.verifiedEmail) || '')}" onkeydown="if(event.key==='Enter') document.getElementById('auth_pass').focus()"></div>
   </div>
   <div class="field auth-field"><div class="auth-lbl-row"><label for="auth_pass">Password</label><button type="button" class="link-btn auth-forgot" onclick="sendPasswordReset()">Forgot password?</button></div>
     <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="auth_pass" type="password" autocomplete="current-password" placeholder="Your password" onkeydown="if(event.key==='Enter') signInWithIdentifierPassword()">
@@ -18593,6 +18594,11 @@ async function signInWithIdentifierPassword(){
     if(error || !data || !data.email){ let m = 'Incorrect mobile/email or password. New here? Sign up below'; try{ const b = error && await error.context.json(); if(b && b.error) m = b.error; }catch(_){} toast(m,'bad'); return; }
     email = data.email;
   }
+  await signInEmailPassword(email, pass, 'Signed in!');
+}
+// Signs in with an email + password (the sign-in form, or right after a new
+// password is set from a reset link).
+async function signInEmailPassword(email, pass, msg){
   let cred;
   try{ cred = await fbAuth.signInWithEmailAndPassword(email, pass); }
   catch(e){ toast(fbErrorText(e),'bad'); return; }
@@ -18606,16 +18612,24 @@ async function signInWithIdentifierPassword(){
     openSheet('verifyEmail');
     return;
   }
-  await finishSignedIn(u, pass, 'Signed in!');
+  await finishSignedIn(u, pass, msg);
 }
 async function finishSignedIn(u, pass, msg){
   await u.getIdToken(true);
   applySession(fbSession(u));
+  // First sign-in after confirming the email from the link (2026-12-14): save
+  // the number typed at sign-up on this device, as the old "I've confirmed"
+  // button did (finishSignupPostAuth skips it if the row is already there).
+  const remembered = signupPhoneRecall(u.uid);
+  if(remembered){
+    _pendingSignupPhone = remembered; _pendingVerifyEmail = u.email; _signupInFlight = true;
+    try{ await finishSignupPostAuth(u.uid, pass); }catch(e){ console.error(e); _signupInFlight = false; }
+  }
   await unlockMyPrivateKey(u.uid, pass);
   await loadDB();   // reload as the signed-in user (orders, addresses, ...)
-  closeSheet();
+  if(state.sheet && state.sheet!=='setupMobile') closeSheet();
   toast(msg);
-  try{ await handlePostAuth(true); }catch(e){ console.error(e); }
+  if(!remembered){ try{ await handlePostAuth(true); }catch(e){ console.error(e); } }
   render();
 }
 function sheetSignUp(){
@@ -18890,12 +18904,106 @@ function sheetVerifyEmail(){
     ? `<div class="card tight notice-warn"><p style="font-size:.88em;"><strong>The email to ${escapeAttr(_pendingVerifyEmail||'')} didn't send.</strong> ${escapeAttr(_verifySendError)}</p></div>`
     : `<p class="muted">We sent an email to <strong>${escapeAttr(_pendingVerifyEmail||'')}</strong>. It can take a few minutes.</p>`}
   <ol class="verify-steps">
-    <li>Open it and tap the link to verify your email.</li>
-    <li>Come back here and tap the button below.</li>
+    <li>Open it and tap the link to confirm your email.</li>
+    <li>The link opens Maarukeytu. Sign in there with your email and password.</li>
   </ol>
-  <button class="btn btn-primary" onclick="confirmedSignIn()">I've confirmed my email</button>
+  <p class="muted vf-wait" style="font-size:.86em; margin-top:10px;">${ensureVerifyPoll() || ''}This screen also signs you in by itself once the email is confirmed.</p>
+  <button class="btn btn-ghost" style="margin-top:10px;" onclick="openSheet('signIn')">Go to sign in</button>
   <button class="link-btn" id="resendVerifyBtn" style="margin-top:12px; padding-left:0;" onclick="resendVerifyCode()" ${Date.now()<_verifyResendAt?'disabled':''}>${Date.now()<_verifyResendAt?`Resend email in ${Math.ceil((_verifyResendAt-Date.now())/1000)}s`:'Resend email'}</button>
   <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "Maarukeytu". It comes from noreply@maarukeytu.app.</p>`;
+}
+// While "Confirm your email" is open, check every few seconds (and when the
+// person comes back to the app) whether the link was tapped, and finish
+// signing in by itself: no "I've confirmed" button (2026-12-14, the owner's ask).
+let _verifyPoll = null, _verifyPollUntil = 0, _verifyPollBusy = false;
+function ensureVerifyPoll(){
+  _verifyPollUntil = Date.now() + 20*60*1000;
+  if(!_verifyPoll) _verifyPoll = setInterval(verifyPollTick, 4000);
+  return '';
+}
+async function verifyPollTick(){
+  if(state.sheet!=='verifyEmail' || Date.now() > _verifyPollUntil){ clearInterval(_verifyPoll); _verifyPoll = null; return; }
+  if(_verifyPollBusy || document.hidden || !navigator.onLine || !fbAuth) return;
+  const u = fbAuth.currentUser; if(!u) return;
+  _verifyPollBusy = true;
+  try{
+    await u.reload();
+    if(fbAuth.currentUser && fbAuth.currentUser.emailVerified){ clearInterval(_verifyPoll); _verifyPoll = null; await confirmedSignIn(); }
+  }catch(_){}finally{ _verifyPollBusy = false; }
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && state.sheet==='verifyEmail') verifyPollTick(); });
+
+// ---- Links in Firebase's emails open the app itself (2026-12-14) ----
+// The email templates' action URL is https://maarukeytu.app/, so the links
+// arrive as ?mode=verifyEmail|resetPassword&oobCode=…: confirm the email here
+// and show sign-in, or ask for the new password here.
+function readActionLink(){
+  try{
+    const q = new URLSearchParams(location.search);
+    const mode = q.get('mode'), code = q.get('oobCode');
+    if(!mode || !code) return null;
+    ['mode','oobCode','apiKey','continueUrl','lang','tenantId'].forEach(k=>q.delete(k));
+    const rest = q.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    return { mode, code };
+  }catch(_){ return null; }
+}
+async function applyEmailActionLink(link){
+  if(!link || !fbAuth) return null;
+  if(link.mode==='verifyEmail'){
+    let email = '';
+    try{ const info = await fbAuth.checkActionCode(link.code); email = (info && info.data && info.data.email) || ''; }
+    catch(e){ return { mode:'verifyEmail', ok:false, err:e && e.code }; }
+    try{ await fbAuth.applyActionCode(link.code); }
+    catch(e){ return { mode:'verifyEmail', ok:false, email, err:e && e.code }; }
+    return { mode:'verifyEmail', ok:true, email };
+  }
+  if(link.mode==='resetPassword'){
+    try{ const email = await fbAuth.verifyPasswordResetCode(link.code); return { mode:'resetPassword', ok:true, email, code:link.code }; }
+    catch(e){ return { mode:'resetPassword', ok:false, err:e && e.code }; }
+  }
+  if(link.mode==='recoverEmail'){
+    try{ await fbAuth.applyActionCode(link.code); return { mode:'recoverEmail', ok:true }; }
+    catch(e){ return { mode:'recoverEmail', ok:false, err:e && e.code }; }
+  }
+  return null;
+}
+// After the app is drawn: show what the link did.
+function showEmailActionResult(r){
+  if(!r) return;
+  if(r.mode==='verifyEmail'){
+    if(state.authed){ return; }   // this browser was already signed in: finishVerifiedOnOpen() did it
+    openSheet('signIn', { verifiedEmail: r.email || '' });
+    if(r.ok) toast('Email confirmed. Sign in to start');
+    else toast("This link was already used or has expired. Sign in, and if your email isn't confirmed yet we'll send a new link", 'bad');
+    return;
+  }
+  if(r.mode==='resetPassword'){
+    if(r.ok) openSheet('newPassword', { code: r.code, email: r.email });
+    else { openSheet('signIn'); toast('This reset link was already used or has expired. Tap Forgot password? for a new one','bad'); }
+    return;
+  }
+  if(r.mode==='recoverEmail') toast(r.ok ? 'Your sign-in email was put back. Sign in with it' : 'This link was already used or has expired', r.ok ? 'good' : 'bad');
+}
+function sheetNewPassword(){
+  const d = state.sheetData || {};
+  return `
+  <h2 id="authTitle" class="auth-title">Choose a new password</h2>
+  <p class="auth-lede">For <strong>${escapeAttr(d.email||'')}</strong></p>
+  <div class="field auth-field"><label for="np_pass">New password</label>
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="np_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter') submitNewPassword()">
+      <button type="button" class="ai-eye" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPass(this)">${ICON_AUTH_EYE}</button></div>
+  </div>
+  <button class="btn btn-primary auth-go" id="np_go" onclick="submitNewPassword()">Save and sign in</button>`;
+}
+async function submitNewPassword(){
+  const d = state.sheetData || {}, pass = val('np_pass');
+  if(!pass || pass.length < 6){ toast('Use a password with at least 6 characters','bad'); return; }
+  if(!requireOnline() || !fbAuth) return;
+  const btn = document.getElementById('np_go'); if(btn){ if(btn.disabled) return; btn.disabled = true; }
+  try{ await fbAuth.confirmPasswordReset(d.code, pass); }
+  catch(e){ if(btn) btn.disabled = false; toast(e && (e.code==='auth/expired-action-code' || e.code==='auth/invalid-action-code') ? 'This reset link was already used or has expired. Tap Forgot password? for a new one' : fbErrorText(e),'bad'); return; }
+  await signInEmailPassword(d.email, pass, 'Password changed. You\'re signed in!');
 }
 async function resendVerifyCode(){
   if(!requireOnline()) return;
@@ -20141,7 +20249,11 @@ const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in befor
   // drawn until every table had downloaded and the sign-in check finished, so
   // a slow connection showed an empty screen.
   render();
-  maybeShowOpeningAd();
+  // A link from a Firebase email (confirm email / reset password) opened the app.
+  const _actionLink = readActionLink();
+  const _actionP = _actionLink ? applyEmailActionLink(_actionLink).catch(()=>null) : Promise.resolve(null);
+  if(!_actionLink) maybeShowOpeningAd();
+  if(_actionLink) await _actionP;   // confirm first, so the saved sign-in below sees it
   // Faster start (2026-11-19). Before, the app downloaded every table as a
   // guest, then waited up to 8 s for the saved sign-in, then (if signed in)
   // downloaded everything again, and only then drew the screen.
@@ -20206,6 +20318,7 @@ const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in befor
   try{ if(!/[?&](item|store)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
   if(verifiedOnOpen){ try{ await finishVerifiedOnOpen(); }catch(e){ console.error(e); } }
+  try{ showEmailActionResult(await _actionP); }catch(e){ console.error(e); }
   try{ render(); }
   catch(e){ console.error('Render failed:', e); document.getElementById('app').innerHTML = startupErrorHTML(e); }
 })();
