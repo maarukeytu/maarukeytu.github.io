@@ -8306,12 +8306,15 @@ function videoSeconds(file){
     v.onloadedmetadata = ()=>done(isFinite(v.duration) ? v.duration : null); v.onerror = ()=>done(null);
     setTimeout(()=>done(null), 8000); v.src = u; });
 }
+// Ad videos are capped at 4 MB (2026-12-14, the owner's ask: every view downloads
+// the whole file, and a 10.6 MB video used most of Supabase's free 5 GB a month).
+const AD_VIDEO_MAX_MB = 4;
 // Checks and uploads an ad picture or video; returns { url, type } or null.
 async function uploadAdMedia(f){
   const isVideo = /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v)$/i.test(f.name);
   if(!isVideo && !/^image\//.test(f.type)){ toast('Choose a picture or an MP4 video','bad'); return null; }
   if(isVideo){
-    if(f.size > 25*1024*1024){ toast('The video is over 25 MB. Use a shorter or smaller video','bad'); return null; }
+    if(f.size > AD_VIDEO_MAX_MB*1024*1024){ toast(`The video is over ${AD_VIDEO_MAX_MB} MB. Use a shorter or smaller video`,'bad'); return null; }
     const max = Math.max(3, Number(DB.settings.headerAdSeconds)||20), d = await videoSeconds(f);
     if(d != null && d > max + 0.5){ toast(`The video is ${Math.round(d)} seconds. It can be up to ${max} seconds`,'bad'); return null; }
   } else if(f.size > 20*1024*1024){ toast('The picture is over 20 MB','bad'); return null; }
@@ -8756,7 +8759,7 @@ function adminSettingsTab(){
     ${chkRowHTML('set_ad_on', st.adEnabled, 'Show the opening ad')}
     <div class="ad-admin-prev" id="adAdminPrev">${adAdminPreviewHTML()}</div>
     <input type="file" id="adFile" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="onAdFile(event)">
-    <label for="adFile" class="filebtn" style="margin-top:8px;">📎 ${_adDraft.url?'Change picture or video':'Upload a picture or video (MP4, up to 25 MB)'}</label>
+    <label for="adFile" class="filebtn" style="margin-top:8px;">📎 ${_adDraft.url?'Change picture or video':`Upload a picture or video (MP4, up to ${AD_VIDEO_MAX_MB} MB)`}</label>
     <div class="field" style="margin-top:10px;"><label for="set_ad_link">Link when tapped (optional)</label><input id="set_ad_link" type="url" value="${escapeAttr(st.adLink||'')}" placeholder="https://…"></div>
     <button class="btn btn-ghost btn-sm" style="margin-bottom:12px;" ${_adDraft.url?'':'disabled'} onclick="showOpeningAd(true)">▶ Preview the ad</button>
     <button class="btn btn-primary" onclick="adminSaveSettings()">Save settings</button>
@@ -8835,7 +8838,7 @@ function adAdminPreviewHTML(){
 async function onAdFile(e){
   const f = (e.target.files||[])[0]; e.target.value = ''; if(!f) return;
   const isVideo = /^video\//.test(f.type) || /\.(mp4|webm|mov)$/i.test(f.name);
-  if(isVideo && f.size > 25*1024*1024){ toast('The video is over 25 MB. Use a shorter or smaller video','bad'); return; }
+  if(isVideo && f.size > AD_VIDEO_MAX_MB*1024*1024){ toast(`The video is over ${AD_VIDEO_MAX_MB} MB. Use a shorter or smaller video`,'bad'); return; }
   if(!isVideo && f.size > 20*1024*1024){ toast('The picture is over 20 MB','bad'); return; }
   toast(isVideo ? 'Uploading video…' : 'Uploading picture…');
   const url = sb ? await uploadItemPhoto(f) : URL.createObjectURL(f);
