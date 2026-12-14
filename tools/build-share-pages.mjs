@@ -95,7 +95,6 @@ ${w ? `<meta property="og:image:type" content="image/jpeg">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(img)}">
 <link rel="canonical" href="${esc(url)}">
-<meta http-equiv="refresh" content="0; url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)});</script>
 </head><body style="font-family:system-ui,sans-serif;padding:24px">
 <p><a href="${esc(target)}">Open ${esc(title)} on Maarukeytu</a></p>
