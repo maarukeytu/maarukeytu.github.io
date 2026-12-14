@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The admin's own home-screen app (2026-12-14, the owner's screenshot: Add to
+     Home Screen on ?admin offered the shop's address). Everything here is plain
+     HTML, so Safari reads the admin's manifest and name with nothing to switch.
+     Added to the Home Screen it opens ../?admin (the manifest's start_url); in
+     a browser it offers to add it, or open the admin. -->
+<link rel="manifest" href="../admin.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maarukeytu Admin">
+<meta name="theme-color" content="#E3B552">
+<meta name="robots" content="noindex">
+<title>Maarukeytu Admin</title>
+<script>
+  // Opened from the Home Screen icon: go straight to the admin.
+  if (navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) {
+    location.replace('../?admin');
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Poiret+One&display=swap" rel="stylesheet">
+<style>
+  :root{ --ink:#2A1F0A; --muted:#6B5A35; --gold:#E3B552; --gold-dk:#8A6512; --bg:#FBF8F1; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px 16px; background:linear-gradient(160deg,#E6C67A 0%, var(--bg) 55%); color:var(--ink); font-family:Manrope, system-ui, sans-serif; }
+  .card{ width:min(420px,100%); background:#FFFDF7; border:1px solid rgba(138,101,18,.2); border-radius:24px; padding:28px 22px; box-shadow:0 18px 40px rgba(58,42,12,.16); text-align:center; }
+  .mark{ width:84px; height:84px; border-radius:20px; display:block; margin:0 auto 14px; }
+  h1{ font-family:'Poiret One', serif; font-size:30px; margin:0 0 4px; letter-spacing:.04em; }
+  p{ margin:0; color:var(--muted); line-height:1.5; font-size:15px; }
+  ol{ text-align:left; margin:18px 0 20px; padding-left:22px; color:var(--ink); line-height:1.6; font-size:15px; }
+  a.btn{ display:block; padding:14px; border-radius:14px; background:linear-gradient(135deg,#E3B552,#C9962E); color:var(--ink); font-weight:800; text-decoration:none; font-size:16px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="mark" src="../icons/apple-touch-icon.png" alt="">
+    <h1>Maarukeytu Admin</h1>
+    <p>The Super Admin dashboard.</p>
+    <ol>
+      <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>. The icon is named Maarukeytu Admin.</li>
+      <li>Open it from your Home Screen to sign in to the admin.</li>
+    </ol>
+    <a class="btn" href="../?admin">Open the admin</a>
+  </main>
+</body>
+</html>
