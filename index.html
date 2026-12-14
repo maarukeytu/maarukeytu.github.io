@@ -3436,6 +3436,54 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
    4. Paste your project URL + anon public key below (Settings → API) */
 const SUPABASE_URL = "https://jbzyphtrcgrfnleocusp.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpienlwaHRyY2dyZm5sZW9jdXNwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk1Nzk4NTEsImV4cCI6MjEwNTE1NTg1MX0.2J0ImInDy6vYYM4HkWvJwn1EeLk2738KHF_S2wt6hYA";
+// ---- Photos through Cloudflare (2026-12-14, the owner's ask) ----
+// Supabase's free plan allows 5 GB of storage downloads a month ("Cached
+// Egress"); every visitor downloading every photo went over it. The Worker
+// at img.maarukeytu.app (tools/cloudflare/img-worker.js) serves the same
+// files and keeps a copy at Cloudflare, so Supabase sends each about once.
+// Every HTML string written into the page has its storage photo / video
+// addresses (src=, poster=, url(…)) switched to it, but only while the
+// Worker answers (checked at start, cdnCheck()); otherwise nothing changes.
+// Saved data keeps the Supabase addresses. A file the Worker can't give
+// falls back to Supabase (the 'error' listener below).
+const IMG_STORE = SUPABASE_URL + '/storage/v1/object/public/';
+const IMG_CDN = 'https://img.maarukeytu.app/';
+let _cdnOn = false, _cdnFails = 0;
+try{ _cdnOn = localStorage.getItem('mx_img_cdn') === '1'; }catch(_){}   // last check's answer, a convenience
+const _CDN_RE = new RegExp('(src=["\']|poster=["\']|url\\((?:["\']|&quot;)?)' + IMG_STORE.replace(/[.\/]/g, m=>'\\'+m) + '(product-images/)', 'g');
+function cdnize(html){ return (_cdnOn && typeof html==='string' && html.indexOf(IMG_STORE) >= 0) ? html.replace(_CDN_RE, '$1' + IMG_CDN + '$2') : html; }
+function cdnUrl(u){ return (_cdnOn && typeof u==='string' && u.startsWith(IMG_STORE + 'product-images/')) ? IMG_CDN + u.slice(IMG_STORE.length) : u; }
+(function(){
+  try{
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    if(d && d.set) Object.defineProperty(Element.prototype, 'innerHTML', { configurable:true, enumerable:d.enumerable, get:d.get, set(v){ d.set.call(this, cdnize(v)); } });
+    const o = Object.getOwnPropertyDescriptor(Element.prototype, 'outerHTML');
+    if(o && o.set) Object.defineProperty(Element.prototype, 'outerHTML', { configurable:true, enumerable:o.enumerable, get:o.get, set(v){ o.set.call(this, cdnize(v)); } });
+    const ia = Element.prototype.insertAdjacentHTML;
+    Element.prototype.insertAdjacentHTML = function(pos, html){ return ia.call(this, pos, cdnize(html)); };
+  }catch(_){}
+})();
+// A photo / video the Worker couldn't give: load it straight from Supabase.
+document.addEventListener('error', e=>{
+  const el = e.target; if(!el || !el.getAttribute) return;
+  const src = el.getAttribute('src') || '';
+  if(!src.startsWith(IMG_CDN) || el._cdnBack) return;
+  el._cdnBack = true; e.stopImmediatePropagation();
+  if(++_cdnFails >= 3 && _cdnOn){ _cdnOn = false; try{ localStorage.setItem('mx_img_cdn','0'); }catch(_){} }   // keeps failing: use Supabase this visit
+  el.setAttribute('src', IMG_STORE + src.slice(IMG_CDN.length));
+}, true);
+async function cdnCheck(){
+  let ok = false;
+  try{
+    const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 4000);
+    const r = await fetch(IMG_CDN + '__health', { cache:'no-store', signal:ctl.signal });
+    clearTimeout(t); ok = r.ok && (await r.text()).trim() === 'ok';
+  }catch(_){ ok = false; }
+  _cdnOn = ok;
+  try{ localStorage.setItem('mx_img_cdn', ok ? '1' : '0'); }catch(_){}
+  return ok;
+}
+cdnCheck();
 // If the supabase-js <script> above fails to download (offline, a blocked
 // CDN, a flaky connection), window.supabase is undefined and calling
 // createClient on it used to throw here, leaving a blank page. Fall back to
