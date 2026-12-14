@@ -5347,7 +5347,7 @@ async function loadDB(opts){
       cc: selectAll('custom_categories', 'name'), au: selectAll('auction_listings'), d: selectAll('delivery_persons'),
       fr: selectAll('featured_requests'), ha: selectAll('header_ads'),
       o: selectAll('orders'), bk: selectAll('rental_bookings'), bd: selectAll('auction_bids'),
-      cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), lk: loadLikes(), nr: loadNotifReads(),
+      cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), lk: loadLikes(), nr: loadNotifReads(), ct: loadCart(),
     };
     Object.values(q).forEach(pr=>Promise.resolve(pr).catch(()=>{}));   // no unhandled rejections while stage 1 runs
     // Promise.all only rejects on a thrown/network-level failure - a query that
@@ -5390,7 +5390,7 @@ async function loadDB(opts){
     // Home only needs the first batch, and needAllItems() fetches the rest the
     // moment something needs it (search, a category, a store, the cart, PC...).
     if(_itemsPartial && fullCatalogueNeeded()) needAllItems();
-    const [o,bk,bd,cr,ad] = await Promise.all([q.o,q.bk,q.bd,q.cr,q.ad,q.banks,q.bills,q.cm,q.lk,q.fol,q.nr]);
+    const [o,bk,bd,cr,ad] = await Promise.all([q.o,q.bk,q.bd,q.cr,q.ad,q.banks,q.bills,q.cm,q.lk,q.fol,q.nr,q.ct]);
     reportFailed([['orders',o],['rental bookings',bk],['auction bids',bd],['category requests',cr],['addresses',ad]]);
     DB.orders = await Promise.all((o.data||[]).map(async r=>{ const ord=fromDbRow('orders',r); await decryptOrderRow(ord, r); return ord; }));
     DB.orders.sort((a,b2)=>b2.createdAt-a.createdAt);
@@ -6186,6 +6186,7 @@ async function refreshLiveListings(){
     if(document.hidden) return;
     const listings = (_liveTick++ % LIVE_LISTINGS_EVERY) === 0;
     // Questions and offers: every tick for sellers, every listings tick for buyers.
+    if(listings && state.role==='customer' && _cartFor) loadCart().then(ch=>{ if(ch && !state.sheet && ['custCart','custHome','custItem'].includes(state.screen)) render(); });
     if(listings && state.role==='customer') loadLikeCounts().then(ch=>{
       const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
       if(ch && !state.sheet && !typing && ['custHome','custStore','custItem','custFavourites'].includes(state.screen)) render();
@@ -7250,6 +7251,7 @@ function render(){
   render._last = _scrKey;
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
+  if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
   try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen
   requestAnimationFrame(()=>{ restoreGalleries(); syncSelBarTop(); applyReveal(); ensureFeatLoop(); storeMoreObserve(); fitHeroPhoto(); applyHomeAccent(); layoutAuthScene(); fitCatDrop(); if(document.querySelector('.desk-banner')) ensureDeskBannerTimer(); });
@@ -14875,6 +14877,49 @@ async function clearRecentViews(){
   if(sb && state.authed && state.customerId){ const { error } = await sb.from('item_views').delete().eq('user_id', state.customerId); if(error) console.error('clearRecentViews:', error); }
 }
 function openFollowing(){ state.storesFilter = 'following'; go('custStores'); }
+// ---------- Cart saved to the account (2026-12-14, the owner's report: the
+// browser's cart wasn't in the Home Screen app) ----------
+// state.cart stays the working copy; cart_items holds it for the account.
+// _cartSynced is what the database has (as JSON); render() starts a save
+// whenever the cart differs from it, so every add / − / + / remove / checkout
+// is saved without touching each place that changes the cart. Coming back to
+// the app (or every listings tick) reloads it, unless a change is still saving.
+let _cartFor = null, _cartSynced = '{}', _cartSaveT = 0, _cartSaving = false;
+async function loadCart(){
+  if(!sb || !state.authed || !state.customerId) return false;
+  const who = state.customerId;
+  const { data, error } = await sb.from('cart_items').select('key,qty').eq('user_id', who).order('added_at', { ascending:true });
+  if(error || state.customerId !== who){ if(error) console.error('loadCart:', error); return false; }
+  const remote = {}; (data||[]).forEach(r=>{ remote[r.key] = r.qty; });
+  const before = JSON.stringify(state.cart||{});
+  if(_cartFor !== who){
+    // first load for this account: keep anything added in this tab before it arrived
+    const merged = { ...remote }; Object.entries(state.cart||{}).forEach(([k,q])=>{ merged[k] = Math.max(merged[k]||0, q); });
+    state.cart = merged; _cartFor = who; _cartSynced = JSON.stringify(remote);
+  } else if(!_cartSaving && before === _cartSynced){
+    state.cart = remote; _cartSynced = JSON.stringify(remote);   // nothing waiting to save here: take the account's cart
+  }
+  if(JSON.stringify(state.cart) !== _cartSynced) cartSyncSoon();
+  return JSON.stringify(state.cart) !== before;
+}
+function cartSyncSoon(){ clearTimeout(_cartSaveT); _cartSaveT = setTimeout(cartSync, 500); }
+async function cartSync(){
+  if(!sb || !state.authed || _cartFor !== state.customerId || _cartSaving) return;
+  const nowJ = JSON.stringify(state.cart||{}); if(nowJ === _cartSynced) return;
+  _cartSaving = true;
+  try{
+    const was = JSON.parse(_cartSynced||'{}'), cur = JSON.parse(nowJ), uid = state.customerId;
+    const up = Object.entries(cur).filter(([k,q])=>was[k] !== q).map(([k,q])=>({ user_id:uid, key:k, item_id:String(k).split('::')[0], qty:Math.max(1, Math.min(999, q|0)), updated_at:new Date().toISOString() }));
+    const del = Object.keys(was).filter(k=>!(k in cur));
+    if(up.length){ const { error } = await sb.from('cart_items').upsert(up, { onConflict:'user_id,key' }); if(error) throw error; }
+    if(del.length){ const { error } = await sb.from('cart_items').delete().eq('user_id', uid).in('key', del); if(error) throw error; }
+    _cartSynced = nowJ;
+  }catch(e){ console.error('cartSync:', e); }
+  finally{ _cartSaving = false; if(JSON.stringify(state.cart||{}) !== _cartSynced) setTimeout(cartSyncSoon, 4000); }
+}
+if(typeof document !== 'undefined') document.addEventListener('visibilitychange', ()=>{
+  if(!document.hidden && _cartFor && _cartFor === state.customerId) loadCart().then(ch=>{ if(ch && !state.sheet) render(); });
+});
 async function loadLikes(){
   if(!sb || !state.authed || !state.customerId) return;
   const { data, error } = await sb.from('item_likes').select('item_id,price_at_like').eq('user_id', state.customerId);
@@ -19835,6 +19880,7 @@ async function signOutCustomer(){
   applySession(null);
   _screenHistory = [];
   state.favourites = {}; _likePrice = {}; _cmt.clear(); _myCmtSig = ''; state.recent = []; state.follows = {};
+  state.cart = {}; state.cartSelected = {}; _cartFor = null; _cartSynced = '{}'; clearTimeout(_cartSaveT);   // the cart stays with the account
   state.role='customer'; state.activeBizId=null; state.activeDelId=null; state.drawerOpen=false;
   go('custHome');
   toast('Signed out');
