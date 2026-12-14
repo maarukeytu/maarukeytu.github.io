@@ -5453,7 +5453,7 @@ async function saveDB(part, only){
     // upsert if the batch includes even one row this session doesn't own.
     const rows = (only || DB[part]).map(o=>toDbRow(part,o));
     const { error } = await sb.from(TABLES[part]).upsert(rows);
-    if(error){ console.error(error); toast(/item_limit_reached/.test(error.message) ? `Your store has reached the ${storeItemLimit(currentBiz())}-item limit` : /photo_in_use/.test(error.message) ? `A photo is already used for “${(error.message.split('photo_in_use:')[1]||'another item').trim()}”. Each item needs its own photo` : /store_bank_required/.test(error.message) ? 'Add your store bank account in Settings first' : /auction_fee_unpaid/.test(error.message) ? 'Pay the 5% auction fee to Maarukeytu first' : /personal_auction_monthly/.test(error.message) ? `You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Your next one can go up from ${nextAuctionDate()}` : 'Save failed: '+error.message, 'bad'); return false; }
+    if(error){ console.error(error); toast(/item_limit_reached/.test(error.message) ? `Your store has reached the ${storeItemLimit(currentBiz())}-item limit` : /photo_in_use/.test(error.message) ? `A photo is already used for “${(error.message.split('photo_in_use:')[1]||'another item').trim()}”. Each item needs its own photo` : /store_bank_required/.test(error.message) ? 'Add your store bank account in Settings first' : /auction_fee_unpaid/.test(error.message) ? 'Pay the 5% auction fee to Maarukeytu first' : /one_store_only/.test(error.message) ? 'Each account can have one store. To open a new one, delete your current store in its Settings first' : /personal_auction_monthly/.test(error.message) ? `You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Your next one can go up from ${nextAuctionDate()}` : 'Save failed: '+error.message, 'bad'); return false; }
     return true;
   }catch(e){ console.error(e); toast('Save failed — check connection', 'bad'); return false; }
 }
@@ -8907,7 +8907,7 @@ function enterRole(role){
     state.role='business';
     const mine = sb ? DB.businesses.filter(b=>b.ownerId===state.customerId) : DB.businesses;
     if(mine.length){ go('bizPicker'); }
-    else openSheet('bizSignup');
+    else openBizSignup();
   } else if(role==='delivery'){
     if(sb && !state.authed){ openSheet('signIn', {intent:'delivery'}); return; }
     state.role='delivery';
@@ -8946,6 +8946,27 @@ function goToOwnedDelivery(){
 }
 // ---- Work modes: a store owner / rider can switch from Home, and opens the app in their work mode ----
 function myStores(){ return state.authed && state.customerId ? DB.businesses.filter(b=>b.ownerId===state.customerId) : []; }
+// One store per account (2026-12-14, the owner's ask; the owner's own account
+// may have more: can_open_store(), store_limit_exempt). _canOpenStore is the
+// server's answer for this person (null until asked).
+let _canOpenStore = null, _canOpenFor = null;
+function hasLiveStore(){ return myStores().some(b=>!b.deletedAt && !isPersonal(b)); }
+function canOpenStore(){
+  if(!sb) return true;
+  if(_canOpenFor !== state.customerId){ _canOpenFor = state.customerId; _canOpenStore = null; refreshCanOpenStore(); }
+  return _canOpenStore === null ? !hasLiveStore() : _canOpenStore;
+}
+async function refreshCanOpenStore(){
+  if(!sb || !state.authed) return;
+  const who = state.customerId;
+  const { data, error } = await sb.rpc('can_open_store');
+  if(error || state.customerId !== who) return;
+  if(_canOpenStore !== !!data){ _canOpenStore = !!data; render(); }
+}
+function openBizSignup(){
+  if(!canOpenStore()){ toast('Each account can have one store. To open a new one, delete your current store in its Settings first','bad'); return; }
+  openSheet('bizSignup');
+}
 function myRiderProfiles(){ return DELIVERY_ON && state.authed && state.customerId ? DB.delivery.filter(d=>d.userId===state.customerId) : []; }
 // Which work mode was used last on this phone (only a convenience for people who
 // have both a store and a rider profile; nothing depends on it being there).
@@ -8986,7 +9007,7 @@ function renderPicker(list, kind){
     <div class="landing picker-page">
       <div class="landing-mark picker-head"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
       ${items}
-      <button class="btn btn-outline" style="margin-top:8px;" onclick="${kind==='biz'?"openSheet('bizSignup')":"openSheet('delSignup')"}">+ ${kind==='biz'?'Register another store':'Add delivery profile'}</button>
+      ${kind==='biz' && !canOpenStore() ? '' : `<button class="btn btn-outline" style="margin-top:8px;" onclick="${kind==='biz'?"openBizSignup()":"openSheet('delSignup')"}">+ ${kind==='biz'?'Register another store':'Add delivery profile'}</button>`}
       <button class="link-btn" style="margin-top:16px;" onclick="confirmSwitchRole()">← Back to shopping</button>
     </div>
     ${sheetHTML()}`;
@@ -9356,6 +9377,7 @@ function sheetBizSignup(){
 }
 async function submitBizSignup(){
   if(sb && !state.authed){ toast('Sign in first','bad'); return; }
+  if(!canOpenStore()){ toast('Each account can have one store. To open a new one, delete your current store in its Settings first','bad'); return; }
   const name=val('f_name'), owner=val('f_owner'), phone=val('f_phone'), cat=getCatChecklistValue('f_cat'), acc=val('f_acc'), accname=val('f_accname');
   if(!name||!owner||!acc||!accname){ toast('Please fill in store name, owner, and account details','bad'); return; }
   const island = pickedIsland('f_isl');
@@ -9431,6 +9453,7 @@ function sheetUpgradeStore(){
   <button class="btn btn-primary" style="margin-top:14px;" onclick="submitUpgradeStore()">Open my store</button>`;
 }
 async function submitUpgradeStore(){ if(personalListingBlocked(currentBiz())){ openSheet('auctionFee'); return; }
+  if(!canOpenStore()){ toast('Each account can have one store. To open a new one, delete your current store in its Settings first','bad'); return; }
   const biz = currentBiz(); if(!biz) return;
   const name = val('us_name'), cat = getCatChecklistValue('us_cat');
   if(!name){ toast('Enter a store name','bad'); return; }
