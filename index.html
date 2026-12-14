@@ -14992,8 +14992,15 @@ function pushBadgeSave(n){
 }
 function b64uBytes(s){ s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length % 4) s += '='; return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
 let _pushSavedFor = null, _pushBusy = false;
+// Notifications are on by default for everyone (2026-12-14, the owner's ask);
+// Settings has a switch to turn them off on this device. Off is remembered per
+// person on the device (mx_push_off_<uid>, a convenience: the real effect is
+// that the device's subscription is removed from the server).
+function pushOffKey(){ return 'mx_push_off_' + (state.customerId || ''); }
+function pushTurnedOff(){ try{ return localStorage.getItem(pushOffKey()) === '1'; }catch(_){ return false; } }
+function setPushTurnedOff(off){ try{ off ? localStorage.setItem(pushOffKey(), '1') : localStorage.removeItem(pushOffKey()); }catch(_){} }
 async function ensurePushSub(){
-  if(_pushBusy || !pushSupported() || !sb || !state.authed || !state.customerId) return;
+  if(_pushBusy || !pushSupported() || !sb || !state.authed || !state.customerId || pushTurnedOff()) return;
   if(Notification.permission !== 'granted' || _pushSavedFor === state.customerId) return;
   _pushBusy = true;
   try{
@@ -15013,6 +15020,9 @@ async function ensurePushSub(){
 }
 async function pushSignOut(){
   _pushSavedFor = null; _pushBadgeLast = -1; _appBadgeN = -1;
+  await pushUnsubscribe();
+}
+async function pushUnsubscribe(){
   try{ if('clearAppBadge' in navigator) navigator.clearAppBadge().catch(()=>{}); }catch(_){}
   if(!pushSupported() || !sb) return;
   try{
@@ -15024,17 +15034,42 @@ async function pushSignOut(){
 // Asking needs a tap (iPhone refuses otherwise). On iPhone, pushes work only in
 // the app added to the Home Screen (iOS 16.4+), where PushManager exists.
 function pushNeedsPermission(){
-  return !!(sb && state.authed) && 'Notification' in window && Notification.permission === 'default'
+  return !!(sb && state.authed) && !pushTurnedOff() && 'Notification' in window && Notification.permission === 'default'
     && (pushSupported() || (('setAppBadge' in navigator) && isStandaloneApp()));
 }
 function badgeNeedsPermission(){ return pushNeedsPermission(); }
-async function askBadgePermission(){
+async function askBadgePermission(quiet){
   try{ await Notification.requestPermission(); }catch(_){}
   _pushSavedFor = null;
   await ensurePushSub();
   syncAppBadge(true); render();
+  if(quiet) return;
   if(Notification.permission === 'granted') toast('Notifications are on for this device');
   else if(Notification.permission === 'denied') toast('Notifications are blocked. You can allow them in your phone or browser settings','bad');
+}
+// Since notifications are on by default, the app asks for the browser's
+// permission by itself on the person's first tap after signing in (browsers,
+// and iPhones above all, only allow the question from a tap), once per visit.
+let _pushAutoAsked = false;
+document.addEventListener('click', ()=>{
+  if(_pushAutoAsked || !pushSupported() || !pushNeedsPermission()) return;
+  _pushAutoAsked = true;
+  askBadgePermission(true);
+}, true);
+async function setPushOn(on){
+  if(on){
+    setPushTurnedOff(false);
+    if('Notification' in window && Notification.permission === 'default'){ await askBadgePermission(); return; }
+    _pushSavedFor = null; await ensurePushSub();
+    if('Notification' in window && Notification.permission === 'denied') toast('Notifications are blocked. You can allow them in your phone or browser settings','bad');
+    else toast('Notifications are on for this device');
+  }else{
+    setPushTurnedOff(true);
+    _pushSavedFor = null;
+    await pushUnsubscribe();
+    toast('Notifications are off for this device');
+  }
+  render();
 }
 function pushSettingHTML(){
   if(!sb || !state.authed || !('Notification' in window)) return '';
@@ -15043,9 +15078,10 @@ function pushSettingHTML(){
     return /iPhone|iPad/.test(navigator.userAgent) && !isStandaloneApp()
       ? `<div class="field"><label>Notifications</label><p class="muted" style="font-size:.86em;">Add Maarukeytu to your Home Screen (Share, then Add to Home Screen) and open it from there to get notifications.</p></div>` : '';
   }
-  return `<div class="field"><label>Notifications on this device</label>
-    <div class="cs-phone"><span>${p === 'granted' ? 'On' : p === 'denied' ? '<span class="muted">Blocked in your phone or browser settings</span>' : '<span class="muted">Off</span>'}</span>
-    ${p === 'default' ? `<button type="button" class="btn btn-outline btn-sm" onclick="askBadgePermission()">Turn on</button>` : ''}</div></div>`;
+  const on = !pushTurnedOff() && p !== 'denied';
+  return `<div class="field"><label id="pushSwLbl">Notifications</label>
+    <div class="cs-phone"><span>${p === 'denied' && !pushTurnedOff() ? '<span class="muted">Blocked in your phone or browser settings</span>' : on ? 'On' : '<span class="muted">Off</span>'}</span>
+    <button type="button" class="switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-labelledby="pushSwLbl" onclick="setPushOn(${!on})"><span></span></button></div></div>`;
 }
 function notifDropdownHTML(notifs){
   _notifShown = [];
