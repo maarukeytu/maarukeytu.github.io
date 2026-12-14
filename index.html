@@ -6211,7 +6211,8 @@ async function refreshLiveListings(){
     // and half-typed input.
     checkNewRiderJobs();
     const onLiveScreen = (state.role==='customer' && (state.screen==='custHome' || state.screen==='custStore'))
-      || (state.role==='delivery' && state.screen==='delHome');
+      || (state.role==='delivery' && state.screen==='delHome')
+      || state.adminMode;   // the admin page: new items to approve, orders, stores
     const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
     if(onLiveScreen && !state.sheet && !typing) render();
   }catch(e){ /* silent - background refresh */ }
@@ -6219,6 +6220,57 @@ async function refreshLiveListings(){
 function ensureLiveRefresh(){
   if(_liveRefreshTimer || !sb) return;
   _liveRefreshTimer = setInterval(refreshLiveListings, LIVE_REFRESH_MS);
+  if(state.adminMode) ensureAdminPendingWatch();
+}
+// Admin page: items waiting for approval show up straight away (2026-12-14,
+// the owner's ask). Every ADMIN_PENDING_MS it reads only the ids of pending
+// items (a few KB), and when that list changed fetches the full rows of the
+// new ones (and re-reads ones that stopped being pending), then redraws.
+const ADMIN_PENDING_MS = 3000;
+let _admPendTimer = null, _admPendSig = null, _admPendBusy = false;
+function ensureAdminPendingWatch(){
+  if(_admPendTimer || !sb) return;
+  _admPendTimer = setInterval(adminPendingCheck, ADMIN_PENDING_MS);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) adminPendingCheck(); });
+  adminPendingCheck();
+}
+async function adminPendingCheck(){
+  if(!state.adminMode || !state.authed || !state.isAdmin || document.hidden || _admPendBusy) return;
+  _admPendBusy = true;
+  try{
+    const ids = [];
+    for(let a = 0; ; a += PAGE_ROWS){
+      const { data, error } = await sb.from('items').select('id,submitted_at').eq('approval_status','pending').order('id',{ascending:true}).range(a, a + PAGE_ROWS - 1);
+      if(error) return;
+      (data||[]).forEach(r=>ids.push(r.id + '@' + (r.submitted_at||'')));
+      if(!data || data.length < PAGE_ROWS) break;
+    }
+    const sig = ids.join(',');
+    if(sig === _admPendSig) return;
+    _admPendSig = sig;
+    const pend = new Map(ids.map(s=>{ const k = s.indexOf('@'); return [s.slice(0,k), s.slice(k+1)]; }));
+    const have = new Map(DB.items.map(x=>[x.id, x]));
+    const want = [];
+    pend.forEach((sub, id)=>{ const x = have.get(id); if(!x || x.approvalStatus !== 'pending' || (sub && x.submittedAt !== new Date(sub).getTime())) want.push(id); });
+    DB.items.forEach(x=>{ if(x.approvalStatus === 'pending' && !pend.has(x.id)) want.push(x.id); });
+    const fresh = new Map();
+    for(let k = 0; k < want.length; k += 100){
+      const { data, error } = await sb.from('items').select(ITEM_COLS).in('id', want.slice(k, k + 100));
+      if(error){ _admPendSig = null; return; }
+      (data||[]).forEach(r=>fresh.set(r.id, r));
+    }
+    const gone = new Set(want.filter(id=>!fresh.has(id)));
+    DB.items = DB.items.filter(x=>!gone.has(x.id)).map(x=>{
+      const r = fresh.get(x.id); if(!r) return x;
+      const n = fromDbRow('items', r);
+      if(n.photoPrints === undefined){ n.photoPrints = x.photoPrints; n.photoHashes = x.photoHashes; }
+      return n;
+    });
+    fresh.forEach((r, id)=>{ if(!have.has(id)) DB.items.push(fromDbRow('items', r)); });
+    const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+    if(want.length && !state.sheet && !typing) render();
+  }catch(e){ /* quiet: background check */ }
+  finally{ _admPendBusy = false; }
 }
 // Lazy close-on-view: there's no background job runner in this app, so an
 // auction past its end_time is only actually transitioned out of 'active'
