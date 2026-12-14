@@ -27,23 +27,24 @@
 <!-- Add-to-Home-Screen: the Maarukeytu logo (icons/) is the app icon on
      Android (manifest.webmanifest, incl. a maskable icon) and iPhone
      (apple-touch-icon). Opened from the home screen it runs full-screen. -->
-<link rel="manifest" href="manifest.webmanifest">
+<script>
+  // The admin page (?admin) is its own home-screen app (2026-12-14). Written while
+  // the page is read, not swapped afterwards: Safari takes the manifest and the
+  // title as they are first read, so a swap left the icon on the shop's address.
+  (function(){
+    var adm = /[?&]admin(=|&|$)/.test(location.search);
+    document.write('<link rel="manifest" href="' + (adm ? 'admin.webmanifest' : 'manifest.webmanifest') + '">'
+      + '<meta name="apple-mobile-web-app-title" content="' + (adm ? 'Maarukeytu Admin' : 'Maarukeytu') + '">');
+  })();
+</script>
+<noscript><link rel="manifest" href="manifest.webmanifest"></noscript>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Maarukeytu">
 <meta name="theme-color" content="#E3B552">
-<script>
-  // The admin page (?admin) is its own home-screen app: its own manifest
-  // (start_url ./?admin, own id) and name, so the icon opens the admin, not the shop.
-  if (/[?&]admin(=|&|$)/.test(location.search)) {
-    document.querySelector('link[rel="manifest"]').setAttribute('href', 'admin.webmanifest');
-    document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', 'Maarukeytu Admin');
-  }
-</script>
 <title>Maarukeytu.app</title>
 <meta name="description" content="Shop stores across the Maldives and get it delivered to your door or your boat.">
 <meta property="og:type" content="website">
