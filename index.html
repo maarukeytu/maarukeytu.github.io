@@ -6211,7 +6211,8 @@ async function refreshLiveListings(){
     // and half-typed input.
     checkNewRiderJobs();
     const onLiveScreen = (state.role==='customer' && (state.screen==='custHome' || state.screen==='custStore'))
-      || (state.role==='delivery' && state.screen==='delHome');
+      || (state.role==='delivery' && state.screen==='delHome')
+      || state.adminMode;   // the admin page: new items to approve, orders, stores
     const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
     if(onLiveScreen && !state.sheet && !typing) render();
   }catch(e){ /* silent - background refresh */ }
