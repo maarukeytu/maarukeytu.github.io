@@ -3470,6 +3470,12 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 @media (min-width:768px){ .biz-actions{grid-template-columns:repeat(5, 1fr);} }
 .dash-clear{display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:16px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink-600, #4A5A63); font-size:.92em;}
 .dash-clear svg{width:20px; height:20px; color:#2E7D32; flex:0 0 auto;}
+
+/* Ask once to show the count on the home-screen icon (2026-12-14). */
+.nd-badge-ask{display:flex; align-items:center; gap:10px; width:calc(100% - 20px); margin:4px 10px 8px; padding:10px 12px; border-radius:14px; border:1px solid rgba(138,101,18,.25); background:#FBF3DF; color:var(--ink); text-align:left; cursor:pointer;}
+.nd-badge-ask svg{width:20px; height:20px; color:var(--lagoon-700); flex:0 0 auto;}
+.nd-badge-ask span{display:flex; flex-direction:column;}
+.nd-badge-ask strong{font-size:.9em;} .nd-badge-ask small{font-size:.78em; color:var(--ink-600, #4A5A63);}
 </style>
 </head>
 <body>
@@ -7136,6 +7142,7 @@ function render(){
   if(_scrKey !== render._last && !REDUCED_MOTION){ const first = app.querySelector('.shell, .admin, .landing, .wrap') || app.firstElementChild; if(first){ first.classList.remove('screen-in'); void first.offsetWidth; first.classList.add('screen-in'); } }
   render._last = _scrKey;
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
+  try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen
   requestAnimationFrame(()=>{ restoreGalleries(); syncSelBarTop(); applyReveal(); ensureFeatLoop(); storeMoreObserve(); fitHeroPhoto(); applyHomeAccent(); layoutAuthScene(); fitCatDrop(); if(document.querySelector('.desk-banner')) ensureDeskBannerTimer(); });
   if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Maarukeytu server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
@@ -14885,6 +14892,40 @@ function notifRowHTML(n, fresh){
 }
 // Notifications (redesigned 2026-12-05, the owner's ask: "make it look better"):
 // a solid ivory card, new ones first with a gold dot, older ones under Earlier.
+// ---- Number on the home-screen app icon (2026-12-14, the owner's ask) ----
+// The installed app's icon shows how many things are new: unread notifications
+// (the bell), plus, for a store owner, orders / slips waiting for them and
+// questions / offers not answered yet. Badging API (navigator.setAppBadge):
+// Chrome / Edge installed apps, Android, and iPhone home-screen apps from iOS
+// 16.4, where it needs the notification permission (askBadgePermission(), from
+// a tap). It updates while the app is open; with the app closed the number
+// stays as it was (changing it then would need push notifications).
+let _appBadgeN = -1;
+function appBadgeCount(){
+  if(!sb || !state.authed || !state.customerId) return 0;
+  let n = customerNotifications().filter(x=>!notifIsSeen(x)).length;
+  DB.businesses.filter(b=>b.ownerId===state.customerId && !b.deletedAt).forEach(b=>{
+    n += DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o)).length;
+    n += sellerOpenComments(b.id).length;
+  });
+  return n;
+}
+function syncAppBadge(force){
+  if(!('setAppBadge' in navigator)) return;
+  const n = appBadgeCount();
+  if(n === _appBadgeN && !force) return;
+  _appBadgeN = n;
+  try{ (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(()=>{}); }catch(_){}
+}
+function badgeNeedsPermission(){
+  return ('setAppBadge' in navigator) && ('Notification' in window) && Notification.permission === 'default' && isStandaloneApp();
+}
+function isStandaloneApp(){ try{ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }catch(_){ return false; } }
+async function askBadgePermission(){
+  try{ await Notification.requestPermission(); }catch(_){}
+  syncAppBadge(true); render();
+  if(Notification.permission === 'granted') toast('The app icon now shows your new notifications');
+}
 function notifDropdownHTML(notifs){
   _notifShown = [];
   const unread = notifs.filter(n=>!notifIsSeen(n));
@@ -14892,6 +14933,7 @@ function notifDropdownHTML(notifs){
   return `
   <div class="notif-dropdown" role="dialog" aria-label="Notifications" onclick="event.stopPropagation()">
     <div class="nd-head"><h2>Notifications</h2>${unread.length ? `<span class="nd-new">${unread.length} new</span><button class="nd-readall" onclick="event.stopPropagation(); markAllNotifsRead()">Mark all as read</button>` : ''}</div>
+    ${badgeNeedsPermission() ? `<button class="nd-badge-ask" onclick="event.stopPropagation(); askBadgePermission()">${ICON_BELL}<span><strong>Show the number on the app icon</strong><small>Tap, then Allow</small></span></button>` : ''}
     <div class="nd-body">
       ${unread.length ? unread.map(n=>notifRowHTML(n, true)).join('') : `
         <div class="nd-empty"><span class="nd-empty-ic">${ICON_BELL}</span><div><strong>You're all caught up</strong><span>Order updates, answers and price drops show up here.</span></div></div>`}
