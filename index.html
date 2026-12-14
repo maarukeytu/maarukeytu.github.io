@@ -3492,6 +3492,18 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 .nd-badge-ask svg{width:20px; height:20px; color:var(--lagoon-700); flex:0 0 auto;}
 .nd-badge-ask span{display:flex; flex-direction:column;}
 .nd-badge-ask strong{font-size:.9em;} .nd-badge-ask small{font-size:.78em; color:var(--ink-600, #4A5A63);}
+/* Pop-down banner for something new (2026-12-14) */
+.heads-up{position:fixed; z-index:9999; top:calc(10px + env(safe-area-inset-top)); left:50%; width:min(440px, calc(100vw - 24px)); transform:translate(-50%, -140%); transition:transform .38s cubic-bezier(.2,.9,.3,1.15); display:flex; align-items:stretch; background:#FFFDF7; border:1px solid rgba(138,101,18,.25); border-left:5px solid #C9962E; border-radius:18px; box-shadow:0 14px 36px rgba(58,42,12,.28); overflow:hidden;}
+.heads-up.show{transform:translate(-50%, 0);}
+.heads-up .hu-main{flex:1; min-width:0; display:flex; gap:12px; align-items:flex-start; padding:12px 6px 12px 12px; background:none; border:none; text-align:left; color:var(--ink-900); font:inherit; cursor:pointer;}
+.heads-up .hu-ic{flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:linear-gradient(135deg,#E3B552,#C9962E); color:#2A1F0A;}
+.heads-up .hu-ic svg{width:20px; height:20px;}
+.heads-up .hu-txt{min-width:0; display:flex; flex-direction:column; gap:2px; font-size:.92em; line-height:1.35;}
+.heads-up .hu-txt strong{font-size:1.02em;}
+.heads-up .hu-txt span{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#5A4720;}
+.heads-up .hu-txt small{color:#8A6512; font-weight:700;}
+.heads-up .hu-x{flex:none; width:40px; background:none; border:none; color:#8A6512; font-size:1em; cursor:pointer;}
+@media (prefers-reduced-motion: reduce){ .heads-up{transition:none;} }
 </style>
 </head>
 <body>
@@ -5377,6 +5389,7 @@ async function loadDB(opts){
     DB.categoryRequests = (cr.data||[]).map(r=>fromDbRow('categoryRequests',r)).sort((a,b2)=>b2.createdAt-a.createdAt);
     DB.addresses = (ad.data||[]).map(r=>fromDbRow('addresses',r));
     notifReadsBaseline();   // first time on this account: what's there now counts as read
+    _ordersLoadedFor = state.customerId || null;   // the pop-down banner starts watching from here
     loadPersonalRows();   // recently viewed, follows and the items they need (redraws when done)
   }catch(e){ console.error(e); toast('Could not reach Supabase — check your config', 'bad'); }
   storageReady = true;
@@ -7159,6 +7172,7 @@ function render(){
   render._last = _scrKey;
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
+  try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen
   requestAnimationFrame(()=>{ restoreGalleries(); syncSelBarTop(); applyReveal(); ensureFeatLoop(); storeMoreObserve(); fitHeroPhoto(); applyHomeAccent(); layoutAuthScene(); fitCatDrop(); if(document.querySelector('.desk-banner')) ensureDeskBannerTimer(); });
   if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Maarukeytu server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
@@ -9873,6 +9887,84 @@ function openPushTarget(n){
   if((n === 'bizorders' || n === 'bizitems') && goToOwnedBusiness()){ if(state.activeBizId) go(n === 'bizorders' ? 'bizOrders' : 'bizItems'); return; }
   go('custHome');
 }
+// ---- Pop-down banner the moment something new arrives (2026-12-14, the
+// owner's ask: "it must show the dropdown popup notification at the moment a
+// notification comes") ----
+// After every render the app compares what's new now with what it knew:
+// unread bell notifications, and for a store owner orders / slips waiting for
+// them and questions / offers not answered. The first look after the orders
+// load only remembers what's there; anything that turns up later (the 8 s live
+// refresh, or a push telling the open app to refresh) drops down from the top
+// for 7 seconds. Tapping it opens the order / item / store orders; × or a
+// swipe up closes it. An order the person placed at their own store doesn't
+// pop up on the store side.
+let _ordersLoadedFor = null, _huFor = null, _huKnown = null, _huQueue = [], _huTimer = null, _huCur = null;
+function headsUpItems(){
+  const out = [];
+  if(!sb || !state.authed || !state.customerId) return out;
+  customerNotifications().filter(n=>!notifIsSeen(n)).forEach(n=>out.push({
+    key:'n:'+notifKey(n), title:n.tag || 'Maarukeytu.app', body:n.text, icon:n.icon,
+    open:()=>{ markNotifsSeen([n]); openNotif(n.id, n.itemId); } }));
+  DB.businesses.filter(b=>b.ownerId===state.customerId && !b.deletedAt).forEach(b=>{
+    DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o) && o.customerId!==state.customerId).forEach(o=>{
+      const tag = '#'+o.id.slice(-5).toUpperCase();
+      out.push({ key:'o:'+o.id+':'+o.paymentStatus, title: o.paymentStatus==='slip_uploaded' ? 'Slip to check · '+escapeAttr(b.name) : 'New order · '+escapeAttr(b.name),
+        body: o.paymentStatus==='slip_uploaded' ? `${tag} · ${escapeAttr(o.customerName||'A customer')} sent the bank slip for ${money(o.total)}` : `${tag} · ${escapeAttr(o.customerName||'A customer')} ordered for ${money(o.total)}. Accept or decline it`,
+        icon:lineIcon('bag'), open:()=>headsUpOpenStore(b.id, 'orders') });
+    });
+    sellerOpenComments(b.id).forEach(c=>{
+      const it = DB.items.find(i=>i.id===c.itemId);
+      out.push({ key:'c:'+c.id, title:(c.kind==='offer' ? 'New offer · ' : 'New question · ')+escapeAttr(b.name),
+        body: c.kind==='offer' ? `${escapeAttr(c.authorName||'A buyer')} offers ${money(c.offerAmount)} for “${escapeAttr(it?it.name:'an item')}”` : `On “${escapeAttr(it?it.name:'an item')}”: ${escapeAttr(String(c.body||'').slice(0,90))}`,
+        icon:lineIcon('chat'), open:()=>headsUpOpenStore(b.id, 'comments') });
+    });
+  });
+  return out;
+}
+function headsUpOpenStore(bizId, what){
+  if(state.sheet) closeSheet();
+  state.notifOpen = false; state.drawerOpen = false;
+  _screenHistory = []; state.role = 'business';
+  if(what === 'orders') go('bizOrders', { activeBizId:bizId, bizOrdersFilter:'approval' });
+  else { go('bizHome', { activeBizId:bizId }); openSheet('sellerComments'); }
+}
+function headsUpWatch(){
+  if(state.adminMode || !state.authed || !state.customerId){ _huFor = null; _huKnown = null; return; }
+  if(_ordersLoadedFor !== state.customerId) return;   // wait for this person's orders
+  const items = headsUpItems();
+  if(_huFor !== state.customerId || !_huKnown){   // first look: remember what's there
+    _huFor = state.customerId; _huKnown = new Set(items.map(x=>x.key)); return;
+  }
+  const fresh = items.filter(x=>!_huKnown.has(x.key));
+  items.forEach(x=>_huKnown.add(x.key));
+  if(!fresh.length) return;
+  fresh.forEach(x=>{ if(!_huQueue.some(q=>q.key===x.key)) _huQueue.push(x); });
+  if(!_huCur) headsUpNext();
+}
+function headsUpNext(){
+  const x = _huQueue.shift();
+  let el = document.getElementById('headsUp');
+  if(!x){ _huCur = null; if(el) el.classList.remove('show'); return; }
+  _huCur = x;
+  if(!el){
+    el = document.createElement('div'); el.id = 'headsUp'; el.className = 'heads-up'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite');
+    document.body.appendChild(el);
+    let y0 = null;
+    el.addEventListener('touchstart', e=>{ y0 = e.touches[0].clientY; }, { passive:true });
+    el.addEventListener('touchend', e=>{ if(y0 !== null && e.changedTouches[0].clientY - y0 < -30){ e.preventDefault(); headsUpClose(); } y0 = null; });
+  }
+  const more = _huQueue.length;
+  el.innerHTML = `<button type="button" class="hu-main" onclick="headsUpTap()">
+      <span class="hu-ic">${x.icon || ICON_BELL}</span>
+      <span class="hu-txt"><strong>${x.title}</strong><span>${x.body}</span>${more ? `<small>+${more} more</small>` : ''}</span>
+    </button>
+    <button type="button" class="hu-x" aria-label="Close" onclick="headsUpClose()">✕</button>`;
+  void el.offsetWidth; el.classList.add('show');
+  try{ if(navigator.vibrate) navigator.vibrate(60); }catch(_){}
+  clearTimeout(_huTimer); _huTimer = setTimeout(headsUpNext, 7000);
+}
+function headsUpTap(){ const x = _huCur; _huQueue = []; headsUpClose(); if(x) try{ x.open(); }catch(e){ console.error(e); } }
+function headsUpClose(){ clearTimeout(_huTimer); _huCur = null; _huQueue = []; const el = document.getElementById('headsUp'); if(el) el.classList.remove('show'); }
 function shareData(kind, id){
   if(kind==='item'){
     const it = DB.items.find(i=>i.id===id); if(!it) return null;
