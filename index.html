@@ -6813,11 +6813,26 @@ function applySession(session){
   }
 }
 
+// The admin page waits for this answer before showing anything (2026-12-14, the
+// owner's screenshot: "Not authorized" flashed for the admin right after sign-in).
+let _adminCheckFor = null, _adminCheckP = null;
 async function checkAdminStatus(){
   if(!sb || !state.authed){ state.isAdmin = false; return; }
-  const { data } = await sb.rpc('is_admin');
-  state.isAdmin = !!data;
-  render();
+  const who = state.customerId;
+  if(_adminCheckP && _adminCheckFor === who) return _adminCheckP;
+  _adminCheckFor = who;
+  _adminCheckP = (async ()=>{
+    let ok = false;
+    for(let i = 0; i < 3; i++){
+      const { data, error } = await sb.rpc('is_admin');
+      if(!error){ ok = !!data; break; }
+      await new Promise(r=>setTimeout(r, 800));
+    }
+    if(state.customerId === who){ state.isAdmin = ok; state.adminCheckedFor = who; }
+    _adminCheckP = null;
+    render();
+  })();
+  return _adminCheckP;
 }
 
 // Catches a user who verified/signed in but never finished (or skipped, or had their
@@ -7433,6 +7448,15 @@ function renderAdmin(){
       <div class="landing-mark"><h1>Super Admin</h1><p>Sign in with your admin account to manage stores, payments and fees.</p></div>
     </div>
     ${sheetHTML()}`;
+    return;
+  }
+  if(state.adminCheckedFor !== state.customerId){
+    checkAdminStatus();
+    app.innerHTML = `
+    <div class="landing" style="justify-content:flex-start; padding-top:80px;">
+      <span class="site-logo-mark admin-land-mark">${BRAND_MARK_SVG}</span>
+      <div class="landing-mark"><h1>Super Admin</h1><p>Opening the dashboard…</p></div>
+    </div>`;
     return;
   }
   if(!state.isAdmin){
