@@ -3461,6 +3461,15 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 /* Invalid mobile number, under the box (2026-12-14). */
 .phone-err{margin:6px 2px 0; font-size:.82em; font-weight:600; color:#B3261E;}
 [aria-invalid="true"]{border-color:#B3261E !important;}
+
+/* Store home, simpler (2026-12-14, the owner's ask: "make it much more easy in the dashboard,
+   move all the settings items to settings"): stats, what needs you, then quick actions;
+   bank account, payment notes and the logo live in Settings. */
+.biz-actions{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.biz-actions .bq{min-height:62px;}
+@media (min-width:768px){ .biz-actions{grid-template-columns:repeat(5, 1fr);} }
+.dash-clear{display:flex; align-items:center; gap:10px; padding:14px 16px; border-radius:16px; background:var(--surface); box-shadow:var(--shadow); color:var(--ink-600, #4A5A63); font-size:.92em;}
+.dash-clear svg{width:20px; height:20px; color:#2E7D32; flex:0 0 auto;}
 </style>
 </head>
 <body>
@@ -10303,63 +10312,32 @@ function renderBizHome(biz,t){
       ${bizHasBank(biz) ? '' : bankNeededCardHTML('store')}
       ${billNoticeHTML(biz)}
       ${auctionSellerNoticeHTML(biz)}
-      ${storeRentalsCardHTML(biz)}
-      ${bizHasBank(biz) ? logoNeededCardHTML(biz) : ''}
       ${extensionNoticeHTML(biz)}
-      ${trialBanner}
-      <div class="biz-quick">
-        <button class="bq" onclick="openShare('store','${biz.id}')"><span class="bq-ic" aria-hidden="true">${ICON_SHARE}</span><span class="bq-t"><strong>${isPersonal(biz) ? 'Share your items' : 'Share your store'}</strong><small>WhatsApp, Viber, Instagram…</small></span></button>
-        ${isPersonal(biz) ? `<button class="bq" onclick="startAddItem()"><span class="bq-ic" aria-hidden="true">🏷️</span><span class="bq-t"><strong>Sell another item</strong><small>Photos, price and condition</small></span></button>` : `<button class="bq" onclick="sfViewAsCustomer()"><span class="bq-ic" aria-hidden="true">🎨</span><span class="bq-t"><strong>Store page</strong><small>${storefrontOf(biz).length || sfSlidesOf(biz).length ? `${sfSlidesOf(biz).length} slide${sfSlidesOf(biz).length===1?'':'s'} · ${storefrontOf(biz).length} section${storefrontOf(biz).length===1?'':'s'}` : 'Slides, banners and rows'}</small></span></button>`}
-      </div>
-      <div class="biz-quick one">${headerAdCardHTML(biz)}</div>
-      ${isPersonal(biz) && personalListingBlocked(biz) ? `<div style="margin-top:12px;">${auctionFeeNoticeHTML(biz)}</div>` : ''}
-      ${isPersonal(biz) ? `<div class="card notice-info" style="margin-top:12px;"><p style="font-size:.88em;">${DB.items.filter(i=>i.businessId===biz.id).length} of ${storeItemLimit(biz)} items listed. Personal sellers can list up to ${PERSONAL_ITEM_LIMIT}; register a store to list up to ${STORE_ITEM_LIMIT} free.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="openSheet('upgradeStore')">Register a store</button></div>` : ''}
-      ${sellerQACardHTML(biz)}
-      <div class="row" style="gap:10px; margin:14px 0 18px;">
+      ${isPersonal(biz) && personalListingBlocked(biz) ? `<div style="margin-bottom:12px;">${auctionFeeNoticeHTML(biz)}</div>` : ''}
+      ${SWIPE_ON && biz.swipeConnected && !swipeLive() ? `<div class="card tight notice-info" style="margin-bottom:10px;"><p style="font-size:.86em;">Your Swipe account is saved. Customers will see Swipe once Maarukeytu switches Swipe payments on; until then they pay you by bank transfer.</p></div>` : ''}
+      <div class="row" style="gap:10px; margin:0 0 18px;">
         <button class="glass card tight stat-tile stat-btn" style="flex:1; text-align:center;" onclick="go('bizItems', { bizType:'all' })"><h1 style="font-size:1.5em;">${myItems.length}</h1><div class="muted" style="font-size:.78em;">Items listed</div></button>
         <button class="glass card tight stat-tile stat-btn" style="flex:1; text-align:center;" onclick="go('bizOrders', { bizOrdersFilter:'' })"><h1 style="font-size:1.5em;">${activeOrders}</h1><div class="muted" style="font-size:.78em;">Active orders</div></button>
         <button class="glass card tight stat-tile stat-btn" style="flex:1; text-align:center;" onclick="go('bizOrders', { bizOrdersFilter:'approval' })"><h1 style="font-size:1.5em; color:${pendingApproval?'var(--warn)':'inherit'};">${pendingApproval}</h1><div class="muted" style="font-size:.78em;">Awaiting approval</div></button>
       </div>
-
-      <div class="dash-2">
       <div class="section">
-        ${SWIPE_ON && biz.swipeConnected && !swipeLive() ? `<div class="card tight notice-info" style="margin-bottom:10px;"><p style="font-size:.86em;">Your Swipe account is saved. Customers will see Swipe once Maarukeytu switches Swipe payments on; until then they pay you by bank transfer.</p></div>` : ''}
-        <div class="section-head"><h2>Payments</h2>${SWIPE_ON && biz.swipeConnected?`<button class="link-btn" onclick="openSheet('connectSwipe')">Update</button>`:''}</div>
-        ${SWIPE_ON && biz.swipeConnected ? `
-        <div class="glass card">
-          <div class="row between"><span class="muted">Status</span><span class="status-pill ok">Connected</span></div>
-          <div class="divider"></div>
-          <div class="row between"><span class="muted">Fees due to Maarukeytu</span><strong>${money(feesDue)}</strong></div>
-          <p class="muted" style="font-size:.8em; margin-top:10px;">Customers pay you by bank transfer or Swipe. Maarukeytu keeps 1% of each paid order (5% on auction wins) and Swipe takes its own 1%, so you keep 98% (99% on bank transfers). You get one bill for Maarukeytu's fee each month.</p>
-        </div>` : `
-        <div class="card ${bizHasBankAccount(biz)?'notice-info':'notice-warn'}">
-          <h3>${bizHasBankAccount(biz) ? 'Taking orders by bank transfer' : 'Add your bank account to take orders'}</h3>
-          <p style="font-size:.88em; margin-top:4px;">${bizHasBankAccount(biz)
-            ? `Customers transfer to your account below and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Maarukeytu keeps 1% of each paid order (5% on auction wins), billed once a month.' : 'Maarukeytu takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}${SWIPE_ON ? ' Connect Swipe too if you want customers to be able to pay in the Swipe app.' : ''}`
-            : `Customers can order once you add a bank account (Settings)${SWIPE_ON ? ' or connect Swipe' : ''}.`}</p>
-          ${feesDue>0 ? `<div class="row between" style="margin-top:10px;"><span class="muted">Fees due to Maarukeytu</span><strong>${money(feesDue)}</strong></div>` : ''}
-          <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;">
-            ${bizHasBankAccount(biz) ? '' : `<button class="btn btn-primary btn-sm" onclick="openSheet('bizSettings')">Add bank account</button>`}
-            ${SWIPE_ON ? `<button class="btn ${bizHasBankAccount(biz)?'btn-outline':'btn-ghost'} btn-sm" onclick="openSheet('connectSwipe')">Connect Swipe (optional)</button>` : ''}
-          </div>
-        </div>`}
-      </div>
-      <div class="section">
-        <div class="section-head"><h2>Store account</h2><button class="iconbtn sa-edit" aria-label="Edit bank account" title="Edit bank account" onclick="editStoreBank()">${lineIcon('pencil')}</button></div>
-        <div class="glass card">
-          <div class="row between"><span class="muted">Account name</span><strong style="word-break:break-all; text-align:right;">${biz.accountName}</strong></div>
-          <div class="divider"></div>
-          <div class="row between"><span class="muted">Account number</span><strong style="word-break:break-all; text-align:right;">${biz.accountNumber}</strong></div>
-          <p class="muted" style="font-size:.78em; margin-top:10px;">Shown to customers and delivery partners so they can pay you directly.</p>
-        </div>
-      </div>
-      </div>
-
-      <div class="section">
-        <div class="section-head"><h2>Needs your attention</h2><button class="link-btn" onclick="go('bizOrders')">See all</button></div>
-        ${attentionOrders.length===0 ? `<div class="empty"><span class="ic">✅</span>Nothing waiting on you right now</div>` :
+        <div class="section-head"><h2>Needs your attention</h2>${attentionOrders.length ? `<button class="link-btn" onclick="go('bizOrders')">See all</button>` : ''}</div>
+        ${attentionOrders.length===0 ? `<div class="dash-clear">${lineIcon('check')}<span>Nothing waiting on you right now</span></div>` :
           `<div class="card-list">${attentionOrders.slice(0,window.innerWidth>=1024?6:window.innerWidth>=768?4:3).map(o=>orderCardBiz(o)).join('')}</div>`}
       </div>
+      ${sellerQACardHTML(biz)}
+      ${storeRentalsCardHTML(biz)}
+      <div class="section">
+        <div class="section-head"><h2>Quick actions</h2></div>
+        <div class="biz-actions">
+          <button class="bq" onclick="startAddItem()"><span class="bq-ic" aria-hidden="true">${lineIcon('plus')}</span><span class="bq-t"><strong>${isPersonal(biz) ? 'Sell an item' : 'Add an item'}</strong></span></button>
+          <button class="bq" onclick="openShare('store','${biz.id}')"><span class="bq-ic" aria-hidden="true">${ICON_SHARE}</span><span class="bq-t"><strong>${isPersonal(biz) ? 'Share your items' : 'Share your store'}</strong></span></button>
+          ${isPersonal(biz) ? '' : `<button class="bq" onclick="sfViewAsCustomer()"><span class="bq-ic" aria-hidden="true">${lineIcon('palette')}</span><span class="bq-t"><strong>Store page</strong></span></button>`}
+          <button class="bq" onclick="openSheet('headerAd')"><span class="bq-ic" aria-hidden="true">${lineIcon('megaphone')}</span><span class="bq-t"><strong>Advertise</strong></span></button>
+          <button class="bq" onclick="openSheet('bizSettings')"><span class="bq-ic" aria-hidden="true">${lineIcon('gear')}</span><span class="bq-t"><strong>Settings</strong>${biz.logoUrl ? '' : `<small>Add your logo</small>`}</span></button>
+        </div>
+      </div>
+      ${isPersonal(biz) ? `<div class="card notice-info" style="margin-top:4px;"><p style="font-size:.88em;">${myItems.length} of ${storeItemLimit(biz)} items listed. Personal sellers can list up to ${PERSONAL_ITEM_LIMIT}; register a store to list up to ${STORE_ITEM_LIMIT} free.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="openSheet('upgradeStore')">Register a store</button></div>` : ''}
     </div>
   `);
 }
@@ -12701,6 +12679,16 @@ function editStoreBank(){
   openSheet('bizSettings');
   setTimeout(()=>{ const el = document.getElementById('s_accname'); if(!el) return; el.scrollIntoView({ block:'center', behavior:'smooth' }); try{ el.focus({ preventScroll:true }); }catch(e){} }, 350);
 }
+// How customers pay this store, and fees owed (moved here from the store home, 2026-12-14).
+function bizPaymentInfoHTML(biz){
+  const feesDue = round2(DB.orders.filter(o=>o.businessId===biz.id && o.platformFeeDue!=null && !o.feeSettledAt).reduce((s,o)=>s+o.platformFeeDue,0));
+  const txt = SWIPE_ON && biz.swipeConnected
+    ? 'Customers pay you by bank transfer or Swipe. Maarukeytu keeps 1% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Maarukeytu\'s fee each month.'
+    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Maarukeytu keeps 1% of each paid order (5% on auction wins), billed once a month.' : 'Maarukeytu takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
+  return `<p class="muted" style="font-size:.84em; margin:0 0 10px;">${txt}</p>
+  ${feesDue>0 ? `<div class="row between" style="margin:0 0 10px;"><span class="muted">Fees due to Maarukeytu</span><strong>${money(feesDue)}</strong></div>` : ''}
+  ${SWIPE_ON ? `<button type="button" class="btn btn-outline btn-sm" style="margin-bottom:12px;" onclick="openSheet('connectSwipe')">${biz.swipeConnected ? 'Update Swipe' : 'Connect Swipe (optional)'}</button>` : ''}`;
+}
 function sheetBizSettings(){
   const biz = currentBiz();
   const missingPhotoCount = DB.items.filter(i=>i.businessId===biz.id && !i.imageUrl).length;
@@ -12725,6 +12713,7 @@ function sheetBizSettings(){
     ${catChecklistHTML('s_cat', biz.category)}
   </div>
   ${settingsSectionLabel('Payment')}
+  ${bizPaymentInfoHTML(biz)}
   <div class="field"><label>Account holder name</label><input id="s_accname" value="${escapeAttr(biz.accountName||'')}"></div>
   <div class="field"><label>Account number</label><input id="s_acc" inputmode="numeric" value="${escapeAttr(biz.accountNumber||'')}"></div>
   <button class="btn btn-primary" onclick="saveBizSettings()">Save changes</button>
