@@ -17,7 +17,7 @@ const FIREBASE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"),
 );
 const MAX_BYTES = 8 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 25 * 1024 * 1024;   // short ad videos (Admin -> Settings -> Opening ad)
+const MAX_VIDEO_BYTES = 4 * 1024 * 1024;    // short ad videos (opening ad, header ads); 4 MB since 2026-12-14
 const TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
   const isVideo = contentType.startsWith("video/");
   const bytes = new Uint8Array(await req.arrayBuffer());
   if (!bytes.length) return json({ error: "The photo is empty" }, 400);
-  if (bytes.length > (isVideo ? MAX_VIDEO_BYTES : MAX_BYTES)) return json({ error: isVideo ? "The video is bigger than 25 MB" : "The photo is bigger than 8 MB" }, 413);
+  if (bytes.length > (isVideo ? MAX_VIDEO_BYTES : MAX_BYTES)) return json({ error: isVideo ? "The video is bigger than 4 MB" : "The photo is bigger than 8 MB" }, 413);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const path = `${uid}/img_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}.${ext}`;
