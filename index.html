@@ -3395,6 +3395,14 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   body:has(.picker-head):not(:has(.overlay.show)):not(:has(.sheet-wrap.show))::before{background:transparent;}
   @media (min-width:640px){ .picker-head{margin:24px 0 28px; border-radius:30px;} }
   .picker-card{text-align:left; width:100%;}
+  /* Store counts (2026-12-14): on the My store button while shopping and per store on Your stores */
+  .mode-pill, .mode-pc{position:relative;}
+  .mode-count{position:absolute; top:-8px; right:-7px; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#D93A2B; color:#fff;
+    font:800 11px/19px var(--body, inherit); text-align:center; box-shadow:0 0 0 2px #E3B552; pointer-events:none; letter-spacing:0;}
+  .mode-group .mode-pill span.mode-count, .mode-pill span.mode-count{display:block !important;}
+  .mode-pc .mode-count{position:static; display:inline-block; margin-left:6px; vertical-align:1px; box-shadow:none;}
+  .pick-count{flex:0 0 auto; min-width:26px; height:26px; padding:0 8px; margin-right:10px; border-radius:999px; background:#D93A2B; color:#fff; font-weight:800; font-size:13px; line-height:26px; text-align:center;}
+  .picker-card .pick-wait{display:block; color:#B42F22; font-weight:700; margin-top:2px;}
   .picker-card .ic{background:transparent; padding:0; overflow:hidden;}
   .picker-card .txt h3{font-size:1.08em; margin:0 0 3px;}
   .picker-card .txt small{display:block;}
@@ -8910,9 +8918,10 @@ function openWorkModeOnStart(){
 }
 function workModeButtonsHTML(){
   const st = myStores().length, rd = myRiderProfiles().length;
+  const sn = st ? myStoresAlertCount() : 0, snTxt = sn ? `, ${sn} waiting for you` : '';
   // Buyers without a store or seller profile get Sell (2026-12-05, the owner's ask):
   // startSellItem() signs them in if needed, then opens Sell an item.
-  return `<div class="mode-group${rd ? ' two' : ''}">${!st ? `<button class="mode-pill" onclick="startSellItem()" aria-label="Sell an item">${lineIcon('tag')}<span>Sell</span></button>` : (myStores().every(isPersonal) ? `<button class="mode-pill" onclick="switchToStoreMode()" aria-label="Switch to my selling">${lineIcon('tag')}<span>Selling</span></button>` : `<button class="mode-pill" onclick="switchToStoreMode()" aria-label="Switch to my store">${lineIcon('store')}<span>My store</span></button>`)}${rd ? `<button class="mode-pill" onclick="switchToRiderMode()" aria-label="Switch to my deliveries">${lineIcon('scooter')}<span>Deliveries</span></button>` : ''}</div>`;
+  return `<div class="mode-group${rd ? ' two' : ''}">${!st ? `<button class="mode-pill" onclick="startSellItem()" aria-label="Sell an item">${lineIcon('tag')}<span>Sell</span></button>` : (myStores().every(isPersonal) ? `<button class="mode-pill" onclick="switchToStoreMode()" aria-label="Switch to my selling${snTxt}">${lineIcon('tag')}<span>Selling</span>${countBubbleHTML(sn)}</button>` : `<button class="mode-pill" onclick="switchToStoreMode()" aria-label="Switch to my store${snTxt}">${lineIcon('store')}<span>My store</span>${countBubbleHTML(sn)}</button>`)}${rd ? `<button class="mode-pill" onclick="switchToRiderMode()" aria-label="Switch to my deliveries">${lineIcon('scooter')}<span>Deliveries</span></button>` : ''}</div>`;
 }
 
 /* =================== BUSINESS / DELIVERY PICKER (scoped to the signed-in account) === */
@@ -8923,7 +8932,8 @@ function renderPicker(list, kind){
   const items = list.map(b => `
     <button class="glass role-card picker-card" onclick="${kind==='biz'?`chooseBiz('${b.id}')`:`chooseDel('${b.id}')`}">
       <div class="ic">${kind==='biz' ? storeLogoHTML(b, 52) : '🛵'}</div>
-      <div class="txt"><h3>${escapeAttr(b.name||'')}</h3><small>${kind==='biz' ? bizSub(b) : escapeAttr(b.phone||'')}</small></div>
+      <div class="txt"><h3>${escapeAttr(b.name||'')}</h3><small>${kind==='biz' ? bizSub(b) : escapeAttr(b.phone||'')}</small>${kind==='biz' && storeAlertCount(b) ? `<small class="pick-wait">${storeAlertCount(b)} waiting for you</small>` : ''}</div>
+      ${kind==='biz' ? countBubbleHTML(storeAlertCount(b), 'pick-count') : ''}
       <div class="arrow">→</div>
     </button>`).join('');
   app.innerHTML = `
@@ -14926,12 +14936,18 @@ let _appBadgeN = -1;
 function appBadgeCount(){
   if(!sb || !state.authed || !state.customerId) return 0;
   let n = customerNotifications().filter(x=>!notifIsSeen(x)).length;
-  DB.businesses.filter(b=>b.ownerId===state.customerId && !b.deletedAt).forEach(b=>{
-    n += DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o)).length;
-    n += sellerOpenComments(b.id).length;
-  });
+  DB.businesses.filter(b=>b.ownerId===state.customerId && !b.deletedAt).forEach(b=>{ n += storeAlertCount(b); });
   return n;
 }
+// What waits for a store owner in one store: orders / slips to approve and
+// questions / offers not answered. Shown on the My store button while shopping
+// and per store on Your stores (2026-12-14, the owner's ask).
+function storeAlertCount(b){
+  if(!b || !sb || !state.authed) return 0;
+  return DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o)).length + sellerOpenComments(b.id).length;
+}
+function myStoresAlertCount(){ return myStores().filter(b=>!b.deletedAt).reduce((n,b)=>n+storeAlertCount(b), 0); }
+function countBubbleHTML(n, cls){ return n > 0 ? `<span class="${cls||'mode-count'}" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''; }
 function syncAppBadge(force){
   const n = appBadgeCount();
   if(n === _appBadgeN && !force){ ensurePushSub(); return; }
@@ -16544,7 +16560,7 @@ function siteHeaderHTML(active){
           : `<span>Hi! <button class="ulink" onclick="openSheet('signIn')">Sign in</button> or <button class="ulink" onclick="openSheet('signIn')">register</button></span>`}
         <button class="utext" onclick="deskListing('auction')">Auctions</button>
         <button class="utext" onclick="deskListing('rental')">Rentals</button>
-        ${myStores().length ? `<button class="utext strong" onclick="switchToStoreMode()">🏪 My store</button>` : `<button class="utext" onclick="enterRole('business')">Sell on Maarukeytu</button>`}
+        ${myStores().length ? `<button class="utext strong mode-pc" onclick="switchToStoreMode()">🏪 My store${countBubbleHTML(myStoresAlertCount())}</button>` : `<button class="utext" onclick="enterRole('business')">Sell on Maarukeytu</button>`}
         ${!DELIVERY_ON ? '' : myRiderProfiles().length ? `<button class="utext strong" onclick="switchToRiderMode()">🛵 Deliveries</button>` : `<button class="utext" onclick="enterRole('delivery')">Deliver with us</button>`}
       </div>
       <div class="site-util-right">
