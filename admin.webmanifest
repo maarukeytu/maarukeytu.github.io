@@ -1,6 +1,6 @@
 {
   "name": "Maarukeytu Admin",
-  "short_name": "MK Admin",
+  "short_name": "Maarukeytu Admin",
   "description": "Maarukeytu Super Admin.",
   "id": "./?admin",
   "start_url": "./?admin",
