@@ -16473,7 +16473,7 @@ function deskFeatPerView(){ const w = window.innerWidth; return w >= 1600 ? 7 : 
 // is back at the front (scrolled back, or round through the copies) it turns
 // again. A mouse over the row only holds it. The cards are drawn twice
 // (featLoopCardsHTML), so a swipe can go round and round.
-const FEAT_STEP_MS = 5000, FEAT_WAVE_GAP = 150, FEAT_OUT_MS = 280;
+const FEAT_STEP_MS = 5000, FEAT_WAVE_GAP = 150, FEAT_OUT_MS = 280, FEAT_RESUME_MS = 3000;
 function featCardLefts(el){
   const kids = [...el.children]; if(!kids.length) return [];
   const x0 = kids[0].offsetLeft; return kids.map(k=>k.offsetLeft - x0);
@@ -16482,10 +16482,13 @@ function featSetCount(el){ const c = el.querySelector('[data-copy]'); return c ?
 function featJump(el, left){ el.style.scrollBehavior = 'auto'; el.scrollLeft = left; el.style.scrollBehavior = ''; }
 function featLoopBind(el){
   const id = el.id, st = _featLoop.st[id];
-  const byHand = ()=>{ st.auto = false; };
+  // A swipe / wheel / drag only pauses the turning: FEAT_RESUME_MS after the
+  // last touch it carries on from where the row was left (the owner's ask, 2026-12-14: it must never stop).
+  const byHand = ()=>{ st.auto = false; st.resume = performance.now() + FEAT_RESUME_MS; };
   el.addEventListener('pointerenter', e=>{ if(e.pointerType==='mouse') el._featHold = true; });
   el.addEventListener('pointerleave', e=>{ if(e.pointerType==='mouse') el._featHold = false; });
   el.addEventListener('touchstart', byHand, { passive:true });
+  el.addEventListener('touchend', byHand, { passive:true });
   el.addEventListener('wheel', e=>{ if(Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) byHand(); }, { passive:true });
   el.addEventListener('mousedown', byHand);
   el.addEventListener('keydown', byHand);
@@ -16496,7 +16499,7 @@ function featLoopBind(el){
       let i = 0, best = Infinity; lefts.forEach((l, k)=>{ const d = Math.abs(l - el.scrollLeft); if(d < best){ best = d; i = k; } });
       if(i >= n){ i -= n; featJump(el, lefts[i]); }   // swiped round into the copies: same cards, first set
       st.idx = i;
-      if(!st.auto && i === 0){ st.auto = true; st.due = performance.now() + FEAT_STEP_MS; }   // the first card is back at the front
+      if(!st.auto) st.resume = Math.max(st.resume || 0, performance.now() + FEAT_RESUME_MS);
     }, 160);
   }, { passive:true });
 }
@@ -16539,6 +16542,7 @@ function featLoopTick(){
       featJump(el, featCardLefts(el)[st.idx] || 0);
       return;
     }
+    if(!st.auto && now >= (st.resume || 0)){ st.auto = true; st.due = now; }   // paused by a touch: carry on
     if(!st.auto || el._featHold || document.hidden){ st.due = Math.max(st.due, now + 1500); return; }
     if(now < st.due) return;
     st.due = now + FEAT_STEP_MS;
