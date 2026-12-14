@@ -9819,12 +9819,13 @@ function shareLink(kind, id){
   if(/^[A-Za-z0-9_-]+$/.test(String(id)) && (kind==='item' || kind==='store')) return `${base}${kind==='item'?'i':'s'}/${id}/`;
   return `${base}?${kind}=${encodeURIComponent(id)}`;
 }
-function applyDeepLink(){
+function applyDeepLink(search){
   if(state.adminMode) return;
-  const q = new URLSearchParams(location.search);
-  const itemId = q.get('item'), storeId = q.get('store');
-  if(!itemId && !storeId) return;
-  history.replaceState(null, '', APP_URL);   // don't reopen it on every reload
+  const q = new URLSearchParams(search == null ? location.search : search);
+  const itemId = q.get('item'), storeId = q.get('store'), n = q.get('n');
+  if(!itemId && !storeId && !n) return;
+  if(search == null) history.replaceState(null, '', APP_URL);   // don't reopen it on every reload
+  if(n){ openPushTarget(n); return; }
   if(itemId){
     const it = DB.items.find(i=>i.id===itemId && isApprovedItem(i));
     if(it){ state.role = 'customer'; state.screen = 'custHome'; openItemDetail(it.id); return; }
@@ -9840,6 +9841,16 @@ function applyDeepLink(){
     if(b){ state.role = 'customer'; go('custStore', { browseBizId:b.id, storeTab:'buyNow' }); return; }
     toast('That store is no longer on Maarukeytu','bad');
   }
+}
+// A tapped push notification (?n=…, see sw.js and the push triggers).
+function openPushTarget(n){
+  if(state.sheet) closeSheet();
+  state.notifOpen = false; state.drawerOpen = false;
+  if(!state.authed){ go('custHome'); return; }
+  if(n === 'orders'){ state.role = 'customer'; go('custOrders'); return; }
+  if(n === 'support'){ openSupport(); return; }
+  if((n === 'bizorders' || n === 'bizitems') && goToOwnedBusiness()){ if(state.activeBizId) go(n === 'bizorders' ? 'bizOrders' : 'bizItems'); return; }
+  go('custHome');
 }
 function shareData(kind, id){
   if(kind==='item'){
@@ -12728,6 +12739,7 @@ function sheetBizSettings(){
   <button class="btn btn-outline" style="width:100%;" onclick="closeSheet(); openSheet('bizBulkImport')">📄 Bulk add items from a spreadsheet</button>
   <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="closeSheet(); openSheet('bizUploadPhotos')">🖼️ Add photos to items${missingPhotoCount?` (${missingPhotoCount} missing)`:''}</button>
   ${settingsSectionLabel('Preferences')}
+  ${pushSettingHTML()}
   ${fontSizeControl()}
   ${settingsSectionLabel('Account')}
   <button class="btn btn-outline" onclick="confirmSwitchRole()">Back to shopping</button>
@@ -13023,6 +13035,7 @@ function sheetDelSettings(){
   ${bankFieldsHTML('ds', (DB.riderBanks||{})[d.id])}
   <button class="btn btn-primary" onclick="saveDelSettings()">Save changes</button>
   <div class="divider"></div>
+  ${pushSettingHTML()}
   ${fontSizeControl()}
   <div class="divider"></div>
   <button class="btn btn-outline" onclick="confirmSwitchRole()">Back to shopping</button>
@@ -13054,6 +13067,7 @@ function sheetCustSettings(){
   <button class="btn btn-primary" onclick="saveCustSettings()">Save changes</button>
   <div class="divider"></div>
   ${sb && state.authed ? `<button class="btn btn-outline" onclick="closeSheet(); openAddressBook();">📍 Delivery addresses</button><div class="divider"></div>` : ''}
+  ${pushSettingHTML()}
   ${fontSizeControl()}
   ${sb && state.authed ? `<div class="divider"></div><button class="btn btn-outline" onclick="signOutCustomer()">Sign out</button>` : ''}
   `;
@@ -14898,8 +14912,8 @@ function notifRowHTML(n, fresh){
 // questions / offers not answered yet. Badging API (navigator.setAppBadge):
 // Chrome / Edge installed apps, Android, and iPhone home-screen apps from iOS
 // 16.4, where it needs the notification permission (askBadgePermission(), from
-// a tap). It updates while the app is open; with the app closed the number
-// stays as it was (changing it then would need push notifications).
+// a tap). It updates while the app is open; while it's closed each push sets it
+// (sw.js, the number kept on the server; see Push notifications below).
 let _appBadgeN = -1;
 function appBadgeCount(){
   if(!sb || !state.authed || !state.customerId) return 0;
@@ -14911,20 +14925,100 @@ function appBadgeCount(){
   return n;
 }
 function syncAppBadge(force){
-  if(!('setAppBadge' in navigator)) return;
   const n = appBadgeCount();
-  if(n === _appBadgeN && !force) return;
+  if(n === _appBadgeN && !force){ ensurePushSub(); return; }
   _appBadgeN = n;
-  try{ (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(()=>{}); }catch(_){}
+  if('setAppBadge' in navigator){ try{ (n > 0 ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(()=>{}); }catch(_){} }
+  pushBadgeSave(n);
+  ensurePushSub();
 }
-function badgeNeedsPermission(){
-  return ('setAppBadge' in navigator) && ('Notification' in window) && Notification.permission === 'default' && isStandaloneApp();
-}
+// ---- Push notifications (2026-12-14, the owner's ask: "Add push notifications
+// and allow the users see notification count while closed") ----
+// sw.js shows each push and puts its number on the app icon. The server keeps
+// the number (push_badge): one more per push, and the open app writes its own
+// exact count back (pushBadgeSave), so it carries on from what was last seen.
+// Each device that allows notifications saves its subscription
+// (save_push_subscription); signing out removes it. Triggers in the database
+// decide what is sent (supabase/migrations/2026-12-14_web_push.sql) and the
+// send-push edge function sends it.
+const VAPID_PUBLIC = 'BNBXWKAxzXT-d8ZXbIWA2_azRxExlZUblKVhNNGn_nsv70fnb07CM4VFwEiOMWqLeAJ7EISPTPOB2Rhn4mDXGxM';
+function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 function isStandaloneApp(){ try{ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }catch(_){ return false; } }
+function registerServiceWorker(){
+  if(!('serviceWorker' in navigator) || state.adminMode) return;
+  navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service worker:', e));
+  navigator.serviceWorker.addEventListener('message', (e)=>{
+    const d = e.data || {};
+    if(d.type === 'push'){ try{ refreshLiveListings(); }catch(_){} }
+    else if(d.type === 'open' && d.url){ try{ applyDeepLink(new URL(d.url).search); }catch(_){} }
+  });
+}
+let _pushBadgeT = null, _pushBadgeLast = -1;
+function pushBadgeSave(n){
+  if(!sb || !state.authed || !state.customerId || !_notifDb.ok) return;   // wait until reads are loaded, or everything looks new
+  if(n === _pushBadgeLast) return;
+  clearTimeout(_pushBadgeT);
+  _pushBadgeT = setTimeout(()=>{
+    _pushBadgeLast = n;
+    sb.rpc('set_push_badge', { p_n:n }).then(({error})=>{ if(error){ _pushBadgeLast = -1; console.warn('set_push_badge:', error.message); } });
+  }, 1500);
+}
+function b64uBytes(s){ s = s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length % 4) s += '='; return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
+let _pushSavedFor = null, _pushBusy = false;
+async function ensurePushSub(){
+  if(_pushBusy || !pushSupported() || !sb || !state.authed || !state.customerId) return;
+  if(Notification.permission !== 'granted' || _pushSavedFor === state.customerId) return;
+  _pushBusy = true;
+  try{
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(sub){   // made with another key: start again
+      const k = sub.options && sub.options.applicationServerKey;
+      if(k && btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'') !== VAPID_PUBLIC){ await sub.unsubscribe(); sub = null; }
+    }
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64uBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    const { error } = await sb.rpc('save_push_subscription', { p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth });
+    if(error) throw error;
+    _pushSavedFor = state.customerId;
+  }catch(e){ console.warn('Push subscription:', e && e.message || e); _pushSavedFor = state.customerId; }   // don't retry on every redraw
+  finally{ _pushBusy = false; }
+}
+async function pushSignOut(){
+  _pushSavedFor = null; _pushBadgeLast = -1; _appBadgeN = -1;
+  try{ if('clearAppBadge' in navigator) navigator.clearAppBadge().catch(()=>{}); }catch(_){}
+  if(!pushSupported() || !sb) return;
+  try{
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if(sub){ await sb.rpc('remove_push_subscription', { p_endpoint:sub.endpoint }); await sub.unsubscribe(); }
+  }catch(e){ console.warn('Push sign-out:', e && e.message || e); }
+}
+// Asking needs a tap (iPhone refuses otherwise). On iPhone, pushes work only in
+// the app added to the Home Screen (iOS 16.4+), where PushManager exists.
+function pushNeedsPermission(){
+  return !!(sb && state.authed) && 'Notification' in window && Notification.permission === 'default'
+    && (pushSupported() || (('setAppBadge' in navigator) && isStandaloneApp()));
+}
+function badgeNeedsPermission(){ return pushNeedsPermission(); }
 async function askBadgePermission(){
   try{ await Notification.requestPermission(); }catch(_){}
+  _pushSavedFor = null;
+  await ensurePushSub();
   syncAppBadge(true); render();
-  if(Notification.permission === 'granted') toast('The app icon now shows your new notifications');
+  if(Notification.permission === 'granted') toast('Notifications are on for this device');
+  else if(Notification.permission === 'denied') toast('Notifications are blocked. You can allow them in your phone or browser settings','bad');
+}
+function pushSettingHTML(){
+  if(!sb || !state.authed || !('Notification' in window)) return '';
+  const p = Notification.permission;
+  if(!pushSupported() && p !== 'granted'){
+    return /iPhone|iPad/.test(navigator.userAgent) && !isStandaloneApp()
+      ? `<div class="field"><label>Notifications</label><p class="muted" style="font-size:.86em;">Add Maarukeytu to your Home Screen (Share, then Add to Home Screen) and open it from there to get notifications.</p></div>` : '';
+  }
+  return `<div class="field"><label>Notifications on this device</label>
+    <div class="cs-phone"><span>${p === 'granted' ? 'On' : p === 'denied' ? '<span class="muted">Blocked in your phone or browser settings</span>' : '<span class="muted">Off</span>'}</span>
+    ${p === 'default' ? `<button type="button" class="btn btn-outline btn-sm" onclick="askBadgePermission()">Turn on</button>` : ''}</div></div>`;
 }
 function notifDropdownHTML(notifs){
   _notifShown = [];
@@ -14933,7 +15027,7 @@ function notifDropdownHTML(notifs){
   return `
   <div class="notif-dropdown" role="dialog" aria-label="Notifications" onclick="event.stopPropagation()">
     <div class="nd-head"><h2>Notifications</h2>${unread.length ? `<span class="nd-new">${unread.length} new</span><button class="nd-readall" onclick="event.stopPropagation(); markAllNotifsRead()">Mark all as read</button>` : ''}</div>
-    ${badgeNeedsPermission() ? `<button class="nd-badge-ask" onclick="event.stopPropagation(); askBadgePermission()">${ICON_BELL}<span><strong>Show the number on the app icon</strong><small>Tap, then Allow</small></span></button>` : ''}
+    ${badgeNeedsPermission() ? `<button class="nd-badge-ask" onclick="event.stopPropagation(); askBadgePermission()">${ICON_BELL}<span><strong>Turn on notifications</strong><small>Hear about orders and replies, with the number on the app icon</small></span></button>` : ''}
     <div class="nd-body">
       ${unread.length ? unread.map(n=>notifRowHTML(n, true)).join('') : `
         <div class="nd-empty"><span class="nd-empty-ic">${ICON_BELL}</span><div><strong>You're all caught up</strong><span>Order updates, answers and price drops show up here.</span></div></div>`}
@@ -19443,6 +19537,7 @@ function skipMobileSetup(){
   resolvePendingIntent();
 }
 async function signOutCustomer(){
+  await pushSignOut();
   if(fbAuth) await fbAuth.signOut();
   applySession(null);
   _screenHistory = [];
@@ -20453,7 +20548,7 @@ const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in befor
   // or rider opening on their own screen waits for their orders (stage 2), so
   // it never shows an empty order list first.
   let workModeDone = false;
-  const startWorkMode = ()=>{ if(workModeDone) return; workModeDone = true; if(early && state.authed){ try{ if(!/[?&](item|store)=/.test(location.search)) openWorkModeOnStart(); }catch(e){} } };
+  const startWorkMode = ()=>{ if(workModeDone) return; workModeDone = true; if(early && state.authed){ try{ if(!/[?&](item|store|n)=/.test(location.search)) openWorkModeOnStart(); }catch(e){} } };
   try{
     await loadDB({ onCore: ()=>{
       startWorkMode();
@@ -20495,7 +20590,8 @@ const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in befor
       ensureLiveRefresh();
     }catch(e){ console.error('Live updates failed to start:', e); }
   }
-  try{ if(!/[?&](item|store)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
+  try{ if(!/[?&](item|store|n)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
+  try{ registerServiceWorker(); }catch(e){ console.warn('Service worker:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
   if(verifiedOnOpen){ try{ await finishVerifiedOnOpen(); }catch(e){ console.error(e); } }
   try{ showEmailActionResult(await _actionP); }catch(e){ console.error(e); }
