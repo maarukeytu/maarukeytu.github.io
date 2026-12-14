@@ -18991,14 +18991,29 @@ function sheetNewPassword(){
   <h2 id="authTitle" class="auth-title">Choose a new password</h2>
   <p class="auth-lede">For <strong>${escapeAttr(d.email||'')}</strong></p>
   <div class="field auth-field"><label for="np_pass">New password</label>
-    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="np_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters" onkeydown="if(event.key==='Enter') submitNewPassword()">
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="np_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters" oninput="npMatchHint()" onkeydown="if(event.key==='Enter') document.getElementById('np_pass2').focus()">
       <button type="button" class="ai-eye" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPass(this)">${ICON_AUTH_EYE}</button></div>
   </div>
+  <div class="field auth-field"><label for="np_pass2">Confirm new password</label>
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="np_pass2" type="password" autocomplete="new-password" placeholder="Type it again" aria-describedby="np_hint" oninput="npMatchHint()" onkeydown="if(event.key==='Enter') submitNewPassword()">
+      <button type="button" class="ai-eye" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPass(this)">${ICON_AUTH_EYE}</button></div>
+    <div id="np_hint" class="muted" role="status" style="font-size:.9em;margin-top:6px;min-height:1.3em"></div>
+  </div>
   <button class="btn btn-primary auth-go" id="np_go" onclick="submitNewPassword()">Save and sign in</button>`;
+}
+// Shows under "Confirm new password" whether the two boxes match.
+function npMatchHint(force){
+  const a = document.getElementById('np_pass'), b = document.getElementById('np_pass2'), h = document.getElementById('np_hint');
+  if(!a || !b || !h) return;
+  if(!b.value && !force){ h.textContent = ''; return; }
+  const ok = a.value.length >= 6 && a.value === b.value;
+  h.textContent = ok ? '✓ The passwords match' : (a.value === b.value ? 'Use at least 6 characters' : "The passwords don't match");
+  h.style.color = ok ? 'var(--lagoon-700)' : '#B3261E';
 }
 async function submitNewPassword(){
   const d = state.sheetData || {}, pass = val('np_pass');
   if(!pass || pass.length < 6){ toast('Use a password with at least 6 characters','bad'); return; }
+  if(pass !== val('np_pass2')){ npMatchHint(true); toast('The two passwords don\'t match. Type the same password in both boxes','bad'); return; }
   if(!requireOnline() || !fbAuth) return;
   const btn = document.getElementById('np_go'); if(btn){ if(btn.disabled) return; btn.disabled = true; }
   try{ await fbAuth.confirmPasswordReset(d.code, pass); }
