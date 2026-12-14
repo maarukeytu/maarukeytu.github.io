@@ -3454,6 +3454,9 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .desk-promo p{max-width:52ch;}
   .desk-promo .db-cta{white-space:nowrap; margin:0 8px 8px 0;}
 }
+
+/* PC Home: Shop by category sits last, above the footer (2026-12-14, the owner's ask). */
+@media (min-width:1024px){ .desk-cats-end{margin-top:44px;} }
 </style>
 </head>
 <body>
@@ -16528,13 +16531,13 @@ function renderDeskHome(){
         <div class="desk-promo p-sell${siteImg('promo_sell')?' has-photo':''}" ${siteImg('promo_sell')?`style="--promo-img:url('${escapeAttr(siteImg('promo_sell'))}')"`:''}><div><h3>Sell on Maarukeytu</h3><p>Open a store for free and start selling across the islands. Customers pay you by bank transfer or Swipe.</p><button class="db-cta dark" onclick="enterRole('business')">Open a store</button> <button class="db-cta dark" onclick="startSellItem()">Sell one item</button></div><span class="dp-art">🏪</span></div>
         ${DELIVERY_ON ? `<div class="desk-promo p-ride${siteImg('promo_ride')?' has-photo':''}" ${siteImg('promo_ride')?`style="--promo-img:url('${escapeAttr(siteImg('promo_ride'))}')"`:''}><div><h3>Deliver on your island</h3><p>Pick your island, go online, and get jobs from stores on your island and near you.</p><button class="db-cta dark" onclick="enterRole('delivery')">Become a rider</button></div><span class="dp-art">🛵</span></div>` : ''}
       </section>`}
-      ${state.homeSearch || state.homeCategory!=='All' ? '' : `      <section class="desk-sec">
+      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? `<section class="desk-sec" id="deskGrid">${rentalSectionsHTML(filtered)}</section>` : homeAllHTML(homeAllList(filtered, prof), prof, true)}
+      ${state.homeSearch || state.homeCategory!=='All' ? '' : `      <section class="desk-sec desk-cats-end">
         <h2>Shop by category</h2>
         <div class="desk-tiles">
           ${tiles.map((c,i)=>`<button class="desk-tile" onclick="deskPickCategory('${escapeAttr(c)}')"><span class="dt-art" style="background:${DESK_TILE_TINTS[i%DESK_TILE_TINTS.length]};">${categoryIcon(c)}</span><span class="dt-label">${c}</span></button>`).join('')}
         </div>
       </section>`}
-      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? `<section class="desk-sec" id="deskGrid">${rentalSectionsHTML(filtered)}</section>` : homeAllHTML(homeAllList(filtered, prof), prof, true)}
     </div>
   `);
   ensureCountdownTimer();
