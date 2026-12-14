@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
 
   if (body.action === "reset") {
     if (email) {
-      const r = await fb("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: APP_URL });
+      const r = await fb("sendOobCode", { requestType: "PASSWORD_RESET", email, continueUrl: APP_URL + "?after=reset&e=" + encodeURIComponent(email) });
       if (!r.ok) await fb("sendOobCode", { requestType: "PASSWORD_RESET", email });
     }
     return json({ ok: true, message: "If that number has an account, we've sent a password reset email to its address" });

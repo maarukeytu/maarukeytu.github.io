@@ -3475,8 +3475,14 @@ function fbSession(u){
   return u && u.emailVerified ? { user: { id: u.uid, email: u.email, user_metadata: { full_name: u.displayName || '' } } } : null;
 }
 // Verification and password-reset emails link back to this page.
-function fbActionSettings(){
-  return (location.protocol==='https:' || location.protocol==='http:') ? { url: location.origin + location.pathname } : undefined;
+// Firebase's own page handles the link (the project can't change its action
+// URL), then its Continue button opens this page with ?after=verify / reset
+// and the email, so the app can show Sign in with the email filled in.
+function fbActionSettings(after, email){
+  if(location.protocol!=='https:' && location.protocol!=='http:') return undefined;
+  const q = new URLSearchParams(); if(after) q.set('after', after); if(email) q.set('e', email);
+  const qs = q.toString();
+  return { url: location.origin + location.pathname + (qs ? '?' + qs : '') };
 }
 // Send a verification / password-reset email. Asks Firebase to link back
 // to this page; if Firebase refuses that address (not in Authorized
@@ -3484,12 +3490,12 @@ function fbActionSettings(){
 // Firebase email instead, whose link verifies on Firebase's own page.
 const FB_BAD_CONTINUE = ['auth/unauthorized-continue-uri','auth/unauthorized-domain','auth/invalid-continue-uri','auth/missing-continue-uri'];
 async function fbSendVerification(u){
-  const acs = fbActionSettings();
+  const acs = fbActionSettings('verify', u && u.email);
   try{ await u.sendEmailVerification(acs); }
   catch(e){ if(acs && FB_BAD_CONTINUE.includes(e && e.code)) await u.sendEmailVerification(); else throw e; }
 }
 async function fbSendPasswordReset(email){
-  const acs = fbActionSettings();
+  const acs = fbActionSettings('reset', email);
   try{ await fbAuth.sendPasswordResetEmail(email, acs); }
   catch(e){ if(acs && FB_BAD_CONTINUE.includes(e && e.code)) await fbAuth.sendPasswordResetEmail(email); else throw e; }
 }
@@ -18940,15 +18946,17 @@ document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && state
 function readActionLink(){
   try{
     const q = new URLSearchParams(location.search);
-    const mode = q.get('mode'), code = q.get('oobCode');
-    if(!mode || !code) return null;
-    ['mode','oobCode','apiKey','continueUrl','lang','tenantId'].forEach(k=>q.delete(k));
+    const mode = q.get('mode'), code = q.get('oobCode'), after = q.get('after'), email = q.get('e') || '';
+    if(!(mode && code) && !(after==='verify' || after==='reset')) return null;
+    ['mode','oobCode','apiKey','continueUrl','lang','tenantId','after','e'].forEach(k=>q.delete(k));
+    if(!(mode && code)) { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); return { mode:'after', after, email }; }
     const rest = q.toString();
     history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
     return { mode, code };
   }catch(_){ return null; }
 }
 async function applyEmailActionLink(link){
+  if(link && link.mode==='after') return { mode:'after', after: link.after, email: link.email, ok: true };
   if(!link || !fbAuth) return null;
   if(link.mode==='verifyEmail'){
     let email = '';
@@ -18971,6 +18979,12 @@ async function applyEmailActionLink(link){
 // After the app is drawn: show what the link did.
 function showEmailActionResult(r){
   if(!r) return;
+  if(r.mode==='after'){   // back from Firebase's own page (its Continue button)
+    if(state.authed) return;
+    openSheet('signIn', { verifiedEmail: r.email || '' });
+    toast(r.after==='reset' ? 'Password changed. Sign in with your new password' : 'Email confirmed. Sign in to start');
+    return;
+  }
   if(r.mode==='verifyEmail'){
     if(state.authed){ return; }   // this browser was already signed in: finishVerifiedOnOpen() did it
     openSheet('signIn', { verifiedEmail: r.email || '' });
