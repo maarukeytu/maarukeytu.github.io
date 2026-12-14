@@ -3505,6 +3505,9 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 .heads-up .hu-txt small{color:#8A6512; font-weight:700;}
 .heads-up .hu-x{flex:none; width:40px; background:none; border:none; color:#8A6512; font-size:1em; cursor:pointer;}
 @media (prefers-reduced-motion: reduce){ .heads-up{transition:none;} }
+/* Keep me signed in (2026-12-14) */
+.auth-keep{display:flex; align-items:center; gap:10px; margin:2px 0 14px; font-size:.95em; color:var(--ink-900); cursor:pointer;}
+.auth-keep input{width:20px; height:20px; accent-color:#8A6512; margin:0; flex:none;}
 </style>
 </head>
 <body>
@@ -7450,6 +7453,7 @@ function renderAdmin(){
     ${sheetHTML()}`;
     return;
   }
+  if(state.sheet==='signIn' || state.sheet==='signUp'){ state.sheet = null; state.sheetData = null; }   // signed in meanwhile (a slow saved sign-in)
   if(state.adminCheckedFor !== state.customerId){
     checkAdminStatus();
     app.innerHTML = `
@@ -18959,6 +18963,7 @@ function sheetSignIn(){
     <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="auth_pass" type="password" autocomplete="current-password" placeholder="Your password" onkeydown="if(event.key==='Enter') signInWithIdentifierPassword()">
       <button type="button" class="ai-eye" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPass(this)">${ICON_AUTH_EYE}</button></div>
   </div>
+  <label class="auth-keep"><input type="checkbox" id="auth_keep" ${_keepSignedIn ? 'checked' : ''} onchange="_keepSignedIn = this.checked"> Keep me signed in on this device</label>
   <button class="btn btn-primary auth-go" onclick="signInWithIdentifierPassword()">Sign in</button>
   <div class="auth-alt"><span>New to Maarukeytu?</span><button class="auth-alt-btn" onclick="openSignUp(state.sheetData)">Create an account</button></div>`;
 }
@@ -19003,11 +19008,19 @@ async function signInWithIdentifierPassword(){
   }
   await signInEmailPassword(email, pass, 'Signed in!');
 }
+// Keep me signed in on this device (2026-12-14, the owner's ask): ticked (the
+// default) keeps the sign-in until Sign out (Firebase LOCAL); unticked forgets
+// it when the app or browser is closed (SESSION). Set before every sign-in.
+let _keepSignedIn = true;
+async function fbKeep(){
+  try{ if(fbAuth) await fbAuth.setPersistence(_keepSignedIn ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION); }
+  catch(e){ console.warn('setPersistence:', e && e.message || e); }
+}
 // Signs in with an email + password (the sign-in form, or right after a new
 // password is set from a reset link).
 async function signInEmailPassword(email, pass, msg){
   let cred;
-  try{ cred = await fbAuth.signInWithEmailAndPassword(email, pass); }
+  try{ cred = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(email, pass)); }
   catch(e){ toast(fbErrorText(e),'bad'); return; }
   const u = cred.user;
   if(!u.emailVerified){
@@ -19165,7 +19178,7 @@ async function confirmedSignIn(){
   if(!requireOnline() || !fbAuth) return;
   let u = fbAuth.currentUser;
   if(!u && _pendingVerifyEmail && _pendingSignupPassword){
-    try{ u = (await fbAuth.signInWithEmailAndPassword(_pendingVerifyEmail, _pendingSignupPassword)).user; }
+    try{ u = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(_pendingVerifyEmail, _pendingSignupPassword)).user; }
     catch(e){ toast(fbErrorText(e),'bad'); return; }
   }
   if(!u){ toast('Sign in with your email and password','good'); openSheet('signIn'); return; }
@@ -19438,7 +19451,7 @@ async function resendVerifyCode(){
   if(!requireOnline()) return;
   let u = fbAuth && fbAuth.currentUser;
   if(!u && _pendingVerifyEmail && _pendingSignupPassword){
-    try{ u = (await fbAuth.signInWithEmailAndPassword(_pendingVerifyEmail, _pendingSignupPassword)).user; }catch(e){ toast(fbErrorText(e),'bad'); return; }
+    try{ u = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(_pendingVerifyEmail, _pendingSignupPassword)).user; }catch(e){ toast(fbErrorText(e),'bad'); return; }
   }
   if(!u){ toast('Sign in again to resend the email','bad'); return; }
   if(Date.now() < _verifyResendAt){ toast('Wait a moment before sending another email','bad'); return; }
@@ -19551,7 +19564,7 @@ async function submitPhoneSignup(){
   const email = (r.data && r.data.email) || f.email, pass = f.pass;
   _signupInFlight = true;
   let cred;
-  try{ cred = await fbAuth.signInWithEmailAndPassword(email, pass); }
+  try{ cred = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(email, pass)); }
   catch(e){ _signupInFlight = false; toast('Your account is ready. Sign in with your mobile number and password','good'); openSheet('signIn'); return; }
   _phoneFlow = null; _pendingSignupPhone = null;
   state.customerPhone = f.phone;
@@ -19670,7 +19683,7 @@ async function submitPhoneReset(){
   if(!r.ok){ toast(r.msg,'bad'); return; }
   if(f.intent==='business' || f.intent==='delivery' || f.intent==='sell') state.pendingIntent = f.intent;
   let cred;
-  try{ cred = await fbAuth.signInWithEmailAndPassword(r.data.email, pass); }
+  try{ cred = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(r.data.email, pass)); }
   catch(e){ toast('Password changed. Sign in with your mobile number and new password','good'); openSheet('signIn'); return; }
   _phoneFlow = null;
   await finishSignedIn(cred.user, pass, 'Password changed. You\'re signed in!');
@@ -20694,7 +20707,7 @@ window.addEventListener('unhandledrejection', e=>{
   const app = document.getElementById('app');
   if(app && !storageReady) app.innerHTML = startupErrorHTML(e.reason);
 });
-const AUTH_WAIT_MS = 1500;   // how long startup waits for a saved sign-in before drawing the guest view
+const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the admin page has no guest view, so it waits for the saved sign-in   // how long startup waits for a saved sign-in before drawing the guest view
 (async function init(){
   // The CSS --fs var otherwise only ever gets set from the Settings slider's own
   // oninput - without this, the default state.fontSize never actually reaches the
