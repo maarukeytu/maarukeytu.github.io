@@ -6186,7 +6186,7 @@ async function refreshLiveListings(){
     if(document.hidden) return;
     const listings = (_liveTick++ % LIVE_LISTINGS_EVERY) === 0;
     // Questions and offers: every tick for sellers, every listings tick for buyers.
-    if(listings && state.role==='customer' && _cartFor) loadCart().then(ch=>{ if(ch && !state.sheet && ['custCart','custHome','custItem'].includes(state.screen)) render(); });
+    if(listings && state.role==='customer' && _cartFor) Promise.all([loadCart(), loadLikes()]).then(([a,b])=>{ if((a||b) && !state.sheet) render(); });
     if(listings && state.role==='customer') loadLikeCounts().then(ch=>{
       const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
       if(ch && !state.sheet && !typing && ['custHome','custStore','custItem','custFavourites'].includes(state.screen)) render();
@@ -14918,15 +14918,20 @@ async function cartSync(){
   finally{ _cartSaving = false; if(JSON.stringify(state.cart||{}) !== _cartSynced) setTimeout(cartSyncSoon, 4000); }
 }
 if(typeof document !== 'undefined') document.addEventListener('visibilitychange', ()=>{
-  if(!document.hidden && _cartFor && _cartFor === state.customerId) loadCart().then(ch=>{ if(ch && !state.sheet) render(); });
+  if(!document.hidden && _cartFor && _cartFor === state.customerId)   // cart and saved items from other devices
+    Promise.all([loadCart(), loadLikes()]).then(([a,b])=>{ if((a||b) && !state.sheet) render(); });
 });
 async function loadLikes(){
   if(!sb || !state.authed || !state.customerId) return;
   const { data, error } = await sb.from('item_likes').select('item_id,price_at_like').eq('user_id', state.customerId);
   if(error){ console.error('loadLikes:', error); return; }
+  if(_likeBusy) return false;   // a heart tap is still saving: keep what's on screen
+  const before = JSON.stringify(Object.keys(state.favourites||{}).sort());
   state.favourites = {}; _likePrice = {};
   (data||[]).forEach(r=>{ state.favourites[r.item_id] = true; if(r.price_at_like!=null) _likePrice[r.item_id] = Number(r.price_at_like); });
+  return JSON.stringify(Object.keys(state.favourites).sort()) !== before;
 }
+let _likeBusy = 0;
 function likeDrop(itemId){
   const it = DB.items.find(i=>i.id===itemId), was = _likePrice[itemId];
   if(!it || was==null || !isFavourite(itemId) || it.listingType==='auction') return null;
@@ -14944,9 +14949,10 @@ async function toggleFavourite(itemId){
   render();
   if(on) toast("Saved. We'll tell you if the price drops");
   if(!sb) return;
-  const { error } = on
-    ? await sb.from('item_likes').upsert({ user_id: state.customerId, item_id: itemId, price_at_like: it ? effectivePrice(it) : null })
-    : await sb.from('item_likes').delete().eq('user_id', state.customerId).eq('item_id', itemId);
+  _likeBusy++;
+  const { error } = await Promise.resolve(on
+    ? sb.from('item_likes').upsert({ user_id: state.customerId, item_id: itemId, price_at_like: it ? effectivePrice(it) : null })
+    : sb.from('item_likes').delete().eq('user_id', state.customerId).eq('item_id', itemId)).finally(()=>{ _likeBusy--; });
   if(error){ console.error('like save failed:', error); if(on) delete state.favourites[itemId]; else state.favourites[itemId] = true; DB.likeCounts[itemId] = Math.max(0, likeCount(itemId) + (on ? -1 : 1)); toast('Could not save. Try again','bad'); render(); }
 }
 // Line-art heart in currentColor (outline when not favourited, filled when it
