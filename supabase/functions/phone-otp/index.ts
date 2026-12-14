@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
   if (!ready() && !signupSend) return fail("SMS codes aren't set up yet", 503, "sms_not_configured");
 
   const phone = localPhone(body.phone);
-  if (!phone) return fail("Enter a valid Maldives mobile number (7 digits, starting with 7 or 9)");
+  if (!phone) return fail("Invalid mobile number");
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: prof } = await db.from("user_profiles").select("user_id,email").eq("phone", phone).maybeSingle();
   if (!ready()) {

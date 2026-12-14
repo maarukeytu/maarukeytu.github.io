@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
   let body: { action?: string; phone?: string; password?: string };
   try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
   const phone = String(body.phone ?? "").replace(/\s+/g, "");
-  if (!/^[0-9+]{7,15}$/.test(phone)) return json({ error: "Enter a valid mobile number" }, 400);
+  if (!/^[0-9+]{7,15}$/.test(phone)) return json({ error: "Invalid mobile number" }, 400);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: prof } = await admin.from("user_profiles").select("email").eq("phone", phone).limit(1).maybeSingle();
