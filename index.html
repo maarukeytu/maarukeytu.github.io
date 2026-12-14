@@ -19332,7 +19332,7 @@ async function confirmedSignIn(){
     try{ u = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(_pendingVerifyEmail, _pendingSignupPassword)).user; }
     catch(e){ toast(fbErrorText(e),'bad'); return; }
   }
-  if(!u){ toast('Sign in with your email and password','good'); openSheet('signIn'); return; }
+  if(!u){ toast('Sign in with your mobile number or email','good'); openSheet('signIn'); return; }
   await u.reload();
   u = fbAuth.currentUser;
   if(!u.emailVerified){ toast("Your email isn't confirmed yet. Tap the link in the email first",'bad'); return; }
@@ -20000,7 +20000,7 @@ function renderCustOrders(){
       ${topbar('My orders')}
       <div style="padding:4px 0 0;">
         <div class="empty">
-          <span class="ic">🔒</span>Sign in with your email to see your orders
+          <span class="ic">🔒</span>Sign in to see your orders
           <button class="btn btn-primary" style="margin-top:16px;" onclick="openSheet('signIn')">Sign in</button>
         </div>
       </div>
