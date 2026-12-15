@@ -3550,6 +3550,41 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 /* Keep me signed in (2026-12-14) */
 .auth-keep{display:flex; align-items:center; gap:10px; margin:2px 0 14px; font-size:.95em; color:var(--ink-900); cursor:pointer;}
 .auth-keep input{width:20px; height:20px; accent-color:#8A6512; margin:0; flex:none;}
+
+  /* Items without a photo, Most sold items (2026-12-15) */
+  .np-sec{grid-column:1/-1; margin-top:14px; background:var(--surface); border-radius:20px; box-shadow:var(--shadow); padding:16px; min-width:0;}
+  .np-sec h2{font-size:1.15em; margin:0 0 4px;}
+  .np-sec .adm-chips{margin:12px 0 10px;}
+  .np-bar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 12px; border-radius:14px; background:rgba(201,150,46,.08); margin-bottom:12px;}
+  .np-all{display:flex; align-items:center; gap:6px; font-weight:600; font-size:.9em;}
+  .np-sec .np-days{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:.88em; margin:0;}
+  .np-days .chip{padding:4px 10px;}
+  .np-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px;}
+  @media (min-width:768px){ .np-grid{grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));} }
+  .np-card{position:relative; display:flex; flex-direction:column; border-radius:16px; overflow:hidden; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.12), 0 4px 14px rgba(58,42,12,.07); outline:2px solid transparent; transition:outline-color .15s;}
+  .np-card.on{outline-color:var(--lagoon-500);}
+  .np-pick{position:absolute; top:8px; left:8px; z-index:2; background:rgba(255,255,255,.92); border-radius:8px; padding:4px; display:flex;}
+  .np-pick input, .np-all input{width:18px; height:18px; accent-color:var(--lagoon-500);}
+  .np-art{aspect-ratio:4/3; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .np-art > *{width:100%; height:100%;}
+  .np-body{display:flex; flex-direction:column; gap:4px; padding:10px 12px 12px; min-width:0;}
+  .np-store{font-size:.82em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .np-st{align-self:flex-start; font-size:.76em; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(42,31,10,.07); color:var(--ink-700, #5a4a2a);}
+  .np-st.live{background:#E5F4EA; color:#1E6B3A;}
+  .np-st.wait{background:#FFF1D6; color:#7A5200;}
+  .np-st.bad{background:#FDE7E5; color:#A3261C;}
+  .np-acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+  .np-more{display:block; margin:14px auto 0;}
+  .adm-top .ts-list{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:10px;}
+  .ts-row{display:flex; align-items:center; gap:10px; min-width:0;}
+  .ts-rank{width:22px; text-align:center; font-weight:800; color:var(--lagoon-700); flex-shrink:0;}
+  .adm-thumb.ts-th{width:44px; height:44px; border-radius:10px;}
+  .ts-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .ts-top{display:flex; justify-content:space-between; gap:8px; min-width:0;}
+  .ts-n{flex-shrink:0; font-size:.9em; color:var(--ink-900);}
+  .ts-store{font-size:.8em;}
+  .ts-track{height:8px; border-radius:999px; background:rgba(201,150,46,.14); overflow:hidden; margin-top:2px;}
+  .ts-bar{display:block; height:100%; border-radius:999px; background:linear-gradient(90deg, #C9962E, #8A6512);}
 </style>
 </head>
 <body>
@@ -5338,7 +5373,7 @@ function toDbRow(part, o){
 }
 function fromDbRow(part, r){
   if(part==='businesses') return { id:r.id, ownerId:r.owner_id, name:r.name, ownerName:r.owner_name, phone:r.phone, accountNumber:r.account_number, accountName:r.account_name, tier:r.tier, joinDate:new Date(r.join_date).getTime(), paidAt:r.paid_at?new Date(r.paid_at).getTime():null, category:r.category, categoryOtherName:r.category_other_name||'', rating:r.rating!=null?Number(r.rating):null, address:r.address||'', island:r.island||null, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, storefront:r.storefront||null, logoUrl:r.logo_url||null, itemLimit:r.item_limit!=null?Number(r.item_limit):null, kind:r.kind||undefined, extensionUntil:r.extension_until?new Date(r.extension_until).getTime():null, itemsHeldAt:r.items_held_at?new Date(r.items_held_at).getTime():null, lastAuctionAt:r.last_auction_at?new Date(r.last_auction_at).getTime():null };
-  if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null) };
+  if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null), photoDueAt: r.photo_due_at ? new Date(r.photo_due_at).getTime() : null };
   if(part==='delivery') return { id:r.id, userId:r.user_id, name:r.name, phone:r.phone, island:r.island||null, online:!!r.online, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, locationUpdatedAt:r.location_updated_at?new Date(r.location_updated_at).getTime():null };
   if(part==='orders') return { id:r.id, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone, items:r.items, itemsTotal:Number(r.items_total), deliveryFee:Number(r.delivery_fee), extraDeliveryFee:Number(r.extra_delivery_fee||0), total:Number(r.total), zone:r.zone, deliveryPersonId:r.delivery_person_id, deliveryPersonName:r.delivery_person_name, paymentMethod:r.payment_method, paymentStatus:r.payment_status, status:r.status, slipDataUrl:r.slip_url, createdAt:new Date(r.created_at).getTime(), deliveryType:r.delivery_type||'zone', deliveryPartnerPayout:r.delivery_partner_payout!=null?Number(r.delivery_partner_payout):Number(r.delivery_fee), payoutStatus:r.payout_status||null, deliveryTargetType:r.delivery_target_type||'person', receiverName:r.receiver_name||null, receiverPhone:r.receiver_phone||null, receiverAddress:r.receiver_address||null, boatDepartureAt:r.boat_departure_at?new Date(r.boat_departure_at).getTime():null, rentalItemId:r.rental_item_id||null, rentalDays:r.rental_days||null, rentalFulfillment:r.rental_fulfillment||null, pickupLocation:r.pickup_location||null, needsDeliveryPartner:!!r.needs_delivery_partner, rentalPayoutTiming:r.rental_payout_timing||null, readyForPickup:!!r.ready_for_pickup, selfDelivery:!!r.self_delivery, handoffPhotoUrl:r.handoff_photo_url||null, rentalFeeAmount:r.rental_fee_amount!=null?Number(r.rental_fee_amount):null, rentalFeeTiming:r.rental_fee_timing||null, rentalReturnedAt:r.rental_returned_at?new Date(r.rental_returned_at).getTime():null, rentalReturnFeeStatus:r.rental_return_fee_status||null, pendingRiderId:r.pending_rider_id||null, discountAmount:Number(r.discount_amount||0), slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null,
     swipeReference:r.swipe_reference||null, swipePaymentLink:r.swipe_payment_link||null, paidAt:r.paid_at?new Date(r.paid_at).getTime():null, rentalHandedAt:r.rental_handed_at?new Date(r.rental_handed_at).getTime():null,
@@ -5469,7 +5504,7 @@ async function selectAll(table, orderCol = 'id', opts = {}){
 // Items without their photo fingerprints (photo_prints / photo_hashes): only
 // a store owner's duplicate-photo checks use those, and they were a fifth of
 // the download. loadBizPrints() fetches them for the owner's own store.
-const ITEM_COLS = 'id,business_id,name,price,stock,category,category_other_name,image_url,listing_type,free_delivery,extra_delivery_fee,discount_percent,rental_deposit,rental_fulfillment,pickup_location,rental_availability,available_from,description,rental_rate_period,approval_status,approval_note,submitted_at,featured_until,featured_source,options,images,paused,condition,offers_enabled,created_at,held_at,discount_until';
+const ITEM_COLS = 'id,business_id,name,price,stock,category,category_other_name,image_url,listing_type,free_delivery,extra_delivery_fee,discount_percent,rental_deposit,rental_fulfillment,pickup_location,rental_availability,available_from,description,rental_rate_period,approval_status,approval_note,submitted_at,featured_until,featured_source,options,images,paused,condition,offers_enabled,created_at,held_at,discount_until,photo_due_at';
 function selectItems(){ return selectAll('items', 'id', { cols: ITEM_COLS, pages: 3 }); }
 async function loadBizPrints(bizId){
   if(!sb) return;
@@ -6178,12 +6213,12 @@ const _liveSig = {}; let _liveSeen = false;   // last data seen by the live refr
 const LIVE_LISTINGS_EVERY = 8;  // items/stores/auctions every 8th tick (~64 s)
 // The live check asks only for these small columns of every item, then
 // downloads full rows just for items that are new or changed (refreshItemsLight).
-const ITEM_SLIM_COLS = 'id,name,image_url,price,stock,discount_percent,discount_until,approval_status,paused,held_at,featured_until,submitted_at,listing_type,category';
+const ITEM_SLIM_COLS = 'id,name,image_url,price,stock,discount_percent,discount_until,approval_status,paused,held_at,featured_until,submitted_at,listing_type,category,photo_due_at';
 // Live refresh of the catalogue without downloading all of it: compare the
 // small columns (ITEM_SLIM_COLS) with what the app has, drop items that are
 // gone, and fetch full rows only for new or changed ones (100 per request).
 // Riders don't refresh the catalogue at all (they work from orders).
-const _slimKey = r => [r.name, r.image_url, r.price, r.stock, r.discount_percent, r.discount_until, r.approval_status, r.paused, r.held_at, r.featured_until, r.submitted_at, r.listing_type, r.category].join('\u0001');
+const _slimKey = r => [r.name, r.image_url, r.price, r.stock, r.discount_percent, r.discount_until, r.approval_status, r.paused, r.held_at, r.featured_until, r.submitted_at, r.listing_type, r.category, r.photo_due_at].join('\u0001');
 // Every item row read from the database remembers its small columns, so the
 // first live check doesn't see the whole catalogue as changed.
 const _fromDbRowBase = fromDbRow;
@@ -6841,6 +6876,14 @@ const EXT_GRACE_DAYS = 15;            // after an extension ends, days to renew 
 function fmtDay(ms){ return new Date(ms).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); }
 function holdDeleteText(heldAt){ const d = new Date(heldAt); d.setMonth(d.getMonth()+1); return fmtDay(d.getTime()); }
 function heldItemsOf(biz){ return biz ? DB.items.filter(i=>i.businessId===biz.id && i.heldAt) : []; }
+// Items the admin paused until they get a photo (2026-12-15).
+function photoNeedNoticeHTML(biz){
+  if(!biz) return '';
+  const need = DB.items.filter(i=>i.businessId===biz.id && i.photoDueAt);
+  if(!need.length) return '';
+  const first = Math.min(...need.map(i=>i.photoDueAt));
+  return `<div class="card notice-warn" style="margin-bottom:12px;"><p style="font-size:.88em;"><strong>${need.length} item${need.length===1?' needs a photo':'s need photos'}.</strong> ${need.length===1?'It is':'They are'} hidden from customers until you add ${need.length===1?'one':'them'} in Edit item, and will be deleted on ${fmtDateTime(first)} without a photo.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="go('bizItems')">Add photos</button></div>`;
+}
 function extensionNoticeHTML(biz){
   const held = heldItemsOf(biz);
   if(held.length){
@@ -7698,12 +7741,16 @@ function adminHomeTab(){
     [slowOrders.length, 'clock', `${slowOrders.length} order${slowOrders.length===1?'':'s'} waiting over a day`, 'The store hasn\'t accepted or declined', "adminGo('orders',{adminOrdF:'waiting'})"],
     [slips.length, 'file', `${slips.length} slip${slips.length===1?'':'s'} unchecked for 2+ days`, 'The store hasn\'t confirmed the payment', "adminGo('orders',{adminOrdF:'to_pay'})"],
     [ideas, 'tag', `${ideas} category idea${ideas===1?'':'s'}`, 'Stores asked for a new category', "adminGo('catRequests')"],
+    [noPhotoItems().filter(i=>!i.photoDueAt).length, 'image', `${noPhotoItems().filter(i=>!i.photoDueAt).length} item${noPhotoItems().filter(i=>!i.photoDueAt).length===1?'':'s'} without a photo`, 'Pause them so the store adds one', "adminGo('items',{admNpF:'new'})"],
   ].filter(t=>t[0]>0);
   const paidMonth = orders.filter(o=>isPaidOrder(o) && (o.paidAt||o.createdAt)>=m0);
   const sales = round2(paidMonth.reduce((a,o)=>a+(Number(o.total)||0),0));
   const feesMonth = round2(paidMonth.reduce((a,o)=>a+(Number(o.platformFeeDue)||0),0));
   const feesOwed = round2(orders.filter(o=>o.platformFeeDue!=null && !o.feeSettledAt).reduce((a,o)=>a+(Number(o.platformFeeDue)||0),0));
-  const ordersMonth = orders.filter(o=>o.createdAt>=m0 && adminOrderState(o)!=='cancelled').length;
+  const monthOrders = orders.filter(o=>o.createdAt>=m0), ordersMonth = monthOrders.length;
+  const cancelledMonth = monthOrders.filter(o=>adminOrderState(o)==='cancelled').length;
+  const doneMonth = monthOrders.filter(o=>adminOrderState(o)==='delivered');
+  const doneAmt = round2(doneMonth.reduce((a,o)=>a+(Number(o.total)||0),0));
   const stores = DB.businesses.filter(b=>!isPersonal(b)).length, sellers = DB.businesses.length - stores;
   const riders = (DB.delivery||[]), online = riders.filter(d=>d.online).length;
   const buyers = new Set(orders.map(o=>o.customerId).filter(Boolean)).size;
@@ -7728,7 +7775,7 @@ function adminHomeTab(){
         ${kpi(money(sales),'Sales through the app',`${paidMonth.length} paid order${paidMonth.length===1?'':'s'}`,'orders')}
         ${kpi(money(feesMonth),'Viyafaari fees earned',APP_FEE_ON ? '1% of orders, 5% of auction wins' : '5% of auction wins','fees')}
         ${kpi(money(feesOwed),'Fees not yet received',feesOwed>0?'Owed by stores':'Nothing owed','fees')}
-        ${kpi(ordersMonth,'Orders placed',`${buyers} buyer${buyers===1?'':'s'} in total`,'orders')}
+        ${kpi(ordersMonth,'Orders placed',`${cancelledMonth} cancelled or declined<br>${doneMonth.length} fulfilled · ${money(doneAmt)}<br>${buyers} buyer${buyers===1?'':'s'} in total`,'orders')}
         ${kpi(stores,'Stores',`${sellers} personal seller${sellers===1?'':'s'}`,'businesses')}
         ${DELIVERY_ON ? kpi(riders.length,'Riders',`${online} online now`,'riders') : ''}
       </div>
@@ -7738,9 +7785,30 @@ function adminHomeTab(){
       <div class="row between"><h2 id="admRecentH">Latest orders</h2><button class="btn btn-ghost btn-sm" onclick="adminGo('orders')">See all</button></div>
       ${orders.length ? orders.slice(0,6).map(adminOrderRowHTML).join('') : `<p class="muted adm-none">No orders yet.</p>`}
     </section>
+    <section class="adm-card adm-top" aria-labelledby="admTopH">${adminTopSellersHTML()}</section>
   </div>`;
 }
 
+// Most sold items (2026-12-15, the owner's ask): units sold through the app
+// (item_sales(): delivered and paid in the app), one bar per item, top 8.
+function soldNameFromOrders(id){
+  for(const o of DB.orders||[]) for(const l of (o.items||[])) if(l && l.itemId===id && l.name) return l.name;
+  return 'Item';
+}
+function adminTopSellersHTML(){
+  const top = Object.entries(DB.sales||{}).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).slice(0, 8)
+    .map(([id,n])=>({ it: DB.items.find(i=>i.id===id), id, n }));
+  const max = top.length ? top[0].n : 0, total = Object.values(DB.sales||{}).reduce((a,n)=>a+(n||0),0);
+  return `
+    <h2 id="admTopH">Most sold items</h2>
+    <p class="muted ak-s">${total ? `${total} unit${total===1?'':'s'} sold through the app` : 'Counts items delivered and paid in the app'}</p>
+    ${top.length ? `<ol class="ts-list">${top.map(({it,id,n},k)=>{ const biz = it && DB.businesses.find(b=>b.id===it.businessId);
+      return `<li class="ts-row"><span class="ts-rank">${k+1}</span><span class="adm-thumb ts-th">${it?itemThumbHTML(it):''}</span>
+        <span class="ts-main"><span class="ts-top"><strong class="adm-name">${escapeAttr(it?it.name:soldNameFromOrders(id)+' (deleted)')}</strong><b class="ts-n">${n} sold</b></span>
+        <span class="muted ts-store">${escapeAttr(biz?biz.name:'')}</span>
+        <span class="ts-track" aria-hidden="true"><span class="ts-bar" style="width:${Math.max(4, Math.round(n/max*100))}%"></span></span></span></li>`; }).join('')}</ol>`
+    : `<p class="muted adm-none">Nothing sold through the app yet.</p>`}`;
+}
 // Sales over the last 14 days: one gold bar per day (paid orders, by payment date).
 function adminSalesChartHTML(orders){
   const days = [], d0 = new Date(); d0.setHours(0,0,0,0);
@@ -8320,7 +8388,7 @@ if(!DB.settings) DB.settings = { ...DEFAULT_SETTINGS };
 if(!DB.featuredRequests) DB.featuredRequests = [];
 function settingsFromRow(r){ return { swipeEnabled:!!r.swipe_enabled, featuredSlots:r.featured_slots||12, featuredPrice:Number(r.featured_price!=null?r.featured_price:50), featuredDays:r.featured_days||3, bankAccountName:r.bank_account_name||'', bankAccountNumber:r.bank_account_number||'', adEnabled:!!r.ad_enabled, adMediaUrl:r.ad_media_url||'', adMediaType:r.ad_media_type==='video'?'video':'image', adLink:r.ad_link||'', adSeconds:r.ad_seconds||10, adSkipAfter:r.ad_skip_after!=null?r.ad_skip_after:5, heroImageUrl:r.hero_image_url||'', siteImages:(r.site_images && typeof r.site_images==='object') ? r.site_images : {}, headerAdPrice:Number(r.header_ad_price!=null?r.header_ad_price:50), headerAdDays:r.header_ad_days||5, headerAdSeconds:r.header_ad_seconds||20, headerAdEveryMin:r.header_ad_every_min||30, headerAdSlots:r.header_ad_slots!=null?r.header_ad_slots:100 }; }
 function featReqFromRow(r){ return { id:r.id, itemId:r.item_id, businessId:r.business_id, amount:Number(r.amount), days:r.days, paymentMethod:r.payment_method, status:r.status, slipUrl:r.slip_url||null, note:r.note||'', createdAt:new Date(r.created_at).getTime(), resolvedAt:r.resolved_at?new Date(r.resolved_at).getTime():null, startsAt:r.starts_at?new Date(r.starts_at).getTime():null, endsAt:r.ends_at?new Date(r.ends_at).getTime():null }; }
-function isApprovedItem(i){ return (i.approvalStatus||'approved')==='approved' && !i.paused && !i.heldAt; }   // listed: approved, not paused, not on hold
+function isApprovedItem(i){ return (i.approvalStatus||'approved')==='approved' && !i.paused && !i.heldAt && !i.photoDueAt; }   // listed: approved, not paused, not on hold, not waiting for a photo
 // Personal sellers (businesses.kind 'personal'): someone selling things they
 // own (a phone, a bike, fishing gear) without registering a store.
 function isPersonal(biz){ return !!biz && biz.kind==='personal'; }
@@ -8380,6 +8448,7 @@ function fmtDateTime(ms){ return new Date(ms).toLocaleString([], { day:'numeric'
 // Seller: status line on each item card.
 function itemStatusNoteHTML(i){
   if(i.heldAt) return `<p class="item-status bad">On hold: a payment to Viyafaari is overdue. Customers can't see it, and it will be deleted on ${holdDeleteText(i.heldAt)} unless you pay</p>`;
+  if(i.photoDueAt) return `<p class="item-status bad">Needs a photo. Customers can't see it, and it will be deleted on ${fmtDateTime(i.photoDueAt)} unless you add one in Edit item</p>`;
   if(i.paused) return `<p class="item-status paused">Paused. Customers can't see it until you resume it</p>`;
   if(i.approvalStatus==='pending') return `<p class="item-status wait">🕓 Waiting for Viyafaari approval. Customers can't see it yet</p>`;
   if(i.approvalStatus==='rejected') return `<p class="item-status bad">✕ Not approved${i.approvalNote?`: ${escapeAttr(i.approvalNote)}`:''}. Edit it to send it again</p>`;
@@ -8835,8 +8904,8 @@ function adminItemsTab(){
   const byStore = {};
   pending.forEach(i=>{ (byStore[i.businessId] = byStore[i.businessId] || []).push(i); });
   const rejected = DB.items.filter(i=>i.approvalStatus==='rejected').slice(0, 20);
-  if(!pending.length && !rejected.length) return `<div class="empty"><span class="ic">✅</span>No items waiting for approval. New items from stores show up here.</div>`;
   return `
+  ${!pending.length && !rejected.length ? `<div class="empty" style="grid-column:1/-1;"><span class="ic">✅</span>No items waiting for approval. New items from stores show up here.</div>` : ''}
   ${Object.entries(byStore).sort((a,b)=>b[1].length-a[1].length).map(([bizId, items])=>{ const biz = DB.businesses.find(b=>b.id===bizId); const ids = JSON.stringify(items.map(i=>i.id)).replace(/"/g,'&quot;');
     const open = !!(state.admApprOpen||{})[bizId];
     return `
@@ -8868,7 +8937,81 @@ function adminItemsTab(){
   ${rejected.length ? `<h3 style="grid-column:1/-1; margin-top:8px;">Not approved</h3>${rejected.map(i=>{ const biz = DB.businesses.find(b=>b.id===i.businessId); return `
     <div class="glass card tight"><div class="row" style="gap:12px; align-items:flex-start;">${adminItemThumb(i)}${adminItemLine(i)}</div>
       <p class="muted" style="font-size:.84em; margin-top:6px;">${escapeAttr(biz?biz.name:'')}${i.approvalNote?` · ${escapeAttr(i.approvalNote)}`:''}</p>
-      <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="adminApproveItems(['${i.id}'])">Approve anyway</button></div>`; }).join('')}` : ''}`;
+      <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="adminApproveItems(['${i.id}'])">Approve anyway</button></div>`; }).join('')}` : ''}
+  ${adminNoPhotoHTML()}`;
+}
+
+// Items without a photo (2026-12-15, the owner's ask): every item in the app
+// with no photo, as cards. The admin picks some and gives the store a number
+// of days to add a photo; meanwhile they're hidden from customers. A photo
+// lifts it by itself; still none after the date and the item is deleted
+// (hourly job delete_photo_overdue_job, admin_photo_hold()).
+const NOPHOTO_DAYS = [1, 3, 7, 14];
+const NOPHOTO_STEP = 60;
+function noPhotoItems(){ return DB.items.filter(i=>!itemImages(i).length); }
+function adminNoPhotoHTML(){
+  const all = noPhotoItems();
+  const f = state.admNpF || 'all', days = state.admNpDays || 7;
+  const sel = state.admNpSel || (state.admNpSel = {});
+  Object.keys(sel).forEach(id=>{ if(!all.some(i=>i.id===id)) delete sel[id]; });
+  const waiting = all.filter(i=>i.photoDueAt), fresh = all.filter(i=>!i.photoDueAt);
+  const list = (f==='waiting' ? waiting : f==='new' ? fresh : all)
+    .slice().sort((a,b)=>(a.photoDueAt||Infinity)-(b.photoDueAt||Infinity) || (b.createdAt||0)-(a.createdAt||0));
+  const shown = list.slice(0, state.admNpShown || NOPHOTO_STEP);
+  const picked = Object.keys(sel), pickedFresh = picked.filter(id=>{ const it = DB.items.find(i=>i.id===id); return it && !it.photoDueAt; }).length;
+  const ids = arr => JSON.stringify(arr).replace(/"/g,'&quot;');
+  const allOn = shown.length && shown.every(i=>sel[i.id]);
+  const chip = (k,l,n)=>`<button class="chip ${f===k?'active':''}" aria-pressed="${f===k}" onclick="state.admNpF='${k}'; state.admNpShown=0; render();">${l} <span class="chip-n">${n}</span></button>`;
+  return `
+  <section class="np-sec" aria-labelledby="npH">
+    <div class="np-head">
+      <div><h2 id="npH">Items without a photo</h2>
+      <p class="muted ak-s">${all.length ? `${all.length} item${all.length===1?'':'s'} in the app have no photo. Pause them for a few days so the store adds one. Items still without a photo after that are deleted.` : 'Every item in the app has a photo.'}</p></div>
+    </div>
+    ${all.length ? `
+    <div class="adm-chips">${chip('all','All',all.length)}${chip('new','Not paused yet',fresh.length)}${chip('waiting','Waiting for a photo',waiting.length)}</div>
+    <div class="np-bar">
+      <label class="np-all"><input type="checkbox" ${allOn?'checked':''} onchange="npSelectAll(this.checked)"> Select all${shown.length<list.length?` ${shown.length}`:''}</label>
+      <span class="adm-chips np-days" role="group" aria-label="Days to add a photo">Give ${NOPHOTO_DAYS.map(d=>`<button class="chip ${days===d?'active':''}" aria-pressed="${days===d}" onclick="state.admNpDays=${d}; render();">${d} day${d===1?'':'s'}</button>`).join('')}</span>
+      <button class="btn btn-primary btn-sm" ${pickedFresh?'':'disabled'} onclick="adminPhotoHold(${ids(picked)}, ${days})">Pause ${pickedFresh||''} for a photo</button>
+      ${picked.length ? `<button class="btn btn-ghost btn-sm danger-txt" onclick="openSheet('adminDeleteItems', ${ids(picked)})">Delete ${picked.length}</button><button class="btn btn-ghost btn-sm" onclick="state.admNpSel={}; render();">Clear</button>` : ''}
+    </div>
+    <div class="np-grid">
+      ${shown.map(i=>{ const biz = DB.businesses.find(b=>b.id===i.businessId); const on = !!sel[i.id];
+        const late = i.photoDueAt && i.photoDueAt <= Date.now();
+        const st = i.photoDueAt ? `<span class="np-st ${late?'bad':'wait'}">${late?'Deleting soon':`Deleted ${fmtDateTime(i.photoDueAt)} without a photo`}</span>`
+          : `<span class="np-st ${isApprovedItem(i)?'live':''}">${isApprovedItem(i)?'Live':i.approvalStatus==='pending'?'Waiting for approval':i.paused?'Paused by the store':i.heldAt?'On hold':'Not live'}</span>`;
+        return `<article class="np-card ${on?'on':''}">
+          <label class="np-pick"><input type="checkbox" ${on?'checked':''} onchange="npToggle('${i.id}', this.checked)" aria-label="Select ${escapeAttr(i.name)}"></label>
+          <div class="np-art">${itemThumbHTML(i)}</div>
+          <div class="np-body">
+            <strong class="adm-name">${escapeAttr(i.name)}</strong>
+            <span class="muted np-store">${escapeAttr(biz?biz.name:'Unknown store')} · <span class="price">${money(i.price)}</span></span>
+            ${st}
+            <div class="np-acts">${i.photoDueAt
+              ? `<button class="btn btn-ghost btn-sm" onclick="adminPhotoHold(['${i.id}'], 0)">Lift</button>`
+              : `<button class="btn btn-outline btn-sm" onclick="adminPhotoHold(['${i.id}'], ${days})">Pause ${days} day${days===1?'':'s'}</button>`}
+              <button class="btn btn-ghost btn-sm danger-txt" onclick="openSheet('adminDeleteItems', ['${i.id}'])">Delete</button></div>
+          </div>
+        </article>`; }).join('')}
+    </div>
+    ${shown.length < list.length ? `<button class="btn btn-ghost np-more" onclick="state.admNpShown=${shown.length + NOPHOTO_STEP}; render();">Show more</button>` : ''}` : ''}
+  </section>`;
+}
+function npToggle(id, on){ const s = state.admNpSel || (state.admNpSel = {}); if(on) s[id] = 1; else delete s[id]; render(); }
+function npSelectAll(on){
+  const f = state.admNpF || 'all';
+  const all = noPhotoItems().filter(i=>f==='waiting' ? i.photoDueAt : f==='new' ? !i.photoDueAt : true)
+    .sort((a,b)=>(a.photoDueAt||Infinity)-(b.photoDueAt||Infinity) || (b.createdAt||0)-(a.createdAt||0))
+    .slice(0, state.admNpShown || NOPHOTO_STEP);
+  const s = state.admNpSel = Object.assign({}, state.admNpSel);
+  all.forEach(i=>{ if(on) s[i.id] = 1; else delete s[i.id]; }); render();
+}
+async function adminPhotoHold(ids, days){
+  if(!ids.length) return;
+  const rows = await adminRpc('admin_photo_hold', { p_ids: ids, p_days: days }); if(!rows) return;
+  adminApplyItems(rows); state.admNpSel = {};
+  toast(days ? `${rows.length} item${rows.length===1?'':'s'} paused for ${days} day${days===1?'':'s'}. The store was told to add a photo` : `${rows.length} item${rows.length===1?'':'s'} back to normal`); render();
 }
 function adminFeaturedTab(){
   const st = DB.settings, used = featuredSlotsUsed(), free = Math.max(0, st.featuredSlots - used);
@@ -10652,6 +10795,7 @@ function renderBizHome(biz,t){
       ${billNoticeHTML(biz)}
       ${auctionSellerNoticeHTML(biz)}
       ${extensionNoticeHTML(biz)}
+      ${photoNeedNoticeHTML(biz)}
       ${isPersonal(biz) && personalListingBlocked(biz) ? `<div style="margin-bottom:12px;">${auctionFeeNoticeHTML(biz)}</div>` : ''}
       ${SWIPE_ON && biz.swipeConnected && !swipeLive() ? `<div class="card tight notice-info" style="margin-bottom:10px;"><p style="font-size:.86em;">Your Swipe account is saved. Customers will see Swipe once Viyafaari switches Swipe payments on; until then they pay you by bank transfer.</p></div>` : ''}
       <div class="row" style="gap:10px; margin:0 0 18px;">
