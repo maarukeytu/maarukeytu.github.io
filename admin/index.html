@@ -24,8 +24,12 @@
     location.replace('../?admin');
   }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=Poiret+One&display=swap" rel="stylesheet">
+<link rel="preload" href="../fonts/poiret-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Poiret One'; font-style:normal; font-weight:400; font-display:block; src:url(../fonts/poiret-one-latin.woff2) format('woff2');}
+@font-face{font-family:'Manrope'; font-style:normal; font-weight:400 800; font-display:block; src:url(../fonts/manrope-latin.woff2) format('woff2');}
+</style>
 <style>
   :root{ --ink:#2A1F0A; --muted:#6B5A35; --gold:#E3B552; --gold-dk:#8A6512; --bg:#FBF8F1; }
   *{ box-sizing:border-box; }

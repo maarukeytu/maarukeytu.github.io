@@ -53,8 +53,18 @@
 <meta property="og:description" content="Shop stores across the Maldives and get it delivered to your door or your boat.">
 <meta property="og:image" content="https://viyafaari.app/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
+<!-- The name font (Poiret One) and the body font (Manrope) come from this
+     site and load first, so the opening screen shows them from the start
+     instead of a stand-in font that switches a moment later (2026-12-15,
+     the owner's ask). Latin only; SIL Open Font License, fonts/OFL.txt. -->
+<link rel="preload" href="fonts/poiret-one-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Poiret One'; font-style:normal; font-weight:400; font-display:block; src:url(fonts/poiret-one-latin.woff2) format('woff2');}
+@font-face{font-family:'Manrope'; font-style:normal; font-weight:400 800; font-display:block; src:url(fonts/manrope-latin.woff2) format('woff2');}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&family=Manrope:wght@400..800&family=Poiret+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&display=swap" rel="stylesheet">
 <!-- Real Supabase client (replaces the in-browser mock used for the Claude
      Artifact preview, whose network calls that sandbox's CSP blocks anyway -
      this loads the genuine supabase-js library so SUPABASE_URL/ANON_KEY
