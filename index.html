@@ -2430,10 +2430,9 @@
     .rp-qty{display:flex; align-items:center; gap:6px;}
     .rp-qty button{width:28px; height:28px; border-radius:50%; border:1px solid var(--edge-2); background:#fff; color:var(--ink-900); cursor:pointer;}
     .rp-x{width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.8); color:var(--ink-600); cursor:pointer;}
-    .rp-body:has(> .rp-foot){display:flex; flex-direction:column;}   /* the cart's total and Checkout sit at the panel's bottom, not mid-screen */
-    .rp-body:has(> .rp-foot) > *{flex-shrink:0;}
-    .rp-body > .rp-foot{margin-top:auto !important;}
-    .rp-foot{position:sticky; bottom:-12px; margin:12px -12px -12px; padding:12px; background:#FDFAF2; border-top:1px solid rgba(138,101,18,.14); box-shadow:0 -10px 24px -18px rgba(138,101,18,.5); z-index:2; display:flex; flex-direction:column; gap:8px;}
+    .desk-panel > .rp-body{min-height:0;}
+    .desk-panel > .rp-foot{flex:0 0 auto;}   /* total / Checkout / selection bar: pinned under the list, never scrolls */
+    .rp-foot{position:relative; margin:0; padding:12px; background:#FDFAF2; border-top:1px solid rgba(138,101,18,.14); box-shadow:0 -10px 24px -18px rgba(138,101,18,.5); z-index:2; display:flex; flex-direction:column; gap:8px;}
     .rp-total{display:flex; justify-content:space-between; align-items:baseline;}
     .rp-check{flex:0 0 auto; width:30px; height:30px; margin-right:-4px; border:0; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:rgba(110,80,14,.55); cursor:pointer;}
     .rp-check.on{color:var(--lagoon-500);}
@@ -2447,6 +2446,10 @@
     .biz-lp{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none; min-width:0;}
     .biz-lp:not(.sel-wrap){display:contents;}
     .biz-selstart .rp-selall{margin:8px 2px 4px;}
+    .ord-sel > *, .biz-lp > *{touch-action:pan-y;}
+    .sv-card, .ord-sel > *, .biz-lp > *{transition:transform .26s cubic-bezier(.22,.9,.24,1), box-shadow .2s ease;}
+    .rs-drag{transition:none !important;}
+    .rs-armed{box-shadow:inset 4px 0 0 var(--lagoon-500), 0 8px 22px -14px rgba(138,101,18,.6) !important;}
     .ord-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
     .ord-sel.on-mode{display:flex; align-items:center; gap:6px; cursor:pointer;}
     .ord-sel.on-mode > .card, .ord-sel.on-mode > .glass{flex:1 1 auto; min-width:0; margin-bottom:0;}
@@ -2536,7 +2539,8 @@
     .desk-panel.enter{animation:rp-right .28s cubic-bezier(.2,.8,.2,1);}
     .rp-head{padding-top:calc(14px + env(safe-area-inset-top));}
     .rp-body{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
-    .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom)); bottom:calc(-12px - env(safe-area-inset-bottom)); margin-bottom:calc(-12px - env(safe-area-inset-bottom));}
+    .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+    .desk-panel:has(> .rp-foot) > .rp-body{padding-bottom:12px;}
     @keyframes cs-left{from{transform:translateX(-100%);}}
     @keyframes rp-right{from{transform:translateX(100%);}}
     .cs-all, .cs-cat{padding:11px 10px;}
@@ -11294,9 +11298,9 @@ async function bulkEditApply(outOfStock){
 function bizItemCard(i){
   const card = bizItemCardInner(i);
   if(!card) return '';
-  if(!state.bizSelect) return `<div class="biz-lp" data-bizitem="${i.id}">${card}</div>`;
+  if(!state.bizSelect) return `<div class="biz-lp" data-noswipe data-bizitem="${i.id}">${card}</div>`;
   const on = !!(state.bizSel||{})[i.id];
-  return `<div class="sel-wrap biz-lp ${on?'on':''}" data-bizitem="${i.id}"><span class="sel-dot" aria-hidden="true">${iconCheckCircle(on)}</span>${card}</div>`;
+  return `<div class="sel-wrap biz-lp ${on?'on':''}" data-noswipe data-bizitem="${i.id}"><span class="sel-dot" aria-hidden="true">${iconCheckCircle(on)}</span>${card}</div>`;
 }
 function bizItemCardInner(i){
   const thumb = itemThumbHTML(i);
@@ -15056,7 +15060,7 @@ function rpCheckHTML(on, onclick, name, k){
   return `<button class="sv-act rp-check${on?' on':''}" role="checkbox" aria-checked="${on}" aria-label="Select ${escapeAttr(name||'')}"${k!=null?` data-k="${escapeAttr(k)}"`:''} onclick="event.stopPropagation(); ${onclick}">${iconCheckCircle(on)}</button>`;
 }
 function rpSelAllHTML(all, n, total, onclick, on){
-  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button>${on ? `<span class="muted">${n} of ${total}</span>` : `<span class="muted rp-lphint">or hold an item</span>`}</div>`;
+  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button>${on ? `<span class="muted">${n} of ${total}</span>` : `<span class="muted rp-lphint">or slide an item right</span>`}</div>`;
 }
 // Cart panel selection mode: circles only after Select all or a long press on a card;
 // leaving it (nothing ticked, or Select all again) ticks the whole cart again.
@@ -15107,38 +15111,47 @@ function ordBuyAgain(){
   render();
 }
 function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = true; _rpRmArm = false; render(); }
-// Long press (~0.45 s, finger still) on a card in the side panels starts ticking;
-// while ticking, a tap anywhere on a card ticks / unticks it.
-let _lp = null;
-function lpClear(){ if(_lp){ clearTimeout(_lp.t); _lp = null; } }
+// Slide a card to the right to tick it (2026-12-15, the owner's ask: replaced the long
+// press). Works on the side panels, Favourites, the Cart page, My orders and My items;
+// while ticking, a tap anywhere on a card ticks / unticks it too.
+const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp', RS_AT = 56;
+let _rs = null, _rsJust = 0;
+function rsAction(w){
+  if(w.classList.contains('biz-lp')){ const id = w.dataset.bizitem; return ()=>bizLongPress(id); }
+  if(w.classList.contains('ord-sel')){ const id = w.dataset.ord; return ()=>ordLongPress(id); }
+  const key = w.dataset.sv, page = !!w.closest('.fav-list');
+  return page ? ()=>favLongPress(key) : key.startsWith('c:') ? ()=>cartLongPress(key.slice(2)) : ()=>rpLongPress(key);
+}
+function rsEnd(e){
+  const r = _rs; _rs = null; if(!r || r.lock!=='r') return;
+  const c = r.card; c.classList.remove('rs-drag'); c.style.transform = '';
+  setTimeout(()=>c.classList.remove('rs-armed'), 260);
+  svSwallowClick(); _rsJust = Date.now();   // the slide must not also open the item (or tick it twice)
+  if(r.dx >= RS_AT){ try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} _svOpen = null; r.act(); }
+}
 document.addEventListener('pointerdown', e=>{
-  lpClear();
-  const bi = e.target.closest && e.target.closest('.biz-lp');
-  if(bi && e.button <= 0){
-    _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{ _lp = null; try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} svSwallowClick(); bizLongPress(bi.dataset.bizitem); }, 450) };
-    return;
-  }
-  const ord = e.target.closest && e.target.closest('.ord-sel');
-  if(ord && e.button <= 0 && !e.target.closest('.rp-check')){
-    _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{ _lp = null; try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} svSwallowClick(); ordLongPress(ord.dataset.ord); }, 450) };
-    return;
-  }
-  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline');
-  if(!row || e.button > 0 || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check')) return;
-  const page = !!row.closest('.fav-list');
-  const key = row.dataset.sv;
-  _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{
-    _lp = null; _svDrag = null; svCloseAll(); _svOpen = null;
-    try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
-    svSwallowClick();
-    if(page) favLongPress(key); else if(key.startsWith('c:')) cartLongPress(key.slice(2)); else rpLongPress(key);
-  }, 450) };
+  _rs = null;
+  const w = e.target.closest && e.target.closest(RS_SEL);
+  if(!w || e.button > 0 || w.classList.contains('open') || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check, input, textarea, select')) return;
+  const card = w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card');
+  if(!card) return;
+  _rs = { x:e.clientX, y:e.clientY, w, card, act:rsAction(w), lock:null, dx:0 };
 }, true);
-document.addEventListener('pointermove', e=>{ if(_lp && Math.hypot(e.clientX-_lp.x, e.clientY-_lp.y) > 8) lpClear(); }, true);
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, lpClear, true));
-document.addEventListener('scroll', lpClear, true);
+document.addEventListener('pointermove', e=>{
+  const r = _rs; if(!r) return;
+  const dx = e.clientX - r.x, dy = e.clientY - r.y;
+  if(!r.lock){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if(!(dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2)){ _rs = null; return; } r.lock = 'r'; r.card.classList.add('rs-drag'); }
+  r.dx = Math.max(0, dx);
+  const px = r.dx <= 72 ? r.dx : 72 + (r.dx - 72) * .25;   // stretchy past the tick point
+  r.card.style.transform = `translateX(${px}px)`;
+  r.card.classList.toggle('rs-armed', r.dx >= RS_AT);
+}, true);
+document.addEventListener('pointerup', rsEnd, true);
+document.addEventListener('dragstart', e=>{ if(e.target.closest && e.target.closest(RS_SEL)) e.preventDefault(); }, true);   // a mouse drag on a photo would cancel the slide
+document.addEventListener('pointercancel', rsEnd, true);
 document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp')) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
+  if(Date.now() - _rsJust < 450) return;   // the click that ends a slide is swallowed further on
   const ord = e.target.closest && e.target.closest('.ord-sel.on-mode');
   if(ord && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); ordSelToggle(ord.dataset.ord); return; }
   const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting, .sv-cartline.rp-selecting');
@@ -15228,7 +15241,7 @@ function svSet(row, w, anim){
 }
 function svMark(row, open){
   row.classList.toggle('open', open);
-  row.querySelector('.sv-acts').setAttribute('aria-hidden', open ? 'false' : 'true');
+  const acts = row.querySelector('.sv-acts'); if(acts) acts.setAttribute('aria-hidden', open ? 'false' : 'true');
   row.querySelectorAll('.sv-big').forEach(b=>b.tabIndex = open ? 0 : -1);
 }
 function svCloseAll(except){
@@ -15367,10 +15380,14 @@ function deskPanelHTML(){
         <button class="rp-out" onclick="signOutCustomer()">Sign out</button></div>`
       : `<div class="rp-empty">Sign in to see your orders, addresses and settings<button class="btn btn-primary" onclick="openSheet('signIn')">Sign in</button><button class="btn btn-ghost" onclick="openSheet('signUp')">Create an account</button></div>`;
   }
+  // The total / Checkout / selection bar is the body's last part: it sits outside the
+  // scrolling list, pinned at the panel's bottom, so it never moves with the items.
+  let foot = ''; const fi = body.lastIndexOf('<div class="rp-foot');
+  if(fi >= 0){ foot = body.slice(fi); body = body.slice(0, fi); }
   return `<aside class="desk-panel ${_sideAnim.rp==='in'?'enter':''}" aria-label="${DESK_PANELS[k]}">
     <div class="rp-head"><div class="rp-tabs" role="tablist">${Object.entries(DESK_PANELS).map(([key,label])=>`<button role="tab" aria-selected="${key===k}" class="${key===k?'on':''}" onclick="state.deskPanel='${key}'; _rpScroll=0; if('${key}'==='cart') state.cartType=null; render()">${label}${key==='cart' && deskCartCount() ? ` <b>${deskCartCount()}</b>` : ''}</button>`).join('')}</div>
       <button class="rp-close" aria-label="Close panel" onclick="toggleDeskPanel(null)">✕</button></div>
-    <div class="rp-body" id="rpBody" onscroll="_rpScroll=this.scrollTop">${body}</div>
+    <div class="rp-body" id="rpBody" onscroll="_rpScroll=this.scrollTop">${body}</div>${foot}
   </aside>`;
 }
 // Phones / tablets: the same two panels slide in over the page. The round
@@ -21104,7 +21121,7 @@ function renderCustOrders(){
   Object.keys(_ordSel).forEach(id=>{ if(!_ordVisible.includes(id)) delete _ordSel[id]; });
   if(!Object.keys(_ordSel).length) _ordSelMode = false;
   const osel = Object.keys(_ordSel).length, oall = _ordSelMode && osel===_ordVisible.length;
-  const ordCard = o=>`<div class="ord-sel${_ordSelMode?' on-mode':''}${_ordSel[o.id]?' rp-on':''}" data-ord="${o.id}">${_ordSelMode ? rpCheckHTML(!!_ordSel[o.id], `ordSelToggle('${o.id}')`, '#'+o.id.slice(-5).toUpperCase()) : ''}${custOrderCard(o)}</div>`;
+  const ordCard = o=>`<div data-noswipe class="ord-sel${_ordSelMode?' on-mode':''}${_ordSel[o.id]?' rp-on':''}" data-ord="${o.id}">${_ordSelMode ? rpCheckHTML(!!_ordSel[o.id], `ordSelToggle('${o.id}')`, '#'+o.id.slice(-5).toUpperCase()) : ''}${custOrderCard(o)}</div>`;
   const ordBar = _ordSelMode ? `<div class="glass cart-checkout-bar ord-selbar">
       <div class="row between"><span class="muted">${osel} order${osel===1?'':'s'} selected</span><button class="link-btn" onclick="ordSelExit()">Done</button></div>
       <button class="btn btn-primary" style="margin-top:10px;" onclick="ordBuyAgain()">${lineIcon('cart')} Buy again (${osel})</button>
