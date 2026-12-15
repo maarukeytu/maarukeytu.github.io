@@ -2449,6 +2449,12 @@
     .ord-sel > *, .biz-lp > *{touch-action:pan-y;}
     .sv-card, .ord-sel > *, .biz-lp > *{transition:transform .26s cubic-bezier(.22,.9,.24,1), box-shadow .2s ease;}
     .rs-drag{transition:none !important;}
+    /* Selecting starts: the tick circles grow in and push the cards over smoothly (one-shot, selEnterFx()) */
+    body.sel-enter .rp-check{animation:selIn .36s cubic-bezier(.22,.9,.24,1) both;}
+    @keyframes selIn{ from{max-width:0; min-width:0; margin-right:-6px; opacity:0; transform:scale(.4);} 60%{opacity:1;} to{max-width:44px; opacity:1; transform:scale(1);} }
+    body.sel-enter .rp-check svg{animation:selPop .42s .08s cubic-bezier(.3,1.6,.5,1) both;}
+    @keyframes selPop{ from{transform:scale(.5);} to{transform:scale(1);} }
+    @media (prefers-reduced-motion: reduce){ body.sel-enter .rp-check, body.sel-enter .rp-check svg{animation:none;} }
     .rs-armed{box-shadow:inset 4px 0 0 var(--lagoon-500), 0 8px 22px -14px rgba(138,101,18,.6) !important;}
     .ord-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
     .ord-sel.on-mode{display:flex; align-items:center; gap:6px; cursor:pointer;}
@@ -7489,6 +7495,7 @@ function render(){
   if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
   try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen
+  selEnterFx();
   requestAnimationFrame(()=>{ restoreGalleries(); syncSelBarTop(); applyReveal(); ensureFeatLoop(); storeMoreObserve(); fitHeroPhoto(); applyHomeAccent(); layoutAuthScene(); fitCatDrop(); if(document.querySelector('.desk-banner')) ensureDeskBannerTimer(); });
   if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Viyafaari server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
 }
@@ -15115,7 +15122,27 @@ function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = tr
 // press). Works on the side panels, Favourites, the Cart page, My orders and My items;
 // while ticking, a tap anywhere on a card ticks / unticks it too.
 const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp', RS_AT = 56;
-let _rs = null, _rsJust = 0;
+let _rs = null, _rsJust = 0, _rsLand = null, _selHad = false, _selFxT = 0;
+// After a redraw: when tick circles have just appeared, let them grow in, and the card that was
+// slid right glides from where the finger let it go instead of jumping back.
+function selEnterFx(){
+  const has = !!document.querySelector('.rp-check');
+  if(has && !_selHad){
+    document.body.classList.add('sel-enter'); clearTimeout(_selFxT);
+    _selFxT = setTimeout(()=>document.body.classList.remove('sel-enter'), 520);
+    const L = _rsLand; _rsLand = null;
+    if(L && Date.now() - L.t < 1500 && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const w = [...document.querySelectorAll('[data-'+L.attr+']')].find(el=>el.dataset[L.attr]===L.val && el.matches(RS_SEL));
+      const card = w && (w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card'));
+      if(card){
+        card.style.transition = 'none'; card.style.transform = 'translateX('+Math.max(0, L.px - 34)+'px)';
+        card.offsetWidth; card.style.transition = 'transform .38s cubic-bezier(.22,.9,.24,1)'; card.style.transform = '';
+        setTimeout(()=>{ card.style.transition = ''; }, 420);
+      }
+    }
+  }
+  _selHad = has;
+}
 function rsAction(w){
   if(w.classList.contains('biz-lp')){ const id = w.dataset.bizitem; return ()=>bizLongPress(id); }
   if(w.classList.contains('ord-sel')){ const id = w.dataset.ord; return ()=>ordLongPress(id); }
@@ -15127,7 +15154,12 @@ function rsEnd(e){
   const c = r.card; c.classList.remove('rs-drag'); c.style.transform = '';
   setTimeout(()=>c.classList.remove('rs-armed'), 260);
   svSwallowClick(); _rsJust = Date.now();   // the slide must not also open the item (or tick it twice)
-  if(r.dx >= RS_AT){ try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} _svOpen = null; r.act(); }
+  if(r.dx >= RS_AT){
+    try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
+    const px = r.dx <= 72 ? r.dx : 72 + (r.dx - 72) * .25, w = r.w;
+    _rsLand = { attr: w.dataset.sv!=null ? 'sv' : w.dataset.ord!=null ? 'ord' : 'bizitem', val: w.dataset.sv ?? w.dataset.ord ?? w.dataset.bizitem, px, t: Date.now() };
+    _svOpen = null; r.act();
+  }
 }
 document.addEventListener('pointerdown', e=>{
   _rs = null;
