@@ -2688,6 +2688,31 @@
   .ac-col:nth-last-child(-n+3) .ac-tip{left:auto; right:0; transform:none;}
   .ac-axis{display:flex; justify-content:space-between; font-size:.76em; color:var(--ink-600); margin-top:6px;}
   .ac-empty{position:absolute; left:0; right:0; top:58px; text-align:center; font-size:.86em; color:var(--ink-600);}
+  .adm-wel-side{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .adm-visits-btn{display:inline-flex; align-items:center; gap:6px;}
+  .adm-visits-btn svg.li{width:16px; height:16px;}
+  .sheet.sheet-wide{max-width:min(760px, 100vw);}
+  .av-lede{margin:-4px 0 10px; padding-right:40px;}
+  .av-range{margin-bottom:12px;}
+  .av-kpis{grid-template-columns:repeat(2, minmax(0,1fr));}
+  @media (min-width:640px){ .av-kpis{grid-template-columns:repeat(3, minmax(0,1fr));} }
+  .av-kpi{cursor:default;}
+  .av-kpi:hover{border-color:var(--edge);}
+  .av-chart-sec{margin-top:14px;}
+  .av-chart .ac-bars{height:170px;}
+  .av-chart .ac-bars.dense{gap:1px;}
+  .av-bar{position:relative; display:flex; flex-direction:column; justify-content:flex-end; overflow:hidden;}
+  .av-new{display:block; width:100%; background:#5A3F0A;}
+  .av-legend{display:inline-flex; align-items:center; gap:6px; font-size:.78em; color:var(--ink-600);}
+  .av-legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-left:6px;}
+  .av-legend .lg-ret{background:#B8862A;} .av-legend .lg-new{background:#5A3F0A;}
+  .av-dev{display:grid; grid-template-columns:110px 1fr auto; align-items:center; gap:10px; margin-top:8px; font-size:.9em;}
+  .av-dev-l{display:inline-flex; align-items:center; gap:6px;}
+  .av-dev-l svg.li{width:16px; height:16px;}
+  .av-dev-bar{height:10px; border-radius:6px; background:rgba(138,101,18,.12); overflow:hidden;}
+  .av-dev-bar i{display:block; height:100%; background:#B8862A; border-radius:6px;}
+  .av-dev-n{font-variant-numeric:tabular-nums; color:var(--ink-600); font-size:.92em;}
+  .av-note{font-size:.84em; margin-top:10px;}
   .adm-table{width:100%; border-collapse:collapse; margin-top:10px; font-size:.88em; font-variant-numeric:tabular-nums;}
   .adm-table th, .adm-table td{padding:7px 4px; text-align:right; border-bottom:1px solid var(--edge);}
   .adm-table th:first-child, .adm-table td:first-child{text-align:left;}
@@ -7678,7 +7703,8 @@ function adminHomeTab(){
   <div class="adm-welcome">
     <div><p class="adm-date">${new Date().toLocaleDateString('en-GB',{ weekday:'long', day:'numeric', month:'long' })}</p>
     <h1>${hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'}</h1></div>
-    <p class="adm-sum">${todo.length ? `${todo.length} thing${todo.length===1?' needs':'s need'} you` : 'Nothing needs you right now'}</p>
+    <div class="adm-wel-side"><p class="adm-sum">${todo.length ? `${todo.length} thing${todo.length===1?' needs':'s need'} you` : 'Nothing needs you right now'}</p>
+    <button class="btn btn-ghost btn-sm adm-visits-btn" onclick="openAppVisits()">${lineIcon('chart')} App visits</button></div>
   </div>
   <div class="adm-home">
     <section class="adm-card adm-todo" aria-labelledby="admTodoH">
@@ -7725,6 +7751,64 @@ function adminSalesChartHTML(orders){
       <div class="ac-axis"><span>${lbl(days[0].t)}</span><span>${lbl(days[7].t)}</span><span>Today</span></div>
       ${max===0 ? `<p class="ac-empty">No paid orders in the last 14 days</p>` : ''}
     </div>`}`;
+}
+
+// App visits (2026-12-15, the owner's ask: "show app visits button and when
+// pressed show a popup chart of the application statistics"). Each device
+// sends one ping per opening (logAppVisit); admin_app_stats() counts them per
+// Maldives day. The device id is random and kept on the device (a convenience).
+let _visits = { days:30, data:null, loading:false, err:'' };
+async function openAppVisits(days){
+  if(days) _visits.days = days;
+  if(state.sheet !== 'adminVisits') openSheet('adminVisits');
+  _visits.loading = true; _visits.err = ''; render();
+  try{
+    const { data, error } = await sb.rpc('admin_app_stats', { p_days:_visits.days });
+    if(error) throw error;
+    _visits.data = data;
+  }catch(e){
+    console.error('App visits:', e);
+    _visits.err = /admin_app_stats|function|schema cache/i.test(e?.message||'') ? 'Visit counting isn\'t switched on in the database yet.' : 'Couldn\'t load the visits. Try again.';
+  }
+  _visits.loading = false;
+  if(state.sheet === 'adminVisits') render();
+}
+function sheetAdminVisits(){
+  const v = _visits, d = v.data;
+  const chips = `<div class="chips-row av-range" role="group" aria-label="Period">${[7,30,90].map(n=>`<button class="chip${v.days===n?' active':''}" aria-pressed="${v.days===n}" onclick="openAppVisits(${n})">${n} days</button>`).join('')}</div>`;
+  const head = `<h2>App visits</h2><p class="muted av-lede">How many people opened Viyafaari${d?.since ? `, counted since ${fmtDateShort(d.since)}` : ''}.</p>${chips}`;
+  if(v.err) return head + `<div class="card card-warn" style="margin-top:12px;"><p>${v.err}</p></div>`;
+  if(!d) return head + `<p class="muted" style="margin:24px 0;">Loading…</p>`;
+  const nf = n => Number(n||0).toLocaleString('en-GB');
+  const daily = d.daily || [];
+  const lbl = t => new Date(t+'T00:00:00').toLocaleDateString('en-GB',{ day:'numeric', month:'short' });
+  const max = Math.max(1, ...daily.map(x=>x.visitors));
+  const tile = (val, l, sub) => `<div class="adm-kpi av-kpi"><span class="ak-l">${l}</span><strong>${val}</strong>${sub?`<span class="ak-s">${sub}</span>`:''}</div>`;
+  const devTotal = (d.phone||0)+(d.tablet||0)+(d.pc||0);
+  const dev = (n, l, ic) => { const p = devTotal ? Math.round(n/devTotal*100) : 0;
+    return `<div class="av-dev"><span class="av-dev-l">${lineIcon(ic)} ${l}</span><span class="av-dev-bar"><i style="width:${p}%"></i></span><span class="av-dev-n">${nf(n)} · ${p}%</span></div>`; };
+  const mid = daily[Math.floor((daily.length-1)/2)];
+  return head + `
+    <div class="adm-kpis av-kpis">
+      ${tile(nf(d.today), 'Visitors today', '')}
+      ${tile(nf(d.unique_visitors), 'Visitors', `in the last ${d.days} days`)}
+      ${tile(nf(d.visits), 'Times opened', `${d.unique_visitors ? (d.visits/d.unique_visitors).toFixed(1) : '0'} per visitor`)}
+      ${tile(nf(d.new_visitors), 'New visitors', 'first time on this device')}
+      ${tile(nf(d.unique_people), 'Signed-in people', 'with an account')}
+      ${tile(nf(d.new_accounts), 'New accounts', `in the last ${d.days} days`)}
+    </div>
+    <div class="adm-sec av-chart-sec"><div class="row between"><h3>Visitors per day</h3>
+      <span class="av-legend"><i class="lg-ret"></i>Returning <i class="lg-new"></i>New</span></div>
+      <div class="adm-chart av-chart" role="group" aria-label="Visitors per day for the last ${d.days} days">
+        <div class="ac-bars${daily.length>40?' dense':''}">${daily.map(x=>{ const h = Math.round(x.visitors/max*100), hn = x.visitors ? Math.round(x.new/x.visitors*h) : 0;
+          return `<button class="ac-col" aria-label="${lbl(x.day)}: ${x.visitors} visitors, ${x.new} new"><span class="ac-bar av-bar" style="height:${h}%"><span class="av-new" style="height:${h?Math.round(hn/h*100):0}%"></span></span><span class="ac-tip">${lbl(x.day)}<b>${nf(x.visitors)} visitor${x.visitors===1?'':'s'}</b>${nf(x.new)} new · ${nf(x.signed_in)} signed in<br>${nf(x.visits)} opens${x.accounts?` · ${x.accounts} new account${x.accounts===1?'':'s'}`:''}</span></button>`; }).join('')}</div>
+        <div class="ac-axis"><span>${daily[0]?lbl(daily[0].day):''}</span><span>${mid?lbl(mid.day):''}</span><span>Today</span></div>
+        ${d.visits ? '' : `<p class="ac-empty">No visits counted yet. They show up as people open the app.</p>`}
+      </div></div>
+    <div class="adm-sec"><h3>Devices</h3>
+      ${dev(d.phone, 'Phones', 'phone')}${dev(d.tablet, 'Tablets', 'tablet')}${dev(d.pc, 'Computers', 'monitor')}
+      <p class="muted av-note">${nf(d.installed)} visitor${d.installed===1?'':'s'} opened the Home Screen app.</p></div>
+    ${v.loading ? '<p class="muted av-note">Updating…</p>' : ''}`;
 }
 
 // Rental status in Admin → Orders (2026-12-11, the owner's ask).
@@ -9340,6 +9424,7 @@ function sheetHTML(){
   else if(state.sheet==='sellerSignup') body = sheetSellerSignup();
   else if(state.sheet==='upgradeStore') body = sheetUpgradeStore();
   else if(state.sheet==='adminOrder') body = sheetAdminOrder();
+  else if(state.sheet==='adminVisits') body = sheetAdminVisits();
   else if(state.sheet==='makeOffer') body = sheetMakeOffer();
   else if(state.sheet==='sellerComments') body = sheetSellerComments();
   else if(state.sheet==='deliverUnpaid') body = sheetDeliverUnpaid();
@@ -9369,7 +9454,7 @@ function sheetHTML(){
   return `
   <div class="sheet-wrap${state.sheetClosing?'':' show'}${auth?' auth-wrap':''}" id="sheetWrap">
     <div class="backdrop" ${dismissable?`onclick="closeSheet()"`:''}></div>
-    <div class="glass sheet${auth?' auth-sheet':''}" ${auth?'role="dialog" aria-modal="true" aria-labelledby="authTitle"':''}>
+    <div class="glass sheet${auth?' auth-sheet':''}${state.sheet==='adminVisits'?' sheet-wide':''}" ${auth?'role="dialog" aria-modal="true" aria-labelledby="authTitle"':''}>
       ${auth ? '' : '<div class="handle"></div>'}
       ${dismissable?`<button class="sheet-close" aria-label="Close" onclick="closeSheet()">✕</button>`:''}
       ${auth ? `${authArtHTML()}<div class="auth-form">${body}</div>` : body}
@@ -14179,6 +14264,9 @@ function renderCustStoresList(){
 // in them (which meant a brand-new category had nowhere to be discovered from).
 // Line icons, 24×24, drawn with stroke="currentColor". Paths follow the Lucide icon set (ISC licence).
 const LINE_ICON_PATHS = {
+  monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  tablet:'<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  chart:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
   zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
   cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
@@ -15239,6 +15327,23 @@ function syncAppBadge(force){
 const VAPID_PUBLIC = 'BNBXWKAxzXT-d8ZXbIWA2_azRxExlZUblKVhNNGn_nsv70fnb07CM4VFwEiOMWqLeAJ7EISPTPOB2Rhn4mDXGxM';
 function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 function isStandaloneApp(){ try{ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }catch(_){ return false; } }
+// One ping per opening of the shop (not the admin page), and again when the app
+// comes back after 30+ minutes away. See admin_app_stats().
+let _visitAt = 0;
+function appDeviceId(){
+  try{ let id = localStorage.getItem('mx_dev'); if(!id || !/^[a-z0-9]{12,40}$/.test(id)){ id = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g,'') : Math.random().toString(36).slice(2)+Date.now().toString(36)).toLowerCase().slice(0,32); localStorage.setItem('mx_dev', id); } return id; }
+  catch(_){ return null; }
+}
+function logAppVisit(){
+  if(!sb || state.adminMode || /[?&]admin\b/.test(location.search)) return;
+  const dev = appDeviceId(); if(!dev) return;
+  _visitAt = Date.now();
+  const w = window.innerWidth, plat = w >= 1024 ? 'pc' : w >= 640 ? 'tablet' : 'phone';
+  const inst = !!(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone);
+  Promise.resolve(sb.rpc('log_app_visit', { p_device:dev, p_platform:plat, p_installed:inst })).catch(()=>{});
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && _visitAt && Date.now()-_visitAt > 30*60e3) logAppVisit(); });
+
 function registerServiceWorker(){
   if(!('serviceWorker' in navigator) || state.adminMode) return;
   navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service worker:', e));
@@ -20937,6 +21042,7 @@ const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the
   }
   try{ if(!/[?&](item|store|n)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
   try{ registerServiceWorker(); }catch(e){ console.warn('Service worker:', e); }
+  try{ logAppVisit(); }catch(e){ console.warn('Visit:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
   if(verifiedOnOpen){ try{ await finishVerifiedOnOpen(); }catch(e){ console.error(e); } }
   try{ showEmailActionResult(await _actionP); }catch(e){ console.error(e); }
