@@ -2433,8 +2433,19 @@
     .rp-body:has(> .rp-foot){display:flex; flex-direction:column;}   /* the cart's total and Checkout sit at the panel's bottom, not mid-screen */
     .rp-body:has(> .rp-foot) > *{flex-shrink:0;}
     .rp-body > .rp-foot{margin-top:auto !important;}
-    .rp-foot{position:sticky; bottom:-12px; margin:12px -12px -12px; padding:12px; background:rgba(255,252,245,.92); border-top:1px solid rgba(255,255,255,.8); display:flex; flex-direction:column; gap:8px;}
+    .rp-foot{position:sticky; bottom:-12px; margin:12px -12px -12px; padding:12px; background:#FDFAF2; border-top:1px solid rgba(138,101,18,.14); box-shadow:0 -10px 24px -18px rgba(138,101,18,.5); z-index:2; display:flex; flex-direction:column; gap:8px;}
     .rp-total{display:flex; justify-content:space-between; align-items:baseline;}
+    .rp-check{flex:0 0 auto; width:30px; height:30px; margin-right:-4px; border:0; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:rgba(110,80,14,.55); cursor:pointer;}
+    .rp-check.on{color:var(--lagoon-500);}
+    .rp-check:active{transform:scale(.9);}
+    .sv-swipe.rp-on > .sv-card{background:rgba(243,210,124,.26); box-shadow:inset 0 0 0 2px rgba(138,101,18,.45);}
+    .rp-selall{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 2px 8px;}
+    .rp-selallbtn{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:4px 0; font-weight:700; font-size:.9em; color:var(--ink-900); cursor:pointer;}
+    .rp-selall .muted{font-size:.8em;}
+    .rp-selacts{display:flex; gap:8px;}
+    .rp-selacts .btn{flex:1 1 0; padding:11px 10px; font-size:.86em; min-width:0;}
+    .rp-savebtn{background:#fff; color:var(--lagoon-700); box-shadow:inset 0 0 0 1px rgba(138,101,18,.4);}
+    .rp-foot .btn[disabled]{opacity:.45;}
     .rp-more{align-self:center;}
     .rp-empty{display:flex; flex-direction:column; align-items:center; gap:10px; padding:40px 16px; text-align:center; color:var(--ink-600);}
     .rp-acct{display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px; background:rgba(255,255,255,.66); border:1px solid rgba(255,255,255,.85); margin-bottom:10px;}
@@ -14919,8 +14930,10 @@ function savedRowHTML(i, selMode){
     </button>`;
   }
   const open = _svOpen===i.id;
-  return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px; --sv-p:${open?1:0}">
+  const ck = selMode==='panel' ? !!_rpSel[i.id] : null;
+  return `<div class="sv-swipe${open?' open':''}${ck?' rp-on':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px; --sv-p:${open?1:0}">
     <div class="rp-row sv-card">
+    ${ck!==null ? rpCheckHTML(ck, `rpSelToggle('${i.id}')`, i.name) : ''}
     <button class="rp-thumb" onclick="openItemDetail('${i.id}')" aria-label="Open ${t(i.name)}">${itemThumbHTML(i)}</button>
     <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${i.id}')">${t(i.name)}</button><span class="rp-price">${price}</span>${type==='auction' ? auctionTimeBadgeHTML(i.id,'inline') : ''}</div>
     <div class="sv-mini">
@@ -14974,29 +14987,86 @@ function favSelectAll(){
   state.favSel = {}; if(!all) _favVisible.forEach(id=>state.favSel[id] = true);
   _favRmArm = false; render();
 }
-function favAddSelected(){
+function favAddSelected(){ const list = favSelected(); state.favSelect = false; state.favSel = {}; _favRmArm = false; addFavsToCart(list); }
+function addFavsToCart(list){
   let added = 0, needSize = 0, full = 0;
-  favSelected().forEach(it=>{
+  list.forEach(it=>{
     if((it.listingType||'buy_now')!=='buy_now' || (it.stock!=null && it.stock<=0)) return;
     if(hasOptions(it)){ needSize++; return; }
     if(it.stock!=null && cartQtyForItem(it.id) >= it.stock){ full++; return; }
     const key = cartKey(it.id, {}); state.cart[key] = (state.cart[key]||0) + 1; added++;
   });
-  state.favSelect = false; state.favSel = {}; _favRmArm = false;
   toast([added ? `${added} added to cart` : '', needSize ? `${needSize} need a size: open ${needSize===1?'it':'them'} to choose` : '', full ? `${full} already at the most in stock` : ''].filter(Boolean).join('. ') || 'Nothing to add', added ? 'good' : 'bad');
   render();
 }
 async function favRemoveSelected(){
   const ids = favSelected().map(i=>i.id); if(!ids.length) return;
   if(!_favRmArm){ _favRmArm = true; render(); return; }
+  state.favSelect = false; state.favSel = {}; _favRmArm = false;
+  await removeFavs(ids, 'Favourites');
+}
+async function removeFavs(ids, where){
   if(!DB.likeCounts) DB.likeCounts = {};
   ids.forEach(id=>{ delete state.favourites[id]; delete _likePrice[id]; DB.likeCounts[id] = Math.max(0, likeCount(id) - 1); });
-  state.favSelect = false; state.favSel = {}; _favRmArm = false;
-  toast(`${ids.length} removed from Favourites`); render();
+  toast(`${ids.length} removed from ${where}`); render();
   if(!sb) return;
   _likeBusy++;
   const { error } = await Promise.resolve(sb.from('item_likes').delete().eq('user_id', state.customerId).in('item_id', ids)).finally(()=>{ _likeBusy--; });
   if(error){ console.error('unlike failed:', error); ids.forEach(id=>{ state.favourites[id] = true; DB.likeCounts[id] = likeCount(id) + 1; }); toast('Could not remove. Try again','bad'); render(); }
+}
+// Tick circles in the Cart and Saved side panels (2026-12-15, the owner's ask):
+// Select all on top, tick one by one, and the chosen ones' actions sit in a bar
+// at the bottom of the panel while the list scrolls above it.
+let _rpSel = {}, _rpVisible = [], _rpRmArm = false, _cartRmArm = false;
+function rpCheckHTML(on, onclick, name, k){
+  return `<button class="sv-act rp-check${on?' on':''}" role="checkbox" aria-checked="${on}" aria-label="Select ${escapeAttr(name||'')}"${k!=null?` data-k="${escapeAttr(k)}"`:''} onclick="event.stopPropagation(); ${onclick}">${iconCheckCircle(on)}</button>`;
+}
+function rpSelAllHTML(all, n, total, onclick){
+  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button><span class="muted">${n} of ${total}</span></div>`;
+}
+function rpSelected(){ return _rpVisible.filter(id=>_rpSel[id]).map(id=>DB.items.find(x=>x.id===id)).filter(Boolean); }
+function rpSelToggle(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = true; _rpRmArm = false; _svOpen = null; render(); }
+function rpSelAll(){ const all = _rpVisible.length && _rpVisible.every(id=>_rpSel[id]); _rpSel = {}; if(!all) _rpVisible.forEach(id=>_rpSel[id] = true); _rpRmArm = false; _svOpen = null; render(); }
+function rpSelClear(){ _rpSel = {}; _rpRmArm = false; render(); }
+function rpAddSelected(){
+  const list = rpSelected();
+  if(sb && !state.authed){ state.deskPanel = null; render(); return; }
+  _rpSel = {}; _rpRmArm = false;
+  addFavsToCart(list);
+}
+async function rpRemoveSelected(){
+  const ids = rpSelected().map(i=>i.id); if(!ids.length) return;
+  if(!_rpRmArm){ _rpRmArm = true; render(); return; }
+  _rpSel = {}; _rpRmArm = false;
+  await removeFavs(ids, 'Saved');
+}
+function cartSelAll(){
+  const lines = cartLinesFromState(), all = lines.every(l=>isCartItemSelected(l.key));
+  if(!state.cartSelected) state.cartSelected = {};
+  lines.forEach(l=>state.cartSelected[l.key] = !all);
+  _cartRmArm = false; _svOpen = null; render();
+}
+function cartSelLines(){ return cartLinesFromState().filter(l=>isCartItemSelected(l.key)); }
+function cartRemoveSelected(){
+  const ls = cartSelLines(); if(!ls.length) return;
+  if(!_cartRmArm){ _cartRmArm = true; render(); return; }
+  _cartRmArm = false; _svOpen = null;
+  ls.forEach(l=>{ delete state.cart[l.key]; if(state.cartSelected) delete state.cartSelected[l.key]; });
+  toast(`${ls.length} removed from cart`); render();
+}
+async function cartSaveSelected(){
+  const ls = cartSelLines(); if(!ls.length) return;
+  if(sb && !state.authed){ state.deskPanel = null; render(); openSheet('signIn'); return; }
+  _cartRmArm = false; _svOpen = null;
+  const ids = [...new Set(ls.map(l=>l.it.id))].filter(id=>!(state.favourites||{})[id]);
+  ls.forEach(l=>{ delete state.cart[l.key]; if(state.cartSelected) delete state.cartSelected[l.key]; });
+  if(!state.favourites) state.favourites = {}; if(!DB.likeCounts) DB.likeCounts = {};
+  ids.forEach(id=>{ const it = DB.items.find(i=>i.id===id); state.favourites[id] = true; if(it) _likePrice[id] = effectivePrice(it); DB.likeCounts[id] = likeCount(id) + 1; });
+  toast(`${ls.length} moved to Saved`, 'good'); render();
+  if(!sb || !ids.length) return;
+  _likeBusy++;
+  const { error } = await Promise.resolve(sb.from('item_likes').upsert(ids.map(id=>{ const it = DB.items.find(i=>i.id===id); return { user_id: state.customerId, item_id: id, price_at_like: it ? effectivePrice(it) : null }; }))).finally(()=>{ _likeBusy--; });
+  if(error){ console.error('save for later failed:', error); toast('Could not save to Saved. Try again','bad'); }
 }
 // Cart lines get the same swipe (2026-12-15, the owner's ask): Save for later / Remove.
 function cartSwipeHTML(l, cardHTML, small){
@@ -15093,9 +15163,22 @@ function savedPanelBodyHTML(){
   let cur = state.savedType||'all'; if(cur!=='all' && !by[cur].length) cur = 'all';
   const chips = savedTypeChipsHTML(items.length, by, present, cur);
   const list = cur==='all'
-    ? present.map(k=>`<h3 class="rp-group">${LISTING_TYPE_META[k].icon}${LISTING_TYPE_META[k].label}</h3><div class="rp-list">${by[k].map(savedRowHTML).join('')}</div>`).join('')
-    : `<div class="rp-list">${by[cur].map(savedRowHTML).join('')}</div>`;
-  return chips + list;
+    ? present.map(k=>`<h3 class="rp-group">${LISTING_TYPE_META[k].icon}${LISTING_TYPE_META[k].label}</h3><div class="rp-list">${by[k].map(i=>savedRowHTML(i,'panel')).join('')}</div>`).join('')
+    : `<div class="rp-list">${by[cur].map(i=>savedRowHTML(i,'panel')).join('')}</div>`;
+  // tick circles: Select all on top, the chosen ones' actions in a bar at the bottom
+  const shown = (cur==='all' ? present.flatMap(k=>by[k]) : by[cur]);
+  _rpVisible = shown.map(i=>i.id);
+  Object.keys(_rpSel).forEach(id=>{ if(!_rpVisible.includes(id)) delete _rpSel[id]; });
+  const sel = rpSelected(), all = sel.length===shown.length;
+  const cartable = sel.filter(i=>(i.listingType||'buy_now')==='buy_now' && !(i.stock!=null && i.stock<=0));
+  const top = rpSelAllHTML(all, sel.length, shown.length, 'rpSelAll()');
+  const foot = sel.length ? `<div class="rp-foot rp-selfoot">
+    <div class="rp-total"><span>${sel.length} selected</span><button class="link-btn" onclick="rpSelClear()">Clear</button></div>
+    <div class="rp-selacts">
+      <button class="btn btn-primary" ${cartable.length?'':'disabled'} onclick="rpAddSelected()">${lineIcon('cart')} Add to cart${cartable.length?` (${cartable.length})`:''}</button>
+      <button class="btn fav-rm${_rpRmArm?' armed':''}" onclick="rpRemoveSelected()">${_rpRmArm ? `Yes, remove (${sel.length})` : `Remove (${sel.length})`}</button>
+    </div></div>` : '';
+  return chips + top + list + foot;
 }
 function deskPanelHTML(){
   const k = state.deskPanel; if(!k) return '';
@@ -15108,16 +15191,23 @@ function deskPanelHTML(){
   } else if(k==='cart'){
     const lines = cartLinesFromState();
     const total = lines.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
-    body = cartTypeChipsHTML(cartTypeData(), 'buy_now') + (lines.length ? `<div class="rp-list">${lines.map(l=>`
+    const selL = lines.filter(l=>isCartItemSelected(l.key)), allC = selL.length===lines.length;
+    const selTotal = selL.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
+    body = cartTypeChipsHTML(cartTypeData(), 'buy_now') + (lines.length ? `${rpSelAllHTML(allC, selL.length, lines.length, 'cartSelAll()')}<div class="rp-list">${lines.map(l=>`
       ${cartSwipeHTML(l, `<div class="rp-row sv-card">
+        ${rpCheckHTML(isCartItemSelected(l.key), `toggleCartSelected(this.dataset.k)`, l.it.name, l.key)}
         <button class="rp-thumb" onclick="openItemDetail('${l.it.id}')" aria-label="Open ${t(l.it.name)}">${itemThumbHTML(l.it)}</button>
         <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${l.it.id}')">${t(l.it.name)}</button>
           ${Object.keys(l.opts).length?`<span class="rp-sub">${Object.entries(l.opts).map(([n,v])=>t(n)+' '+t(v)).join(', ')}</span>`:''}
           <span class="rp-price">${money(linePrice(l)*l.qty)}</span></div>
         <div class="rp-qty sv-mini"><button aria-label="One less" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,-1)">−</button><span>${l.qty}</span><button aria-label="One more" class="${l.it.stock!=null && cartQtyForItem(l.it.id)>=l.it.stock?'at-max':''}" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,1)">+</button></div>
       </div>`)}`).join('')}</div>
-      <div class="rp-foot"><div class="rp-total"><span>Items total</span><strong>${money(total)}</strong></div>
-        <button class="btn btn-primary btn-block" onclick="goCheckout()">Checkout</button>
+      <div class="rp-foot"><div class="rp-total"><span>${allC ? 'Items total' : `${selL.length} of ${lines.length} selected`}</span><strong>${money(selTotal)}</strong></div>
+        <button class="btn btn-primary btn-block" ${selL.length?'':'disabled'} onclick="goCheckout()">${allC ? 'Checkout' : selL.length ? `Checkout ${selL.length} item${selL.length>1?'s':''}` : 'Tick the items to pay for'}</button>
+        ${selL.length ? `<div class="rp-selacts">
+          <button class="btn rp-savebtn" onclick="cartSaveSelected()">${iconHeart(false)} Save for later (${selL.length})</button>
+          <button class="btn fav-rm${_cartRmArm?' armed':''}" onclick="cartRemoveSelected()">${_cartRmArm ? `Yes, remove (${selL.length})` : `Remove (${selL.length})`}</button>
+        </div>` : ''}
         <button class="link-btn rp-more" onclick="go('custCart')">Open the full cart</button></div>`
       : `<div class="rp-empty">Your cart is empty</div>`);
   } else if(k==='saved'){
@@ -15172,7 +15262,7 @@ function navTap(scr){
 document.addEventListener('click', e=>{
   if(isDesktop() || !state.deskPanel) return;
   const b = e.target.closest && e.target.closest('.desk-panel button, .desk-panel a');
-  if(!b || b.closest('.rp-tabs, .rp-types, .rp-qty') || b.classList.contains('rp-x') || b.classList.contains('rp-close') || b.classList.contains('sv-act')) return;
+  if(!b || b.closest('.rp-tabs, .rp-types, .rp-qty, .rp-selacts, .rp-selall, .rp-selfoot') || b.classList.contains('rp-x') || b.classList.contains('rp-close') || b.classList.contains('sv-act')) return;
   if(/toggleDeskPanel\('orders'\)/.test(b.getAttribute('onclick')||'')) return;
   state.deskPanel = null;
 }, true);
@@ -18812,6 +18902,7 @@ function isCartItemSelected(itemId){
 function toggleCartSelected(itemId){
   if(!state.cartSelected) state.cartSelected = {};
   state.cartSelected[itemId] = !isCartItemSelected(itemId);
+  _cartRmArm = false;
   render();
 }
 function cartCheckoutLines(lines){
