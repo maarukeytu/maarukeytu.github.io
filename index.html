@@ -2454,6 +2454,14 @@
     .sv-bcart{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold);}
     .sv-brm{background:#B3261E; color:#fff; font-size:.78em;}
     .sv-brm{font-size:.78em;}
+    .sv-bsave{background:#fff; color:#B3261E; border:1px solid rgba(179,38,30,.25) !important; white-space:normal; line-height:1.15; text-align:center;}
+    .sv-bsave svg{width:18px; height:18px;}
+    .sv-cartline .sv-big{flex-basis:81px;}
+    .sv-cartline .sv-mini{max-width:140px;}
+    .sv-swipe > .item-card{margin-bottom:0;}
+    .sv-cartline .item-info{min-width:0;} .sv-cartline .item-info > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .sv-swipe:has(> .item-card){margin-bottom:10px;}
+    .sv-swipe.open .sv-mini.qty-ctrl, .sv-swipe.sv-drag .sv-mini.qty-ctrl{padding:0;}
     @media (prefers-reduced-motion: reduce){ .sv-acts, .sv-mini{transition:none;} }
     .rp-menu .rp-out{color:var(--red);}
     body.cats-side.panel-side .site-logo-word{display:none;}
@@ -14868,7 +14876,7 @@ function savedRowHTML(i){
   // Add to cart / Remove buttons and hides the small ones (2026-12-15, the owner's ask).
   const canCart = type==='buy_now' && !(i.stock!=null && i.stock<=0);
   const open = _svOpen===i.id;
-  return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px">
+  return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px">
     <div class="rp-row sv-card">
     <button class="rp-thumb" onclick="openItemDetail('${i.id}')" aria-label="Open ${t(i.name)}">${itemThumbHTML(i)}</button>
     <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${i.id}')">${t(i.name)}</button><span class="rp-price">${price}</span>${type==='auction' ? auctionTimeBadgeHTML(i.id,'inline') : ''}</div>
@@ -14895,7 +14903,25 @@ function savedAddToCart(id, btn){
   addToCart(id, 'card');
 }
 function savedRemove(id){ _svOpen = null; toggleFavourite(id); }
-function svLive(d){ if(!d.row.isConnected){ const r = document.querySelector(`.sv-swipe[data-sv="${d.row.dataset.sv}"]`); if(r) d.row = r; } return d.row; }   // a redraw mid-swipe replaces the row
+// Cart lines get the same swipe (2026-12-15, the owner's ask): Save for later / Remove.
+function cartSwipeHTML(l, cardHTML, small){
+  const k = 'c:' + l.key, open = _svOpen===k, t = escapeAttr;
+  return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="168" data-noswipe style="--sv-w:${open?168:0}px">
+    ${cardHTML}
+    <div class="sv-acts" aria-hidden="${open?'false':'true'}">
+      <button class="sv-act sv-big sv-bsave" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartSaveLater(this.dataset.k)">${iconHeart(false)}<span>Save for later</span></button>
+      <button class="sv-act sv-big sv-brm" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartRemoveLine(this.dataset.k)">✕<span>Remove</span></button>
+    </div>
+  </div>`;
+}
+function cartRemoveLine(key){ _svOpen = null; delete state.cart[key]; toast('Removed from cart'); render(); }
+function cartSaveLater(key){
+  _svOpen = null; const { itemId } = parseCartKey(key);
+  delete state.cart[key];
+  if(!(state.favourites||{})[itemId]) toggleFavourite(itemId); else render();
+  toast('Moved to Saved');
+}
+function svLive(d){ if(!d.row.isConnected){ const r = document.querySelector(`.sv-swipe[data-sv="${CSS.escape(d.row.dataset.sv)}"]`); if(r) d.row = r; } return d.row; }   // a redraw mid-swipe replaces the row
 function svSet(row, w, anim){
   row.classList.toggle('sv-drag', !anim);
   row.style.setProperty('--sv-w', Math.max(0, w)+'px');
@@ -14908,7 +14934,7 @@ document.addEventListener('pointerdown', e=>{
   const row = e.target.closest && e.target.closest('.sv-swipe');
   if(!row){ if(_svOpen) svCloseAll(); _svDrag = null; return; }
   if(e.button > 0 || e.target.closest('.sv-acts')) { _svDrag = null; return; }
-  const max = svActsW(!!row.querySelector('.sv-bcart'));
+  const max = +row.dataset.svw || 156;
   _svDrag = { row, x:e.clientX, y:e.clientY, base: row.classList.contains('open') ? max : 0, max, lock:null, w:0, moved:false };
 }, true);
 document.addEventListener('pointermove', e=>{
@@ -14964,13 +14990,13 @@ function deskPanelHTML(){
     const lines = cartLinesFromState();
     const total = lines.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
     body = cartTypeChipsHTML(cartTypeData(), 'buy_now') + (lines.length ? `<div class="rp-list">${lines.map(l=>`
-      <div class="rp-row">
+      ${cartSwipeHTML(l, `<div class="rp-row sv-card">
         <button class="rp-thumb" onclick="openItemDetail('${l.it.id}')" aria-label="Open ${t(l.it.name)}">${itemThumbHTML(l.it)}</button>
         <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${l.it.id}')">${t(l.it.name)}</button>
           ${Object.keys(l.opts).length?`<span class="rp-sub">${Object.entries(l.opts).map(([n,v])=>t(n)+' '+t(v)).join(', ')}</span>`:''}
           <span class="rp-price">${money(linePrice(l)*l.qty)}</span></div>
-        <div class="rp-qty"><button aria-label="One less" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,-1)">−</button><span>${l.qty}</span><button aria-label="One more" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,1)">+</button></div>
-      </div>`).join('')}</div>
+        <div class="rp-qty sv-mini"><button aria-label="One less" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,-1)">−</button><span>${l.qty}</span><button aria-label="One more" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,1)">+</button></div>
+      </div>`)}`).join('')}</div>
       <div class="rp-foot"><div class="rp-total"><span>Items total</span><strong>${money(total)}</strong></div>
         <button class="btn btn-primary btn-block" onclick="goCheckout()">Checkout</button>
         <button class="link-btn rp-more" onclick="go('custCart')">Open the full cart</button></div>`
@@ -18687,8 +18713,8 @@ function toggleStoreSelected(bizId){
 function cartItemRowHTML(l){
   const selected = isCartItemSelected(l.key);
   const atMax = l.it.stock!=null && cartQtyForItem(l.it.id)>=l.it.stock;
-  return `
-    <div class="glass item-card" onclick="openItemDetail('${l.it.id}')">
+  return cartSwipeHTML(l, `
+    <div class="glass item-card sv-card" onclick="openItemDetail('${l.it.id}')">
       <button class="cart-check-circle" onclick="event.stopPropagation(); toggleCartSelected('${escapeAttr(l.key)}')" title="${selected?'Selected':'Not selected'}">${iconCheckCircle(selected)}</button>
       <div class="item-thumb">${itemThumbHTML(l.it)}</div>
       <div class="item-info">
@@ -18697,8 +18723,8 @@ function cartItemRowHTML(l){
         <p class="muted" style="font-size:.85em;">${money(linePrice(l))} each${l.offer ? " · your accepted offer" : ""}</p>
         ${itemDeliveryNoteHTML(l.it)}
       </div>
-      <div class="qty-ctrl"><button onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',-1)">−</button><strong>${l.qty}</strong><button ${atMax?'disabled style="opacity:.35;"':''} onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',1)">+</button></div>
-    </div>`;
+      <div class="qty-ctrl sv-mini"><button onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',-1)">−</button><strong>${l.qty}</strong><button ${atMax?'disabled style="opacity:.35;"':''} onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',1)">+</button></div>
+    </div>`);
 }
 // Items total, delivery fee (broken out on its own line), and the grand total
 // that actually adds them together - same buyer-pays/zone/extra-fee math as
