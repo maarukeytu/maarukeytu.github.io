@@ -2442,7 +2442,8 @@
     .rp-selall{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 2px 8px;}
     .rp-selallbtn{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:4px 0; font-weight:700; font-size:.9em; color:var(--ink-900); cursor:pointer;}
     .rp-selall .muted{font-size:.8em;}
-    .desk-panel .sv-swipe{-webkit-touch-callout:none;}
+    .desk-panel .sv-swipe, .fav-list .sv-swipe, .fav-selrow{-webkit-touch-callout:none;}
+    .fav-tools .rp-selall{margin:0 2px 10px;}
     .desk-panel .sv-swipe.rp-selecting .sv-card{cursor:pointer;}
     .rp-selacts{display:flex; gap:8px;}
     .rp-selacts .btn{flex:1 1 0; padding:11px 10px; font-size:.86em; min-width:0;}
@@ -2484,7 +2485,7 @@
     .sv-cartline .item-info{min-width:0;} .sv-cartline .item-info > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
     .sv-swipe:has(> .item-card){margin-bottom:10px;}
     /* Favourites: Select mode (2026-12-15) */
-    .fav-tools{display:flex; justify-content:flex-end; margin:-4px 0 6px;}
+    .fav-tools{display:block; margin:-4px 0 6px;}
     .fav-selbtn{display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:var(--lagoon-700); font-weight:700; cursor:pointer; padding:6px 2px;}
     .fav-selbtn svg{width:18px; height:18px;}
     .fav-selbar{display:flex; flex-direction:column; gap:10px;}
@@ -14973,7 +14974,7 @@ function savedRemove(id){ _svOpen = null; toggleFavourite(id); }
 let _favVisible = [], _favRmArm = false;
 function favSelectBarHTML(list){
   _favVisible = list.map(i=>i.id);
-  if(!state.favSelect) return `<div class="fav-tools"><button class="fav-selbtn" onclick="favSelectMode(true)">${iconCheckCircle(true)}<span>Select</span></button></div>`;
+  if(!state.favSelect) return `<div class="fav-tools">${rpSelAllHTML(false, 0, list.length, 'favSelectAll()', false)}</div>`;
   const sel = favSelected(), all = list.length && sel.length===list.length;
   const cartable = sel.filter(i=>(i.listingType||'buy_now')==='buy_now' && !(i.stock!=null && i.stock<=0));
   return `<div class="sel-bar fav-selbar">
@@ -14990,10 +14991,19 @@ function favSelectBarHTML(list){
 }
 function favSelected(){ const m = state.favSel||{}; return _favVisible.filter(id=>m[id]).map(id=>DB.items.find(x=>x.id===id)).filter(Boolean); }
 function favSelectMode(on){ state.favSelect = on; state.favSel = {}; _favRmArm = false; _svOpen = null; render(); }
-function favToggle(id){ state.favSel = state.favSel||{}; if(state.favSel[id]) delete state.favSel[id]; else state.favSel[id] = true; _favRmArm = false; render(); }
+function favToggle(id){
+  state.favSel = state.favSel||{}; if(state.favSel[id]) delete state.favSel[id]; else state.favSel[id] = true; _favRmArm = false;
+  if(!favSelected().length) state.favSelect = false;   // nothing ticked: the circles go away
+  render();
+}
+function favLongPress(id){
+  if(state.favSelect) return favToggle(id);
+  state.favSelect = true; state.favSel = { [id]: true }; _favRmArm = false; _svOpen = null; render();
+}
 function favSelectAll(){
-  const all = _favVisible.length && _favVisible.every(id=>(state.favSel||{})[id]);
+  const all = state.favSelect && _favVisible.length && _favVisible.every(id=>(state.favSel||{})[id]);
   state.favSel = {}; if(!all) _favVisible.forEach(id=>state.favSel[id] = true);
+  state.favSelect = !all; _svOpen = null;
   _favRmArm = false; render();
 }
 function favAddSelected(){ const list = favSelected(); state.favSelect = false; state.favSel = {}; _favRmArm = false; addFavsToCart(list); }
@@ -15056,20 +15066,21 @@ let _lp = null;
 function lpClear(){ if(_lp){ clearTimeout(_lp.t); _lp = null; } }
 document.addEventListener('pointerdown', e=>{
   lpClear();
-  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe');
+  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe');
   if(!row || e.button > 0 || e.target.closest('.sv-acts, .rp-qty, .rp-check')) return;
+  const page = !!row.closest('.fav-list');
   const key = row.dataset.sv;
   _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{
     _lp = null; _svDrag = null; svCloseAll(); _svOpen = null;
     try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
     svSwallowClick();
-    if(key.startsWith('c:')) cartLongPress(key.slice(2)); else rpLongPress(key);
+    if(page) favLongPress(key); else if(key.startsWith('c:')) cartLongPress(key.slice(2)); else rpLongPress(key);
   }, 450) };
 }, true);
 document.addEventListener('pointermove', e=>{ if(_lp && Math.hypot(e.clientX-_lp.x, e.clientY-_lp.y) > 8) lpClear(); }, true);
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, lpClear, true));
 document.addEventListener('scroll', lpClear, true);
-document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe')) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe')) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
   const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting');
   if(!row || e.target.closest('.rp-qty, .rp-check')) return;
