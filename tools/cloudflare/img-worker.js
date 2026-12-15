@@ -1,9 +1,9 @@
-// Cloudflare Worker for img.maarukeytu.app (2026-12-14).
+// Cloudflare Worker for img.viyafaari.app (2026-12-14; img.maarukeytu.app until 2026-12-15).
 // Serves the public Supabase storage files (product photos, logos, banners,
 // ad videos) and keeps a copy at Cloudflare, so Supabase sends each file
 // about once instead of to every visitor (Supabase's free plan counts every
 // download as "Cached Egress", 5 GB a month).
-//   https://img.maarukeytu.app/product-images/<uid>/img_x.webp
+//   https://img.viyafaari.app/product-images/<uid>/img_x.webp
 //   -> https://jbzyphtrcgrfnleocusp.supabase.co/storage/v1/object/public/product-images/<uid>/img_x.webp
 // Uploaded files always get a new name, so a copy never goes stale.
 const ORIGIN = 'https://jbzyphtrcgrfnleocusp.supabase.co/storage/v1/object/public/';

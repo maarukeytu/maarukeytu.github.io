@@ -3566,7 +3566,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 // ---- Photos through Cloudflare (2026-12-14, the owner's ask) ----
 // Supabase's free plan allows 5 GB of storage downloads a month ("Cached
 // Egress"); every visitor downloading every photo went over it. The Worker
-// at img.maarukeytu.app (tools/cloudflare/img-worker.js) serves the same
+// at img.viyafaari.app (tools/cloudflare/img-worker.js) serves the same
 // files and keeps a copy at Cloudflare, so Supabase sends each about once.
 // Every HTML string written into the page has its storage photo / video
 // addresses (src=, poster=, url(…)) switched to it, but only while the
@@ -3574,7 +3574,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 // Saved data keeps the Supabase addresses. A file the Worker can't give
 // falls back to Supabase (the 'error' listener below).
 const IMG_STORE = SUPABASE_URL + '/storage/v1/object/public/';
-const IMG_CDN = 'https://img.maarukeytu.app/';
+const IMG_CDN = 'https://img.viyafaari.app/';
 let _cdnOn = false, _cdnFails = 0;
 try{ _cdnOn = localStorage.getItem('mx_img_cdn') === '1'; }catch(_){}   // last check's answer, a convenience
 const _CDN_RE = new RegExp('(src=["\']|poster=["\']|url\\((?:["\']|&quot;)?)' + IMG_STORE.replace(/[.\/]/g, m=>'\\'+m) + '(product-images/)', 'g');
