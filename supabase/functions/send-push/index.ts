@@ -17,7 +17,7 @@ Deno.serve(async () => {
   const v: Vapid = {
     publicKey: Deno.env.get("VAPID_PUBLIC_KEY") ?? "",
     privateKey: Deno.env.get("VAPID_PRIVATE_KEY") ?? "",
-    subject: Deno.env.get("VAPID_SUBJECT") ?? "https://maarukeytu.app",
+    subject: Deno.env.get("VAPID_SUBJECT") ?? "https://viyafaari.app",
   };
   if (!v.publicKey || !v.privateKey) return json({ error: "push_not_configured" }, 503);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);

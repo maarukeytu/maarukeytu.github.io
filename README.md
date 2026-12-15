@@ -1,4 +1,4 @@
-# Maarukeytu (formerly Maldexpress)
+# Viyafaari (formerly Maarukeytu, Maldexpress)
 
 A local marketplace + delivery app for the Maldives. One app, three portals:
 

@@ -1,4 +1,4 @@
-// Maarukeytu service worker: push notifications and the number on the app icon
+// Viyafaari service worker: push notifications and the number on the app icon
 // (2026-12-14, the owner's ask). It does not cache anything or touch page loads.
 // A push carries {title, body, url, tag, badge}; badge is the person's count of
 // new things, kept on the server (push_badge), so the icon is right even while
@@ -9,7 +9,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  const title = d.title || 'Maarukeytu.app';
+  const title = d.title || 'Viyafaari.app';
   const jobs = [
     self.registration.showNotification(title, {
       body: d.body || '',

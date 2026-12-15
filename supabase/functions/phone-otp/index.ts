@@ -54,7 +54,7 @@ async function signedInUser(req: Request): Promise<{ uid: string; email: string 
   if (!t || t.split(".").length !== 3) return null;
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_API_KEY}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", "Referer": "https://maarukeytu.app/" },
+    headers: { "Content-Type": "application/json", "Referer": "https://viyafaari.app/" },
     body: JSON.stringify({ idToken: t }),
   }).catch(() => null);
   if (!r || !r.ok) return null;
@@ -191,7 +191,7 @@ Deno.serve(async (req) => {
     });
     if (error) { console.error(error); return fail("Could not send the code. Try again", 500); }
     const what = purpose === "reset" ? "reset your password" : purpose === "change" ? "change your mobile number" : "create your account";
-    const sent = await sendSms(phone, `${code} is your Maarukeytu code to ${what}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`);
+    const sent = await sendSms(phone, `${code} is your Viyafaari code to ${what}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`);
     if (!sent) return fail("The text message couldn't be sent. Try again in a minute", 502, "sms_failed");
     return json({ ok: true, seconds: RESEND_SECONDS });
   }

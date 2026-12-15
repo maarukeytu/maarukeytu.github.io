@@ -24,7 +24,7 @@
     }, true);
   }
 </script>
-<!-- Add-to-Home-Screen: the Maarukeytu logo (icons/) is the app icon on
+<!-- Add-to-Home-Screen: the Viyafaari logo (icons/) is the app icon on
      Android (manifest.webmanifest, incl. a maskable icon) and iPhone
      (apple-touch-icon). Opened from the home screen it runs full-screen. -->
 <script>
@@ -34,7 +34,7 @@
   (function(){
     var adm = /[?&]admin(=|&|$)/.test(location.search);
     document.write('<link rel="manifest" href="' + (adm ? 'admin.webmanifest' : 'manifest.webmanifest') + '">'
-      + '<meta name="apple-mobile-web-app-title" content="' + (adm ? 'Maarukeytu Admin' : 'Maarukeytu') + '">');
+      + '<meta name="apple-mobile-web-app-title" content="' + (adm ? 'Viyafaari Admin' : 'Viyafaari') + '">');
   })();
 </script>
 <noscript><link rel="manifest" href="manifest.webmanifest"></noscript>
@@ -45,13 +45,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#E3B552">
-<title>Maarukeytu.app</title>
+<title>Viyafaari.app</title>
 <meta name="description" content="Shop stores across the Maldives and get it delivered to your door or your boat.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Maarukeytu.app">
-<meta property="og:title" content="Maarukeytu · Shop every island">
+<meta property="og:site_name" content="Viyafaari.app">
+<meta property="og:title" content="Viyafaari · Shop every island">
 <meta property="og:description" content="Shop stores across the Maldives and get it delivered to your door or your boat.">
-<meta property="og:image" content="https://maarukeytu.app/icons/icon-512.png">
+<meta property="og:image" content="https://viyafaari.app/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&family=Manrope:wght@400..800&family=Poiret+One&display=swap" rel="stylesheet">
@@ -620,7 +620,7 @@
   .home-mini .cat-open-btn .cob-txt, .search-row.making-room .cat-open-btn .cob-txt{display:none;}
   .search-row.making-room .cat-open-btn{padding:0 10px; max-width:none;}
   .home-mini .mini-word.glass-word{color:transparent; -webkit-text-stroke:.5px rgba(255,255,255,.95); background:linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.7)); -webkit-background-clip:text; background-clip:text;}
-  @media (max-width:419px){ .home-mini .mini-word{font-size:17px; letter-spacing:.03em;} }   /* 'Maarukeytu.app' must fit whole */
+  @media (max-width:419px){ .home-mini .mini-word{font-size:17px; letter-spacing:.03em;} }   /* 'Viyafaari.app' must fit whole */
   @media (max-width:359px){ .home-mini .mini-word{font-size:15px; max-width:calc(140px * var(--p));} }
   .home-mini .mini-mark svg{width:26px; height:26px; flex-shrink:0;}
   .home-mini .search-row{flex:1; min-width:0;}
@@ -1502,7 +1502,7 @@
     .desk-home{padding-top:22px;}
     /* PC home banner: a wide, fixed-height band. With the admin's header photo the
        photo fills the whole band (dark wash on the left for the words), the
-       Maarukeytu name sits above the headline in the same frosted line type as
+       Viyafaari name sits above the headline in the same frosted line type as
        the phone header; other slides keep their colour and a small picture. */
     .desk-banner{position:relative; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); align-items:center; gap:32px; height:clamp(320px, 30vw, 440px); padding:0 64px; border-radius:28px; color:#fff; overflow:hidden; margin-bottom:44px; box-shadow:0 18px 40px rgba(8,60,80,.14);}
     .desk-banner.has-photo, .desk-banner.has-photo.tone-lagoon, .desk-banner.has-photo.tone-sunset, .desk-banner.has-photo.tone-ocean{grid-template-columns:minmax(0,1fr); background:linear-gradient(90deg, rgba(6,32,44,.78) 0%, rgba(6,32,44,.52) 38%, rgba(6,32,44,.08) 70%, rgba(6,32,44,0) 100%), var(--hero-img) center 40% / cover no-repeat;}
@@ -2485,7 +2485,7 @@
   @keyframes cats-back{from{opacity:0; transform:translateX(-40px);}}
   @media (prefers-reduced-motion: reduce){ .desk-panel.enter, .cat-side.enter, .site-acts.back-in, .site-cats .site-wrap.back-in > *{animation:none;} }
 
-  /* The Maarukeytu mark sits on a bronze tile with a fine gold rim everywhere */
+  /* The Viyafaari mark sits on a bronze tile with a fine gold rim everywhere */
   .site-logo-mark, .admin-land-mark, .brand-mark, .aa-mark, .sp-mark, .nav-brand .site-logo-mark, .admin-logo .site-logo-mark{
     background:radial-gradient(70% 60% at 50% 25%, rgba(227,181,82,.3), transparent 70%), linear-gradient(135deg, #4E3913, #1C1406) !important;
     border:1px solid rgba(227,181,82,.45) !important; box-shadow:0 6px 16px -8px rgba(28,20,6,.6) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;}
@@ -3363,7 +3363,7 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   /* ===== Opening screen, light (2026-12-12, the owner's brief): a warm gold
      to soft cream background, the dark charcoal logo tile pops in with a soft
      bounce, water ripples spread out under it while the app loads, and
-     Maarukeytu.app fades in below in dark charcoal. Replaces the bronze
+     Viyafaari.app fades in below in dark charcoal. Replaces the bronze
      screen's rays, sparkles and spinning ring. ===== */
   .splash{background:radial-gradient(70% 45% at 50% 40%, rgba(255,250,236,.85), transparent 70%), linear-gradient(180deg, #E6C67A 0%, #F1DDA8 38%, #FBF8F1 100%) !important; color:#262219 !important;}
   .sp-rays, .sp-sparks, .sp-ring, .sp-bar{display:none !important;}
@@ -3520,11 +3520,11 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 <body>
 
 <div class="toast-wrap" id="toastWrap"><div id="toast" class="toast"></div></div>
-<div id="app"><div class="splash" role="status" aria-label="Opening Maarukeytu">
+<div id="app"><div class="splash" role="status" aria-label="Opening Viyafaari">
   <div class="sp-mid">
     <div class="sp-ripple" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="sp-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 80V52H76V80H69V64a8 8 0 0 0-16 0V80H47V64a8 8 0 0 0-16 0V80Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><span class="sp-shine"></span></div>
-    <div class="sp-name">Maarukeytu<span>.app</span></div>
+    <div class="sp-name">Viyafaari<span>.app</span></div>
     <div class="sp-tag">The market of every island</div>
   </div>
   <svg class="sp-sea" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 60 Q75 35 150 60 T300 60 T450 60 T600 60 T750 60 T900 60 T1050 60 T1200 60 T1350 60 T1500 60 T1650 60 T1800 60 T1950 60 T2100 60 T2250 60 T2400 60 V120 H0Z"/><path class="w2" d="M0 78 Q100 58 200 78 T400 78 T600 78 T800 78 T1000 78 T1200 78 T1400 78 T1600 78 T1800 78 T2000 78 T2200 78 T2400 78 V120 H0Z"/></svg>
@@ -3657,7 +3657,7 @@ function fbErrorText(e){
   if(c==='auth/weak-password') return 'Use a password with at least 6 characters';
   if(c==='auth/invalid-credential' || c==='auth/wrong-password' || c==='auth/user-not-found' || c==='auth/invalid-login-credentials') return 'Incorrect mobile/email or password. New here? Sign up below';
   if(c==='auth/too-many-requests') return 'Firebase paused emails for this account after several tries. Wait about 15 minutes, then tap Resend email';
-  if(c==='auth/quota-exceeded') return 'The daily email limit was reached. Try again tomorrow, or contact Maarukeytu';
+  if(c==='auth/quota-exceeded') return 'The daily email limit was reached. Try again tomorrow, or contact Viyafaari';
   if(c==='auth/internal-error') return 'The sign-in service had a problem sending the email. Try Resend email in a minute';
   if(c==='auth/network-request-failed') return "Can't reach the sign-in service. Check your connection";
   if(c==='auth/unauthorized-continue-uri' || c==='auth/unauthorized-domain') return "This site address isn't allowed in Firebase yet (Authentication > Settings > Authorized domains)";
@@ -4855,9 +4855,9 @@ grant execute on function set_default_address(text, text) to authenticated;
 -- order to a rider until it's paid. Cash on delivery and bank transfer are
 -- no longer offered for Buy now orders; rentals and auctions are unchanged.
 --
--- Fees (changed 2026-12-04): Maarukeytu takes 1% of each paid order.
+-- Fees (changed 2026-12-04): Viyafaari takes 1% of each paid order.
 -- Money lands in the store's wallet minus Swipe's 1%, which the store
--- bears in full, so the store owes Maarukeytu 1%. Recorded per order in
+-- bears in full, so the store owes Viyafaari 1%. Recorded per order in
 -- platform_fee_due and cleared by an admin with settle_platform_fees().
 -- =========================================================================
 
@@ -4963,7 +4963,7 @@ as $$
 $$;
 grant execute on function decline_swipe_order(text) to authenticated;
 
--- Admin marks everything a store owes Maarukeytu as paid.
+-- Admin marks everything a store owes Viyafaari as paid.
 create or replace function settle_platform_fees(p_business_id text)
 returns setof orders
 language sql
@@ -5460,7 +5460,7 @@ async function saveDB(part, only){
     // upsert if the batch includes even one row this session doesn't own.
     const rows = (only || DB[part]).map(o=>toDbRow(part,o));
     const { error } = await sb.from(TABLES[part]).upsert(rows);
-    if(error){ console.error(error); toast(/item_limit_reached/.test(error.message) ? `Your store has reached the ${storeItemLimit(currentBiz())}-item limit` : /photo_in_use/.test(error.message) ? `A photo is already used for “${(error.message.split('photo_in_use:')[1]||'another item').trim()}”. Each item needs its own photo` : /store_bank_required/.test(error.message) ? 'Add your store bank account in Settings first' : /auction_fee_unpaid/.test(error.message) ? 'Pay the 5% auction fee to Maarukeytu first' : /one_store_only/.test(error.message) ? 'Each account can have one store. To open a new one, delete your current store in its Settings first' : /personal_auction_monthly/.test(error.message) ? `You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Your next one can go up from ${nextAuctionDate()}` : 'Save failed: '+error.message, 'bad'); return false; }
+    if(error){ console.error(error); toast(/item_limit_reached/.test(error.message) ? `Your store has reached the ${storeItemLimit(currentBiz())}-item limit` : /photo_in_use/.test(error.message) ? `A photo is already used for “${(error.message.split('photo_in_use:')[1]||'another item').trim()}”. Each item needs its own photo` : /store_bank_required/.test(error.message) ? 'Add your store bank account in Settings first' : /auction_fee_unpaid/.test(error.message) ? 'Pay the 5% auction fee to Viyafaari first' : /one_store_only/.test(error.message) ? 'Each account can have one store. To open a new one, delete your current store in its Settings first' : /personal_auction_monthly/.test(error.message) ? `You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Your next one can go up from ${nextAuctionDate()}` : 'Save failed: '+error.message, 'bad'); return false; }
     return true;
   }catch(e){ console.error(e); toast('Save failed — check connection', 'bad'); return false; }
 }
@@ -5531,7 +5531,7 @@ function contactHTML(phone, who){
 // Flow: placed (awaiting_approval) -> store approves (awaiting_swipe) or
 // declines -> customer pays on the store's own Swipe link -> paid (set by
 // the swipe-order-webhook edge function, which also records the fees).
-// Fees (2026-12-04): Maarukeytu takes 1% of each paid order
+// Fees (2026-12-04): Viyafaari takes 1% of each paid order
 // (PLATFORM_FEE_RATE, never more than the store receives), by Swipe or bank
 // transfer. Swipe's 1% charge is taken by Swipe from the store's payment, so
 // the store bears all of it. Keep in sync with swipe-order-webhook and
@@ -5539,7 +5539,7 @@ function contactHTML(phone, who){
 // Switched off for now (2026-12-05, the owner's ask: "Remove the swipe part and
 // 1% charge to the app per transaction part for now"). true brings each back.
 const SWIPE_ON = false;     // Swipe payments, Connect Swipe, the admin switch
-const APP_FEE_ON = false;   // Maarukeytu's 1% on Buy now and rental orders (auction wins keep 5%)
+const APP_FEE_ON = false;   // Viyafaari's 1% on Buy now and rental orders (auction wins keep 5%)
 const PLATFORM_FEE_RATE = APP_FEE_ON ? 0.01 : 0;
 // Auction wins pay 5% (2026-12-05, the owner's ask); Buy now and rentals 1%.
 // Keep in sync with platform_fee_rate() (2026-12-05_auction_fee_5pct.sql) and swipe-order-webhook.
@@ -5610,7 +5610,7 @@ function rentalCanDecline(o){
 function bizOrderEndHTML(o){
   const who = escapeAttr(o.customerName||'The customer');
   if(o.paymentStatus==='refund_due') return `
-    <div class="card tight notice-info"><p style="font-size:.88em;"><strong>Refund ${money(o.total)} to ${who}.</strong> ${o.slipDataUrl||o.paymentMethod==='transfer' ? 'They sent a transfer slip before this order was declined.' : 'They paid after this order ended.'} Give the money back, then mark it refunded. No Maarukeytu fee is charged.</p></div>
+    <div class="card tight notice-info"><p style="font-size:.88em;"><strong>Refund ${money(o.total)} to ${who}.</strong> ${o.slipDataUrl||o.paymentMethod==='transfer' ? 'They sent a transfer slip before this order was declined.' : 'They paid after this order ended.'} Give the money back, then mark it refunded. No Viyafaari fee is charged.</p></div>
     <button class="btn btn-good" style="margin-top:10px;" onclick="markOrderRefunded('${o.id}')">Mark as refunded ✓</button>`;
   if(o.paymentStatus==='refunded') return `<div class="status-pill ok" style="display:inline-block;">Refunded ✓</div>`;
   if(o.status==='declined') return `<div class="status-pill bad" style="display:inline-block;">${o.expiredAt ? 'Not paid within 2 days, so it ended' : o.cancelledAt ? `${who} cancelled this order` : 'You declined this order'}</div>`;
@@ -5658,10 +5658,10 @@ function transferFeeRowsHTML(o){
   return `
   <div class="glass card tight fee-card" style="margin-top:10px;">
     <div class="row between"><span class="muted">Customer paid ${o.paymentMethod==='cash_on_pickup' ? 'in cash' : 'by transfer'}</span><span>${money(total)}</span></div>
-    <div class="row between"><span class="muted">Maarukeytu fee (${feePctOf(o, due)})</span><span>−${money(due)}</span></div>
+    <div class="row between"><span class="muted">Viyafaari fee (${feePctOf(o, due)})</span><span>−${money(due)}</span></div>
     <div class="divider" style="margin:8px 0;"></div>
     <div class="row between"><strong>You keep</strong><strong>${money(round2(total-due))}</strong></div>
-    <p class="muted" style="font-size:.8em; margin-top:6px;">${o.feeSettledAt ? 'Maarukeytu fee settled ✓' : `You owe Maarukeytu ${money(due)} for this order.`}</p>
+    <p class="muted" style="font-size:.8em; margin-top:6px;">${o.feeSettledAt ? 'Viyafaari fee settled ✓' : `You owe Viyafaari ${money(due)} for this order.`}</p>
   </div>`;
 }
 async function approveSwipeOrder(id){
@@ -5734,7 +5734,7 @@ function sheetConnectSwipe(){
     <div class="lbl">In Swipe, set your webhook URL to</div>
     <div class="val" style="font-size:.86em; font-weight:700; word-break:break-all;"><span class="copy-num" onclick="copyText('${hook}')">${hook}</span></div>
   </div>
-  <p class="muted" style="font-size:.82em; margin-bottom:14px;">Maarukeytu keeps 1% of each paid order (5% on auction wins), and Swipe takes its own 1% charge from each payment, so you keep 98% (94% on auction wins).</p>
+  <p class="muted" style="font-size:.82em; margin-bottom:14px;">Viyafaari keeps 1% of each paid order (5% on auction wins), and Swipe takes its own 1% charge from each payment, so you keep 98% (94% on auction wins).</p>
   <button class="btn btn-primary" onclick="saveSwipeAccount()">Save Swipe details</button>`;
 }
 function copyText(s){
@@ -5747,10 +5747,10 @@ function swipeFeeRowsHTML(o){
   <div class="glass card tight fee-card" style="margin-top:10px;">
     <div class="row between"><span class="muted">Customer paid</span><span>${money(f.total)}</span></div>
     <div class="row between"><span class="muted">Swipe charge (1%, taken by Swipe)</span><span>−${money(f.swipeFee)}</span></div>
-    <div class="row between"><span class="muted">Maarukeytu fee (${feePctOf(o, f.due)})</span><span>−${money(f.due)}</span></div>
+    <div class="row between"><span class="muted">Viyafaari fee (${feePctOf(o, f.due)})</span><span>−${money(f.due)}</span></div>
     <div class="divider" style="margin:8px 0;"></div>
     <div class="row between"><strong>You keep</strong><strong>${money(f.keep)}</strong></div>
-    <p class="muted" style="font-size:.8em; margin-top:6px;">${o.feeSettledAt ? 'Maarukeytu fee settled ✓' : `You owe Maarukeytu ${money(f.due)} for this order.`}</p>
+    <p class="muted" style="font-size:.8em; margin-top:6px;">${o.feeSettledAt ? 'Viyafaari fee settled ✓' : `You owe Viyafaari ${money(f.due)} for this order.`}</p>
   </div>`;
 }
 function swipeBizActionHTML(o){
@@ -6759,7 +6759,7 @@ const STORE_ITEM_LIMIT = 50;
 const PERSONAL_ITEM_LIMIT = 5;
 // Item extensions (2026-12-04, the owner's ask): a store at its limit can buy
 // a higher one for 1-3 months (EXT_MAX_MONTHS), paid up front by bank transfer
-// to Maarukeytu; the request goes to
+// to Viyafaari; the request goes to
 // Live support and the Super Admin raises the limit (Admin -> Stores -> a
 // store -> Item limit, or the 100 / 150 / 200 buttons there).
 const ITEM_EXTENSIONS = [ { limit:100, price:100 }, { limit:150, price:150 }, { limit:200, price:200 } ];   // price per month
@@ -6796,7 +6796,7 @@ function sheetItemLimit(){
       <span class="ext-price">${money(e.price*_extMonths)}</span><span class="ext-once">${_extMonths===1 ? 'for 1 month' : `for ${_extMonths} months · ${money(e.price)}/month`}</span>
     </button>`).join('')}</div>
   ${hasBank ? `<div class="acct-box" style="margin-top:12px;"><div class="lbl">Pay by bank transfer to</div><div class="val">${acctValHTML(st.bankAccountName, st.bankAccountNumber)}</div></div>` : ''}
-  <p class="muted" style="font-size:.84em; margin-top:10px;">Pick how long, then tap an extension to ask Live support for it. Pay once by bank transfer; Maarukeytu raises your limit when the payment is confirmed. When it ends you have ${EXT_GRACE_DAYS} days to renew. After that only your first ${STORE_ITEM_LIMIT} items stay listed; the rest go on hold and are deleted a month later.</p>` : ''}
+  <p class="muted" style="font-size:.84em; margin-top:10px;">Pick how long, then tap an extension to ask Live support for it. Pay once by bank transfer; Viyafaari raises your limit when the payment is confirmed. When it ends you have ${EXT_GRACE_DAYS} days to renew. After that only your first ${STORE_ITEM_LIMIT} items stay listed; the rest go on hold and are deleted a month later.</p>` : ''}
   <button class="btn ${exts.length?'btn-outline':'btn-primary'}" style="margin-top:12px;" onclick="closeSheet(); openNewTicket(${ticket(null)})">Contact Live support</button>`;
 }
 // A store's own limit: STORE_ITEM_LIMIT unless the Super Admin gave it another
@@ -7255,7 +7255,7 @@ function render(){
   try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen
   requestAnimationFrame(()=>{ restoreGalleries(); syncSelBarTop(); applyReveal(); ensureFeatLoop(); storeMoreObserve(); fitHeroPhoto(); applyHomeAccent(); layoutAuthScene(); fitCatDrop(); if(document.querySelector('.desk-banner')) ensureDeskBannerTimer(); });
-  if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Maarukeytu server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
+  if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Viyafaari server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
 }
 
 
@@ -7548,7 +7548,7 @@ function renderAdmin(){
   app.innerHTML = `
   <div class="admin">
     <header class="admin-top"><div class="admin-top-in">
-      <button class="admin-logo" aria-label="Admin home" onclick="adminGoHome()"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="admin-logo-txt"><span class="site-logo-word">Maarukeytu</span><span class="admin-badge">Super Admin</span></span></button>
+      <button class="admin-logo" aria-label="Admin home" onclick="adminGoHome()"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="admin-logo-txt"><span class="site-logo-word">Viyafaari</span><span class="admin-badge">Super Admin</span></span></button>
       <div class="admin-top-r">
         <span class="admin-who" title="${escapeAttr(who)}"><span class="site-av">${escapeAttr((who||'?')[0].toUpperCase())}</span><span class="admin-who-mail">${escapeAttr(who)}</span></span>
         <button class="btn btn-ghost btn-sm" onclick="signOutCustomer()">Sign out</button>
@@ -7690,7 +7690,7 @@ function adminHomeTab(){
       <h2 id="admMonthH">This month</h2>
       <div class="adm-kpis">
         ${kpi(money(sales),'Sales through the app',`${paidMonth.length} paid order${paidMonth.length===1?'':'s'}`,'orders')}
-        ${kpi(money(feesMonth),'Maarukeytu fees earned',APP_FEE_ON ? '1% of orders, 5% of auction wins' : '5% of auction wins','fees')}
+        ${kpi(money(feesMonth),'Viyafaari fees earned',APP_FEE_ON ? '1% of orders, 5% of auction wins' : '5% of auction wins','fees')}
         ${kpi(money(feesOwed),'Fees not yet received',feesOwed>0?'Owed by stores':'Nothing owed','fees')}
         ${kpi(ordersMonth,'Orders placed',`${buyers} buyer${buyers===1?'':'s'} in total`,'orders')}
         ${kpi(stores,'Stores',`${sellers} personal seller${sellers===1?'':'s'}`,'businesses')}
@@ -7776,7 +7776,7 @@ function sheetAdminOrder(){
     ${adminRentalSecHTML(o, row)}
     <div class="adm-sec"><h3>Payment</h3>
       ${row('Method', pm)}${row('Status', PAY_STATUS_LABEL[o.paymentStatus] || escapeAttr(String(o.paymentStatus||'').replace(/_/g,' ')))}${o.paidAt?row('Paid', fmtDateTime(o.paidAt)):''}
-      ${o.platformFeeDue!=null ? row('Maarukeytu fee', money(o.platformFeeDue)+(o.feeSettledAt?' · received':' · not received yet')) : ''}
+      ${o.platformFeeDue!=null ? row('Viyafaari fee', money(o.platformFeeDue)+(o.feeSettledAt?' · received':' · not received yet')) : ''}
       ${o.billId ? row('Bill', escapeAttr(((DB.bills||[]).find(b=>b.id===o.billId)||{}).number||'')) : ''}</div>
     <div class="adm-sec"><h3>People</h3>
       ${row('Store', `<a href="javascript:void 0" onclick="closeSheet(); openAdminStore('${o.businessId}')">${escapeAttr(o.businessName||biz.name||'Store')}</a>`)}
@@ -7985,7 +7985,7 @@ function adminBusinessesTab(all){
     </div>`; }).join('') : `<div class="empty"><span class="ic">🏝️</span>No businesses match</div>`}
   `;
 }
-// What each store owes Maarukeytu from paid Swipe orders (5% less half of
+// What each store owes Viyafaari from paid Swipe orders (5% less half of
 // Swipe's 1% charge), with a button to record that the store has paid it.
 function adminFeesTab(){
   return adminBillsHTML() + adminFeesByStoreHTML();
@@ -8054,7 +8054,7 @@ function billNoticeHTML(biz){
   const total = round2(open.reduce((a,b)=>a+b.feeTotal,0)), b = open[0], late = open.some(billOverdue);
   return `<button class="glass card tight bill-notice${late?' late':''}" onclick="openSheet('storeBill','${b.id}')">
     <span class="bn-ic" aria-hidden="true">🧾</span>
-    <span class="bn-t"><strong>${open.length>1 ? `${open.length} bills to pay · ${money(total)}` : `Your ${billMonth(b)} bill · ${money(b.feeTotal)}`}</strong><small>${late ? (billHoldExempt(biz) ? 'Overdue. Please pay Maarukeytu now' : `Overdue. Pay by ${billHoldText(b)} or items after your first ${freeLimitOf(biz)} go on hold`) : `Due ${billDue(b)}`}</small></span>
+    <span class="bn-t"><strong>${open.length>1 ? `${open.length} bills to pay · ${money(total)}` : `Your ${billMonth(b)} bill · ${money(b.feeTotal)}`}</strong><small>${late ? (billHoldExempt(biz) ? 'Overdue. Please pay Viyafaari now' : `Overdue. Pay by ${billHoldText(b)} or items after your first ${freeLimitOf(biz)} go on hold`) : `Due ${billDue(b)}`}</small></span>
     <span class="adm-chev" aria-hidden="true">›</span></button>`;
 }
 function billsSectionHTML(biz){
@@ -8074,7 +8074,7 @@ function billDocHTML(b){
   const t = escapeAttr;
   const lines = b.orderIds.map(id=>{ const o = DB.orders.find(x=>x.id===id); return { id, date: o ? fmtDateShort(new Date(o.paidAt||o.createdAt).toISOString().slice(0,10)) : '', total: o ? o.total : null, fee: o ? o.platformFeeDue : null }; });
   return `<div class="bill-doc">
-    <div class="bd-head"><div><div class="bd-brand">Maarukeytu.app</div></div><div class="bd-no"><div>Bill</div><strong>${t(b.number)}</strong></div></div>
+    <div class="bd-head"><div><div class="bd-brand">Viyafaari.app</div></div><div class="bd-no"><div>Bill</div><strong>${t(b.number)}</strong></div></div>
     <div class="bd-grid">
       <div><span>Billed to</span><strong>${t(biz.name||'Store')}</strong></div>
       <div><span>For</span><strong>${billMonth(b)}</strong></div>
@@ -8085,11 +8085,11 @@ function billDocHTML(b){
       ${lines.map(l=>`<tr><td>#${t(l.id.slice(-5).toUpperCase())}</td><td>${l.date}</td><td class="r">${l.total!=null?money(l.total):''}</td><td class="r">${l.fee!=null?money(l.fee):''}</td></tr>`).join('')}
     </tbody><tfoot>
       <tr><td colspan="2">${b.orderCount} paid order${b.orderCount===1?'':'s'}</td><td class="r">${money(b.salesTotal)}</td><td class="r"></td></tr>
-      <tr class="bd-total"><td colspan="3">Amount due to Maarukeytu</td><td class="r">${money(b.feeTotal)}</td></tr>
+      <tr class="bd-total"><td colspan="3">Amount due to Viyafaari</td><td class="r">${money(b.feeTotal)}</td></tr>
     </tfoot></table>
     <div class="bd-pay">${b.status==='paid' ? `<strong>Paid${b.paidAt?' on '+new Date(b.paidAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''}. Thank you.</strong>` :
-      String(st.bankAccountNumber||'').trim() ? `<span>Pay by bank transfer to</span><strong>${t(st.bankAccountName||'Maarukeytu')} · ${t(st.bankAccountNumber)}</strong><span>Use <b>${t(b.number)}</b> as the reference.</span>` : `<span>Ask Live support how to pay this bill.</span>`}</div>
-    <p class="bd-note">${APP_FEE_ON ? `Customers paid your store directly${SWIPE_ON?' by Swipe or bank transfer':''}. Maarukeytu's fee is 1% of each paid order and 5% of each auction win${SWIPE_ON?'; Swipe\u2019s own 1% charge was taken by Swipe':''}.` : `Customers paid your store directly. Maarukeytu's fee is 5% of each auction win.`}</p>
+      String(st.bankAccountNumber||'').trim() ? `<span>Pay by bank transfer to</span><strong>${t(st.bankAccountName||'Viyafaari')} · ${t(st.bankAccountNumber)}</strong><span>Use <b>${t(b.number)}</b> as the reference.</span>` : `<span>Ask Live support how to pay this bill.</span>`}</div>
+    <p class="bd-note">${APP_FEE_ON ? `Customers paid your store directly${SWIPE_ON?' by Swipe or bank transfer':''}. Viyafaari's fee is 1% of each paid order and 5% of each auction win${SWIPE_ON?'; Swipe\u2019s own 1% charge was taken by Swipe':''}.` : `Customers paid your store directly. Viyafaari's fee is 5% of each auction win.`}</p>
   </div>`;
 }
 function sheetStoreBill(){
@@ -8099,7 +8099,7 @@ function sheetStoreBill(){
     ${billDocHTML(b)}
     ${b.status==='unpaid' && !billHoldExempt(biz) ? `<p class="muted" style="font-size:.84em; margin-top:10px;">Please pay by ${billDue(b)}. If it's still unpaid on ${billHoldText(b)}, only the first ${freeLimitOf(biz)} items the store added stay listed; the rest go on hold and are deleted a month later. Paying brings them back.</p>` : ''}
     <div class="row" style="gap:8px; margin-top:14px; flex-wrap:wrap;">
-      ${b.status==='unpaid' && !isAdminView() ? `<button class="btn btn-primary" style="flex:2;" onclick="openNewTicket(${escapeAttr(JSON.stringify({ topic:'payment', subject:'Bill '+b.number+' paid', body:'I transferred '+money(b.feeTotal)+' for bill '+b.number+' ('+billMonth(b)+'). Store: '+(biz.name||'') }))})">I've paid. Tell Maarukeytu</button>` : ''}
+      ${b.status==='unpaid' && !isAdminView() ? `<button class="btn btn-primary" style="flex:2;" onclick="openNewTicket(${escapeAttr(JSON.stringify({ topic:'payment', subject:'Bill '+b.number+' paid', body:'I transferred '+money(b.feeTotal)+' for bill '+b.number+' ('+billMonth(b)+'). Store: '+(biz.name||'') }))})">I've paid. Tell Viyafaari</button>` : ''}
       ${b.status==='unpaid' && isAdminView() ? `<button class="btn btn-primary" style="flex:2;" onclick="adminMarkBillPaid('${b.id}')">Mark ${money(b.feeTotal)} received</button>` : ''}
       <button class="btn btn-outline" style="flex:1;" onclick="printBill('${b.id}')">Print / Save PDF</button>
     </div>`;
@@ -8248,18 +8248,18 @@ function auctionFeeOwed(biz){ return round2(auctionFeeOrders(biz).reduce((s,o)=>
 function personalListingBlocked(biz){ return isPersonal(biz) && auctionFeeOwed(biz) > 0; }
 function auctionFeeNoticeHTML(biz){
   if(!personalListingBlocked(biz)) return '';
-  return `<div class="card notice-warn" style="margin-bottom:12px;"><p style="font-size:.88em;"><strong>Pay the auction fee to list again.</strong> You owe Maarukeytu ${money(auctionFeeOwed(biz))} (5% of your auction win). Until it's paid you can't list new items.</p><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="openSheet('auctionFee')">Pay the fee</button></div>`;
+  return `<div class="card notice-warn" style="margin-bottom:12px;"><p style="font-size:.88em;"><strong>Pay the auction fee to list again.</strong> You owe Viyafaari ${money(auctionFeeOwed(biz))} (5% of your auction win). Until it's paid you can't list new items.</p><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="openSheet('auctionFee')">Pay the fee</button></div>`;
 }
 function sheetAuctionFee(){
   const biz = currentBiz(); const due = auctionFeeOwed(biz); const list = auctionFeeOrders(biz);
   const st = DB.settings || {}; const hasBank = !!String(st.bankAccountNumber||'').trim();
   if(!due) return `<h2>Auction fee</h2><p class="muted">Nothing to pay. You can list items.</p><button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="closeSheet()">OK</button>`;
   return `<h2>Pay the auction fee</h2>
-    <p class="muted" style="font-size:.9em;">Maarukeytu takes 5% of every auction win. Pay ${money(due)} to list new items again.</p>
+    <p class="muted" style="font-size:.9em;">Viyafaari takes 5% of every auction win. Pay ${money(due)} to list new items again.</p>
     <div class="owe-list" style="margin-top:10px;">${list.map(o=>`<div class="owe-row"><span>Auction #${o.id.slice(-5).toUpperCase()} · ${money(o.total)}</span><span>${money(o.platformFeeDue)}</span></div>`).join('')}</div>
-    ${hasBank ? `<div class="acct-box" style="margin-top:12px;"><div class="lbl">Transfer ${money(due)} to</div><div class="val">${acctValHTML(st.bankAccountName, st.bankAccountNumber)}</div></div>` : `<p class="muted" style="font-size:.84em; margin-top:10px;">Maarukeytu's bank account isn't set yet. Ask Live support how to pay.</p>`}
-    <button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="openNewTicket(${escapeAttr(JSON.stringify({ topic:'payment', subject:'Auction fee '+money(due), body:'I transferred '+money(due)+' for the 5% Maarukeytu fee on my auction'+(list.length===1?'':'s')+' ('+list.map(o=>'#'+o.id.slice(-5).toUpperCase()).join(', ')+'). Seller: '+(biz&&biz.name||'') }))})">I've paid. Tell Maarukeytu</button>
-    <p class="muted" style="font-size:.8em; margin-top:8px;">You can list again once Maarukeytu marks it received.</p>`;
+    ${hasBank ? `<div class="acct-box" style="margin-top:12px;"><div class="lbl">Transfer ${money(due)} to</div><div class="val">${acctValHTML(st.bankAccountName, st.bankAccountNumber)}</div></div>` : `<p class="muted" style="font-size:.84em; margin-top:10px;">Viyafaari's bank account isn't set yet. Ask Live support how to pay.</p>`}
+    <button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="openNewTicket(${escapeAttr(JSON.stringify({ topic:'payment', subject:'Auction fee '+money(due), body:'I transferred '+money(due)+' for the 5% Viyafaari fee on my auction'+(list.length===1?'':'s')+' ('+list.map(o=>'#'+o.id.slice(-5).toUpperCase()).join(', ')+'). Seller: '+(biz&&biz.name||'') }))})">I've paid. Tell Viyafaari</button>
+    <p class="muted" style="font-size:.8em; margin-top:8px;">You can list again once Viyafaari marks it received.</p>`;
 }
 const CONDITIONS = { new:'New', like_new:'Like new', good:'Good', fair:'Fair' };
 function conditionLabel(k){ return CONDITIONS[k] || ''; }
@@ -8285,9 +8285,9 @@ function fmtDateTime(ms){ return new Date(ms).toLocaleString([], { day:'numeric'
 
 // Seller: status line on each item card.
 function itemStatusNoteHTML(i){
-  if(i.heldAt) return `<p class="item-status bad">On hold: a payment to Maarukeytu is overdue. Customers can't see it, and it will be deleted on ${holdDeleteText(i.heldAt)} unless you pay</p>`;
+  if(i.heldAt) return `<p class="item-status bad">On hold: a payment to Viyafaari is overdue. Customers can't see it, and it will be deleted on ${holdDeleteText(i.heldAt)} unless you pay</p>`;
   if(i.paused) return `<p class="item-status paused">Paused. Customers can't see it until you resume it</p>`;
-  if(i.approvalStatus==='pending') return `<p class="item-status wait">🕓 Waiting for Maarukeytu approval. Customers can't see it yet</p>`;
+  if(i.approvalStatus==='pending') return `<p class="item-status wait">🕓 Waiting for Viyafaari approval. Customers can't see it yet</p>`;
   if(i.approvalStatus==='rejected') return `<p class="item-status bad">✕ Not approved${i.approvalNote?`: ${escapeAttr(i.approvalNote)}`:''}. Edit it to send it again</p>`;
   if(isFeaturedNow(i)) return `<p class="item-status feat">⭐ Featured until ${fmtDateTime(i.featuredUntil)}</p>`;
   const req = DB.featuredRequests.find(r=>r.itemId===i.id && r.status==='pending');
@@ -8298,14 +8298,14 @@ function itemStatusNoteHTML(i){
 function editItemFeaturedHTML(item){
   const st = DB.settings;
   if(!isApprovedItem(item)) return `
-  <div class="feat-box"><h3>⭐ Feature this item</h3><p class="muted">You can feature it once Maarukeytu has approved it.</p></div>`;
+  <div class="feat-box"><h3>⭐ Feature this item</h3><p class="muted">You can feature it once Viyafaari has approved it.</p></div>`;
   const req = DB.featuredRequests.find(r=>r.itemId===item.id && r.status==='pending');
   const last = DB.featuredRequests.find(r=>r.itemId===item.id && r.status==='rejected');
   return `
   <div class="feat-box">
     <h3>⭐ Feature this item</h3>
     ${isFeaturedNow(item) ? `<p>Featured until <strong>${fmtDateTime(item.featuredUntil)}</strong>. You can extend it by another ${st.featuredDays} days.</p>` : `<p class="muted">Show it in the Featured section on the home page for ${st.featuredDays} days for ${money(st.featuredPrice)}. Featured items are shuffled every hour.</p>`}
-    ${req ? `<div class="card tight notice-info" style="margin-top:10px;"><p style="font-size:.88em;">Your request (${money(req.amount)}, ${req.paymentMethod==='swipe'?'Swipe':'bank transfer'}) is waiting for Maarukeytu approval.</p></div>`
+    ${req ? `<div class="card tight notice-info" style="margin-top:10px;"><p style="font-size:.88em;">Your request (${money(req.amount)}, ${req.paymentMethod==='swipe'?'Swipe':'bank transfer'}) is waiting for Viyafaari approval.</p></div>`
       : `${last && last.note ? `<p class="bulk-warn" style="margin-top:8px;">Last request wasn't approved: ${escapeAttr(last.note)}</p>` : ''}
     <button class="btn btn-outline" style="margin-top:10px;" onclick="openSheet('featureItem','${item.id}')">${isFeaturedNow(item)?'Extend':'Feature'} for ${st.featuredDays} days · ${money(st.featuredPrice)}</button>`}
   </div>`;
@@ -8322,10 +8322,10 @@ function sheetFeatureItem(){
     <div class="divider"></div>
     <div class="row between"><span class="muted">Price</span><strong class="price">${money(st.featuredPrice)}</strong></div>
   </div>
-  <p class="muted" style="font-size:.86em; margin:12px 0;">Pay Maarukeytu, then we check the payment and put your item on the Featured list. It starts when approved.</p>
+  <p class="muted" style="font-size:.86em; margin:12px 0;">Pay Viyafaari, then we check the payment and put your item on the Featured list. It starts when approved.</p>
   <div class="stack">
-    <div class="pay-option selected" aria-label="Bank transfer"><div class="ic">🏦</div><div class="txt"><h3>Bank transfer to Maarukeytu</h3><small>Upload your slip. We check it and approve</small></div></div>
-    ${SWIPE_ON ? `<div class="pay-option" style="opacity:.55;" aria-disabled="true"><div class="ic swipe-ic">S</div><div class="txt"><h3>Swipe</h3><small>Coming soon: Maarukeytu's Swipe payments aren't set up yet</small></div></div>` : ''}
+    <div class="pay-option selected" aria-label="Bank transfer"><div class="ic">🏦</div><div class="txt"><h3>Bank transfer to Viyafaari</h3><small>Upload your slip. We check it and approve</small></div></div>
+    ${SWIPE_ON ? `<div class="pay-option" style="opacity:.55;" aria-disabled="true"><div class="ic swipe-ic">S</div><div class="txt"><h3>Swipe</h3><small>Coming soon: Viyafaari's Swipe payments aren't set up yet</small></div></div>` : ''}
   </div>
   ${hasBank ? `
   ${(_slipExpect = { amount: Number(st.featuredPrice), account: st.bankAccountNumber }, '')}
@@ -8341,19 +8341,19 @@ function sheetFeatureItem(){
     ${slipCheckHTML()}
   </div>
   <button class="btn btn-primary slip-send${slipBlocked()?' is-off':''}" style="margin-top:14px;" onclick="submitFeaturedRequest('${item.id}')">Send for approval</button>`
-  : `<div class="card tight notice-warn" style="margin-top:12px;"><p style="font-size:.88em;">Maarukeytu hasn't added its bank account yet, so featured payments can't be made right now. Please try again later.</p></div>`}`;
+  : `<div class="card tight notice-warn" style="margin-top:12px;"><p style="font-size:.88em;">Viyafaari hasn't added its bank account yet, so featured payments can't be made right now. Please try again later.</p></div>`}`;
 }
 async function submitFeaturedRequest(itemId){
   const item = DB.items.find(i=>i.id===itemId); if(!item) return;
   if(!_slipData){ toast('Choose your transfer slip first','bad'); return; }
   if(!slipGate()) return;
   const req = { id:uid('feat'), item_id:item.id, business_id:item.businessId, amount:DB.settings.featuredPrice, days:DB.settings.featuredDays, payment_method:'bank_transfer', slip_url:_slipData };
-  if(!sb){ DB.featuredRequests.unshift(featReqFromRow({ ...req, status:'pending', created_at:new Date().toISOString() })); _slipData=null; closeSheet(); toast('Sent. Maarukeytu will check your payment'); render(); return; }
+  if(!sb){ DB.featuredRequests.unshift(featReqFromRow({ ...req, status:'pending', created_at:new Date().toISOString() })); _slipData=null; closeSheet(); toast('Sent. Viyafaari will check your payment'); render(); return; }
   if(!requireOnline()) return;
   const { data, error } = await sb.from('featured_requests').insert(req).select().single();
   if(error){ toast(/featured_request_pending/.test(error.message) ? 'This item already has a request waiting' : 'Could not send: '+error.message,'bad'); return; }
   DB.featuredRequests.unshift(featReqFromRow(data)); _slipData = null;
-  closeSheet(); toast('Sent. Maarukeytu will check your payment and feature it'); render();
+  closeSheet(); toast('Sent. Viyafaari will check your payment and feature it'); render();
 }
 
 // ---------- Header ads (2026-12-10, the owner's ask) ----------
@@ -8474,7 +8474,7 @@ function hdrAdOpen(id){
   else if(a.linkType==='url' && /^https?:\/\//i.test(a.linkValue)) window.open(a.linkValue, '_blank', 'noopener');
 }
 
-// Seller: buy a header ad (bank transfer slip to Maarukeytu, like Featured).
+// Seller: buy a header ad (bank transfer slip to Viyafaari, like Featured).
 let _hdrAdDraft = { url:'', title:'', linkType:'store', item:'', link:'', periods:1 };
 const HDR_AD_PERIODS = [1,2,3,4,6];
 function headerAdCardHTML(biz){
@@ -8494,14 +8494,14 @@ function sheetHeaderAd(){
   const total = d.periods * st.headerAdPrice;
   const stateRow = a => {
     const live = liveHeaderAds().includes(a);
-    const txt = live ? `On now until ${fmtDateTime(a.endsAt)}` : a.status==='pending' ? 'Waiting for Maarukeytu approval' : a.status==='rejected' ? `Not approved${a.note?': '+escapeAttr(a.note):''}` : `Ended ${a.endsAt?fmtDateTime(a.endsAt):''}`;
+    const txt = live ? `On now until ${fmtDateTime(a.endsAt)}` : a.status==='pending' ? 'Waiting for Viyafaari approval' : a.status==='rejected' ? `Not approved${a.note?': '+escapeAttr(a.note):''}` : `Ended ${a.endsAt?fmtDateTime(a.endsAt):''}`;
     return `<div class="had-row">${hdrAdMediaHTML(a.imageUrl, '', { still:true })}<div><strong>${a.title?escapeAttr(a.title):'Your ad'}</strong><small class="${live?'ok':a.status==='rejected'?'bad':''}">${txt}</small></div></div>`;
   };
   return `
   <h2>Advertise in the app header</h2>
   <p class="muted" style="font-size:.9em;">Your picture or video fills the main header of the app for <strong>${st.headerAdSeconds} seconds</strong>, every <strong>${st.headerAdEveryMin} minutes</strong>, for everyone using the app. Ads take turns in a shuffled order.</p>
   ${mine.length ? `<div class="had-list">${mine.slice(0,4).map(stateRow).join('')}</div>` : ''}
-  ${wait ? `<div class="card tight notice-info" style="margin-top:12px;"><p style="font-size:.88em;">Your ad (${money(wait.amount)}) is waiting for Maarukeytu to check the payment. It starts once approved.</p></div>` : `
+  ${wait ? `<div class="card tight notice-info" style="margin-top:12px;"><p style="font-size:.88em;">Your ad (${money(wait.amount)}) is waiting for Viyafaari to check the payment. It starts once approved.</p></div>` : `
   <div class="field" style="margin-top:14px;">
     <label>Picture or video</label>
     <div class="had-prev${d.url?' has':''}">${d.url ? `${hdrAdMediaHTML(d.url, '', { type:d.type, alt:'Your ad' })}<span class="hdr-ad-tag">Ad · ${escapeAttr(biz.name)}</span>` : `<span>A wide picture or a video of up to ${st.headerAdSeconds} seconds, about 2 : 1 (for example 1600 × 800). Keep words near the middle: the edges are cut on some screens. Videos play without sound.</span>`}</div>
@@ -8521,7 +8521,7 @@ function sheetHeaderAd(){
     <div class="divider"></div>
     <div class="row between"><span class="muted">Ad spots free now</span><strong>${free} of ${st.headerAdSlots}</strong></div>
   </div>
-  ${free<=0 ? `<p class="muted" style="font-size:.84em; margin-top:8px;">All spots are taken right now. Maarukeytu approves your ad when one frees up; it runs from then.</p>` : ''}
+  ${free<=0 ? `<p class="muted" style="font-size:.84em; margin-top:8px;">All spots are taken right now. Viyafaari approves your ad when one frees up; it runs from then.</p>` : ''}
   ${hasBank ? `
   ${(_slipExpect = { amount: Number(total), account: st.bankAccountNumber }, '')}
   <div class="acct-box" style="margin-top:12px;"><div class="lbl">Transfer ${money(total)} to</div><div class="val">${acctValHTML(st.bankAccountName, st.bankAccountNumber)}</div></div>
@@ -8536,8 +8536,8 @@ function sheetHeaderAd(){
     ${slipCheckHTML()}
   </div>
   <button class="btn btn-primary btn-block slip-send${slipBlocked()?' is-off':''}" style="margin-top:14px;" onclick="submitHeaderAd()">Send for approval</button>
-  <p class="muted" style="font-size:.8em; margin-top:8px;">Your ad starts when Maarukeytu has checked the payment and the picture.</p>`
-  : `<div class="card tight notice-warn" style="margin-top:12px;"><p style="font-size:.88em;">Maarukeytu hasn't added its bank account yet, so ads can't be paid right now. Please try again later.</p></div>`}`}`;
+  <p class="muted" style="font-size:.8em; margin-top:8px;">Your ad starts when Viyafaari has checked the payment and the picture.</p>`
+  : `<div class="card tight notice-warn" style="margin-top:12px;"><p style="font-size:.88em;">Viyafaari hasn't added its bank account yet, so ads can't be paid right now. Please try again later.</p></div>`}`}`;
 }
 async function onHdrAdFile(e){
   const f = (e.target.files||[])[0]; e.target.value = ''; if(!f) return;
@@ -8564,7 +8564,7 @@ async function submitHeaderAd(){
     DB.headerAds.unshift(hdrAdFromRow(data));
   }
   _slipData = null; _hdrAdDraft = { url:'', title:'', linkType:'store', item:'', link:'', periods:1 };
-  closeSheet(); toast('Sent. Maarukeytu will check your payment and put your ad on'); render();
+  closeSheet(); toast('Sent. Viyafaari will check your payment and put your ad on'); render();
 }
 
 // "Advertise in the header" from the shop side: sellers go to the sheet in
@@ -8841,9 +8841,9 @@ function adminSettingsTab(){
     ${SWIPE_ON ? `    <h3 style="margin-top:8px;">Swipe payments</h3>
     <label class="chk-row" style="margin:8px 0 6px;"><input type="checkbox" id="set_swipe" ${st.swipeEnabled?'checked':''}><span class="chk-circle">${'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-6"/></svg>'}</span><span>Swipe is set up. Offer Swipe at checkout for stores that connected it</span></label>
     <p class="muted" style="font-size:.84em; margin-bottom:12px;">Turn this on only after the Swipe server keys (SWIPE_TOKEN_URL and SWIPE_API_BASE_URL) are added in Supabase. While it's off, customers pay by bank transfer.</p>` : ''}
-    <h3 style="margin-top:8px;">Maarukeytu bank account</h3>
-    <p class="muted" style="font-size:.86em; margin:4px 0 10px;">Shown to stores paying Maarukeytu by bank transfer (item extensions, featured items, monthly bills).</p>
-    <div class="field"><label for="set_bank_name">Account name</label><input id="set_bank_name" value="${escapeAttr(st.bankAccountName||'')}" placeholder="e.g. Maarukeytu Pvt Ltd"></div>
+    <h3 style="margin-top:8px;">Viyafaari bank account</h3>
+    <p class="muted" style="font-size:.86em; margin:4px 0 10px;">Shown to stores paying Viyafaari by bank transfer (item extensions, featured items, monthly bills).</p>
+    <div class="field"><label for="set_bank_name">Account name</label><input id="set_bank_name" value="${escapeAttr(st.bankAccountName||'')}" placeholder="e.g. Viyafaari Pvt Ltd"></div>
     <div class="field"><label for="set_bank_no">Account number</label><input id="set_bank_no" inputmode="numeric" value="${escapeAttr(st.bankAccountNumber||'')}" placeholder="e.g. 7730000000000"></div>
     <h3 style="margin-top:18px;">Main header picture</h3>
     <p class="muted" style="font-size:.86em; margin:4px 0 10px;">The picture at the top of the app's Home. Leave it empty to use the island drawing. A wide photo works best (for example 1600×900).</p>
@@ -8876,7 +8876,7 @@ let _heroDraft = { url:'', loadedFrom:null };
 const SITE_IMAGES = [
   { key:'banner_auction', label:'Header slide 2 · Auctions', hint:'Wide photo, e.g. 1600×600' },
   { key:'banner_rental',  label:'Header slide 3 · Rentals',  hint:'Wide photo, e.g. 1600×600' },
-  { key:'promo_sell',     label:'Sell on Maarukeytu card',   hint:'Wide photo; the text sits on the left' },
+  { key:'promo_sell',     label:'Sell on Viyafaari card',   hint:'Wide photo; the text sits on the left' },
   { key:'promo_ride',     label:'Deliver on your island card', hint:'Wide photo; the text sits on the left' },
   { key:'sponsored_bg',   label:'Sponsored background',      hint:'Soft or light photos work best' },
   { key:'auth_art',       label:'Sign in / sign up picture', hint:'Tall or square photo; the name sits at the top' },
@@ -9228,7 +9228,7 @@ function bottomNav(role, active){
   const tabs = cfg[role].map(([scr,ic,label])=>`
     <button class="navbtn ${active===scr?'active':''}" aria-label="${label}" ${active===scr?'aria-current="page"':''} onclick="navTap('${scr}')"><span class="ic">${NAV_ICONS[scr]||ic}${(scr==='custCart' && cartCount>0)?`<span class="nav-badge">${cartCount>99?'99+':cartCount}</span>`:''}${(scr==='delHome' && jobCount>0)?`<span class="nav-badge">${jobCount>99?'99+':jobCount}</span>`:''}${(scr==='bizOrders' && bookingCount>0)?`<span class="nav-badge">${bookingCount>99?'99+':bookingCount}</span>`:''}</span><span class="navlbl">${label}</span></button>
   `).join('');
-  return `<div class="bottomnav ${role==='customer'?'compact':''}"><div class="glass bar"><button class="nav-brand" aria-label="Maarukeytu home" onclick="goHomeFromLogo()"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="site-logo-word">Maarukeytu</span></button>${tabs}</div></div>`;
+  return `<div class="bottomnav ${role==='customer'?'compact':''}"><div class="glass bar"><button class="nav-brand" aria-label="Viyafaari home" onclick="goHomeFromLogo()"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="site-logo-word">Viyafaari</span></button>${tabs}</div></div>`;
 }
 
 function wrapShell(role, active, contentHTML, extra=''){
@@ -9249,7 +9249,7 @@ function wrapShell(role, active, contentHTML, extra=''){
 }
 
 function toggleDrawer(v){ state.drawerOpen = v; render(); }
-// The Maarukeytu logo always goes back to Home: the shop front for
+// The Viyafaari logo always goes back to Home: the shop front for
 // customers (search and filters cleared), the dashboard / jobs list for
 // stores and riders. Scrolls to the top.
 function goHomeFromLogo(){
@@ -9480,7 +9480,7 @@ function sheetSellerSignup(){
   <div class="field"><label>Island</label>${islandPickerHTML('ps_isl', 'Malé', null)}</div>
   <div class="field"><label>Bank account number</label><input id="ps_acc" inputmode="numeric" placeholder="77700001234567"></div>
   <div class="field"><label>Account holder name</label><input id="ps_accname" placeholder="As on your bank account"></div>
-  <p class="muted" style="font-size:.8em;">List up to ${PERSONAL_ITEM_LIMIT} items for free. Want to sell more? Register a store: ${STORE_ITEM_LIMIT} items free, and paid extensions after that. Buyers pay you by bank transfer${APP_FEE_ON ? `; Maarukeytu keeps ${Math.round(PLATFORM_FEE_RATE*100)}% of each paid sale, billed once a month` : ''}.</p>
+  <p class="muted" style="font-size:.8em;">List up to ${PERSONAL_ITEM_LIMIT} items for free. Want to sell more? Register a store: ${STORE_ITEM_LIMIT} items free, and paid extensions after that. Buyers pay you by bank transfer${APP_FEE_ON ? `; Viyafaari keeps ${Math.round(PLATFORM_FEE_RATE*100)}% of each paid sale, billed once a month` : ''}.</p>
   <button class="btn btn-primary" style="margin-top:14px;" onclick="submitSellerSignup()">Continue to add your item</button>`;
 }
 async function submitSellerSignup(){
@@ -9595,7 +9595,7 @@ function catChecklistHTML(idPrefix, selectedCats){
   <div class="field" id="${idPrefix}_otherWrap" style="margin-top:8px;${otherChecked?'':' display:none;'}">
     <label>What kind of business is it?</label>
     <input id="${idPrefix}_otherName" placeholder="e.g. Boat charters" maxlength="40">
-    <p class="muted" style="font-size:.78em; margin-top:5px;">We'll pass this along to the Maarukeytu team to consider adding as a real category.</p>
+    <p class="muted" style="font-size:.78em; margin-top:5px;">We'll pass this along to the Viyafaari team to consider adding as a real category.</p>
   </div>`;
 }
 function toggleCatCheck(el){
@@ -9723,7 +9723,7 @@ function ticketRefLabel(t){ return t.orderId ? `Order #${String(t.orderId).slice
 function sheetSupport(){
   const list = _support.tickets.filter(t=>isAdminView() || t.userId===state.customerId || !sb);
   return `<h2>Live support</h2>
-  <p class="muted" style="margin-bottom:12px;">Ask Maarukeytu anything about an order, a payment, a delivery or your account. We reply here.</p>
+  <p class="muted" style="margin-bottom:12px;">Ask Viyafaari anything about an order, a payment, a delivery or your account. We reply here.</p>
   <button class="btn btn-primary" onclick="openNewTicket()">＋ New ticket</button>
   <h3 style="margin:18px 0 8px;">Your tickets</h3>
   ${!_support.loaded ? `<p class="muted">Loading…</p>` : list.length ? list.map(t=>`
@@ -9786,7 +9786,7 @@ function ticketThreadHTML(id){
   const them = ({business:'Store',delivery:'Rider',customer:'Customer'}[t.role]) || 'Customer';
   if(!msgs) return `<p class="muted">Loading…</p>`;
   return msgs.map(m=>`<div class="sup-msg ${m.fromAdmin?'them':'me'}">
-      <div class="sup-who">${m.fromAdmin?'Maarukeytu support':(isAdminView()?them:'You')} · ${new Date(m.createdAt).toLocaleString([], { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
+      <div class="sup-who">${m.fromAdmin?'Viyafaari support':(isAdminView()?them:'You')} · ${new Date(m.createdAt).toLocaleString([], { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</div>
       ${m.body ? `<div class="sup-body">${escapeAttr(m.body).replace(/\n/g,'<br>')}</div>` : ''}
       ${m.attachment ? `<div class="sup-att" data-att="${m.id}"><p class="muted" style="font-size:.8em;">Opening slip…</p></div>` : ''}
     </div>`).join('') || `<p class="muted">No messages yet.</p>`;
@@ -9849,7 +9849,7 @@ function isAdminView(){ return !!(typeof isAdminMode === 'function' ? isAdminMod
 /* =================== BANK ACCOUNTS (stores + riders) =================== */
 // Stores and riders must give a bank account before doing anything on the app,
 // so payments to each other go straight to an account: the store pays riders'
-// delivery fees to the rider's account and Maarukeytu's fees to Maarukeytu.
+// delivery fees to the rider's account and Viyafaari's fees to Viyafaari.
 // Riders never collect cash, so they never owe a store anything.
 // Riders' accounts are in rider_bank_accounts (readable by the rider, admins,
 // and stores the rider has delivered for), not on the public rider row.
@@ -9987,7 +9987,7 @@ function applyDeepLink(search){
   if(storeId){
     const b = DB.businesses.find(x=>x.id===storeId);
     if(b){ state.role = 'customer'; go('custStore', { browseBizId:b.id, storeTab:'buyNow' }); return; }
-    toast('That store is no longer on Maarukeytu','bad');
+    toast('That store is no longer on Viyafaari','bad');
   }
 }
 // A tapped push notification (?n=…, see sw.js and the push triggers).
@@ -10016,7 +10016,7 @@ function headsUpItems(){
   const out = [];
   if(!sb || !state.authed || !state.customerId) return out;
   customerNotifications().filter(n=>!notifIsSeen(n)).forEach(n=>out.push({
-    key:'n:'+notifKey(n), title:n.tag || 'Maarukeytu.app', body:n.text, icon:n.icon,
+    key:'n:'+notifKey(n), title:n.tag || 'Viyafaari.app', body:n.text, icon:n.icon,
     open:()=>{ markNotifsSeen([n]); openNotif(n.id, n.itemId); } }));
   DB.businesses.filter(b=>b.ownerId===state.customerId && !b.deletedAt).forEach(b=>{
     DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o) && o.customerId!==state.customerId).forEach(o=>{
@@ -10083,11 +10083,11 @@ function shareData(kind, id){
     const it = DB.items.find(i=>i.id===id); if(!it) return null;
     const biz = DB.businesses.find(b=>b.id===it.businessId);
     const price = it.listingType==='auction' ? 'Auction' : it.listingType==='rental' ? itemPriceLine(it) : money(effectivePrice(it));
-    return { title: it.name, text: `${it.name} · ${price}${biz?` at ${biz.name}`:''} on Maarukeytu`, url: shareLink('item', id), image: itemImages(it)[0] || '' };
+    return { title: it.name, text: `${it.name} · ${price}${biz?` at ${biz.name}`:''} on Viyafaari`, url: shareLink('item', id), image: itemImages(it)[0] || '' };
   }
   const b = DB.businesses.find(x=>x.id===id); if(!b) return null;
   const n = DB.items.filter(i=>i.businessId===b.id && isApprovedItem(i)).length;
-  return { title: b.name, text: `Shop ${b.name} on Maarukeytu${n?` · ${n} item${n===1?'':'s'}`:''}${b.island?` · ${bizIsland(b)}`:''}`, url: shareLink('store', id), image: b.logoUrl || '', logo: true };
+  return { title: b.name, text: `Shop ${b.name} on Viyafaari${n?` · ${n} item${n===1?'':'s'}`:''}${b.island?` · ${bizIsland(b)}`:''}`, url: shareLink('store', id), image: b.logoUrl || '', logo: true };
 }
 let _shareTarget = null;
 // A shared item / store always sends its own link (i/<id>/, s/<id>/) (2026-12-11,
@@ -10558,7 +10558,7 @@ function renderBizHome(biz,t){
       ${auctionSellerNoticeHTML(biz)}
       ${extensionNoticeHTML(biz)}
       ${isPersonal(biz) && personalListingBlocked(biz) ? `<div style="margin-bottom:12px;">${auctionFeeNoticeHTML(biz)}</div>` : ''}
-      ${SWIPE_ON && biz.swipeConnected && !swipeLive() ? `<div class="card tight notice-info" style="margin-bottom:10px;"><p style="font-size:.86em;">Your Swipe account is saved. Customers will see Swipe once Maarukeytu switches Swipe payments on; until then they pay you by bank transfer.</p></div>` : ''}
+      ${SWIPE_ON && biz.swipeConnected && !swipeLive() ? `<div class="card tight notice-info" style="margin-bottom:10px;"><p style="font-size:.86em;">Your Swipe account is saved. Customers will see Swipe once Viyafaari switches Swipe payments on; until then they pay you by bank transfer.</p></div>` : ''}
       <div class="row" style="gap:10px; margin:0 0 18px;">
         <button class="glass card tight stat-tile stat-btn" style="flex:1; text-align:center;" onclick="go('bizItems', { bizType:'all' })"><h1 style="font-size:1.5em;">${myItems.length}</h1><div class="muted" style="font-size:.78em;">Items listed</div></button>
         <button class="glass card tight stat-tile stat-btn" style="flex:1; text-align:center;" onclick="go('bizOrders', { bizOrdersFilter:'' })"><h1 style="font-size:1.5em;">${activeOrders}</h1><div class="muted" style="font-size:.78em;">Active orders</div></button>
@@ -11142,7 +11142,7 @@ function itemCatFieldHTML(idPrefix, selectedCat, otherNameVal){
   <div class="field" id="${idPrefix}_catOtherWrap" style="${isOther?'':'display:none;'}">
     <label>What kind of item is it?</label>
     <input id="${idPrefix}_cat_other" placeholder="e.g. Boat charters" maxlength="40" value="${escapeAttr(otherNameVal||'')}">
-    <p class="muted" style="font-size:.78em; margin-top:5px;">Shown to buyers as "Other" until the Maarukeytu team approves it as a real category.</p>
+    <p class="muted" style="font-size:.78em; margin-top:5px;">Shown to buyers as "Other" until the Viyafaari team approves it as a real category.</p>
   </div>`;
 }
 function toggleItemCatOther(sel){
@@ -11232,7 +11232,7 @@ function sheetAddItem(){
     <div class="field"${personal?' style="display:none;"':''}><label>Sale ends (optional)</label><div class="dt-clip"><input id="i_disc_until" type="datetime-local"></div><p class="muted hint">Shows a countdown to buyers. Leave empty to keep the sale on.</p></div>
   </div>
   <div id="auctionFields" class="hidden">
-    ${personal ? `<p class="muted" style="font-size:.82em; margin-bottom:10px;">You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Maarukeytu takes 5% of the winning price; until it's paid you can't list new items.</p>` : ''}
+    ${personal ? `<p class="muted" style="font-size:.82em; margin-bottom:10px;">You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Viyafaari takes 5% of the winning price; until it's paid you can't list new items.</p>` : ''}
     <div class="field"><label>Starting price (MVR)</label><input id="i_start_price" type="number" placeholder="0.00"></div>
     <div class="field"><label>Bid increment (MVR)</label><input id="i_bid_increment" type="number" placeholder="5.00"></div>
     <div class="field"><label for="i_auc_end">Auction ends</label>
@@ -11423,7 +11423,7 @@ async function submitAddItem(){
     }
   }
   _itemPhotoFile = null;
-  closeSheet(); toast(sb ? (isPersonal(biz) ? 'Item sent. Buyers see it once Maarukeytu approves it' : 'Item added. It shows to customers once Maarukeytu approves it') : (listingType==='auction' ? 'Auction listed!' : 'Item added')); render();
+  closeSheet(); toast(sb ? (isPersonal(biz) ? 'Item sent. Buyers see it once Viyafaari approves it' : 'Item added. It shows to customers once Viyafaari approves it') : (listingType==='auction' ? 'Auction listed!' : 'Item added')); render();
 }
 
 // ---------- Upload a list of items (CSV template) ----------
@@ -11725,7 +11725,7 @@ async function onBulkFile(ev){
   const rows = parseCSV(text);
   if(rows.length<2){ _bulk = { fileName:f.name, rows:[], fatal:'The file has no item rows under the header.' }; render(); return; }
   const header = rows[0].map(h=>String(h).trim().toLowerCase().replace(/\s+/g,'_').replace(/[^a-z_]/g,''));
-  if(!header.includes('name')){ _bulk = { fileName:f.name, rows:[], fatal:'This doesn’t look like the Maarukeytu template: there’s no "name" column. Download the template and copy your items into it.' }; render(); return; }
+  if(!header.includes('name')){ _bulk = { fileName:f.name, rows:[], fatal:'This doesn’t look like the Viyafaari template: there’s no "name" column. Download the template and copy your items into it.' }; render(); return; }
   const biz = currentBiz();
   const out = rows.slice(1).map((r,i)=>{ const data={}; header.forEach((h,j)=>{ if(h) data[h]=r[j]; }); return bulkBuildRow(data, i+2, biz.id); });
   bulkMarkDuplicates(out, biz.id);
@@ -11854,7 +11854,7 @@ function itemSaveErrText(msg){
   if(/photo_in_use/.test(msg)) return `Its photo file is already used for “${(msg.split('photo_in_use:')[1]||'another item').trim()}”`;
   if(/item_limit_reached/.test(msg)) return `Your store has reached its ${storeItemLimit(currentBiz())}-item limit`;
   if(/store_bank_required/.test(msg)) return 'Add your store bank account in Settings first';
-  if(/auction_fee_unpaid/.test(msg)) return 'Pay the 5% auction fee to Maarukeytu first';
+  if(/auction_fee_unpaid/.test(msg)) return 'Pay the 5% auction fee to Viyafaari first';
   if(/personal_auction_monthly/.test(msg)) return `Only ${PERSONAL_AUCTIONS_PER_MONTH} auction a month for a personal seller`;
   if(/Failed to fetch|NetworkError|network/i.test(msg)) return 'No connection. Try again';
   return msg || 'Could not save';
@@ -11958,7 +11958,7 @@ async function submitBulkItems(){
   const extra = `${replaced?` · ${replaced} replaced`:''}${photoFails?` · ${photoFails} photo${photoFails===1?'':'s'} didn't upload, add ${photoFails===1?'it':'them'} in Edit item`:''}`;
   if(!failedRows.length){
     _bulk = null; _bulkPhotos = {}; if(sb){ _bulkThumbs.forEach(u=>URL.revokeObjectURL(u)); _bulkThumbs = new Map(); } closeSheet();
-    toast(`${added} item${added===1?'':'s'} added${extra}${sb?'. They show to customers once Maarukeytu approves them':''}`, photoFails?'bad':undefined); render();
+    toast(`${added} item${added===1?'':'s'} added${extra}${sb?'. They show to customers once Viyafaari approves them':''}`, photoFails?'bad':undefined); render();
     return;
   }
   _bulkResult = { added, replaced, failed: failedRows.length };
@@ -12822,7 +12822,7 @@ async function approveOrderPayment(id){
 // Cash orders (rider owes the store) and bank-transfer orders (the store now
 // owes the rider, once delivered) are opposite directions of the same "settle
 // up with the delivery partner" job, so both sections live on this one screen.
-// Payouts: what the store owes. Maarukeytu's fee on each paid order
+// Payouts: what the store owes. Viyafaari's fee on each paid order
 // (platform_fee_due until an admin marks it settled in Admin -> Fees) and each
 // rider's delivery fee after delivery (payout_status 'pending' until the store
 // marks it paid). Riders never collect cash, so there's no cash section.
@@ -12840,26 +12840,26 @@ function renderBizPayouts(biz){
   const st = DB.settings || {};
   const hasBank = !!String(st.bankAccountNumber||'').trim();
   document.getElementById('app').innerHTML = wrapShell('business','bizPayouts', `
-    ${topbar('Payouts', showRiders ? 'What you owe Maarukeytu and riders' : 'What you owe Maarukeytu')}
+    ${topbar('Payouts', showRiders ? 'What you owe Viyafaari and riders' : 'What you owe Viyafaari')}
     <div style="padding:4px 0 0;">
       <div class="owe-sum">
-        <div class="owe-tile ${feeTotal>0?'due':''}"><span>You owe Maarukeytu</span><strong>${money(feeTotal)}</strong><small>${feeDue.length} order${feeDue.length===1?'':'s'}</small></div>
+        <div class="owe-tile ${feeTotal>0?'due':''}"><span>You owe Viyafaari</span><strong>${money(feeTotal)}</strong><small>${feeDue.length} order${feeDue.length===1?'':'s'}</small></div>
         ${showRiders ? `<div class="owe-tile ${riderTotal>0?'due':''}"><span>You owe riders</span><strong>${money(riderTotal)}</strong><small>${riderDue.length} deliver${riderDue.length===1?'y':'ies'}</small></div>` : ''}
       </div>
 
       ${billsSectionHTML(biz)}
 
       <div class="section" style="margin-top:18px;">
-        <div class="section-head"><h2>Pay Maarukeytu</h2></div>
+        <div class="section-head"><h2>Pay Viyafaari</h2></div>
         ${feeTotal>0 ? `
         <div class="glass card">
-          <p class="muted" style="font-size:.86em;">Maarukeytu's fee on your paid orders. Transfer the total, then tell us so we can mark it paid.</p>
-          ${hasBank ? `<div class="acct-box" style="margin-top:10px;"><div class="lbl">Transfer ${money(feeTotal)} to</div><div class="val">${acctValHTML(st.bankAccountName, st.bankAccountNumber)}</div></div>` : `<p class="muted" style="font-size:.84em; margin-top:8px;">Maarukeytu's bank account isn't set yet. Ask Live support how to pay.</p>`}
-          <button class="btn btn-primary" style="margin-top:12px;" onclick="openNewTicket(${escapeAttr(JSON.stringify({ topic:'payment', subject:'Fee payment '+money(feeTotal), body:'I transferred '+money(feeTotal)+' for the Maarukeytu fees on '+feeDue.length+' order'+(feeDue.length===1?'':'s')+'. Store: '+biz.name }))})">I've paid. Tell Maarukeytu</button>
+          <p class="muted" style="font-size:.86em;">Viyafaari's fee on your paid orders. Transfer the total, then tell us so we can mark it paid.</p>
+          ${hasBank ? `<div class="acct-box" style="margin-top:10px;"><div class="lbl">Transfer ${money(feeTotal)} to</div><div class="val">${acctValHTML(st.bankAccountName, st.bankAccountNumber)}</div></div>` : `<p class="muted" style="font-size:.84em; margin-top:8px;">Viyafaari's bank account isn't set yet. Ask Live support how to pay.</p>`}
+          <button class="btn btn-primary" style="margin-top:12px;" onclick="openNewTicket(${escapeAttr(JSON.stringify({ topic:'payment', subject:'Fee payment '+money(feeTotal), body:'I transferred '+money(feeTotal)+' for the Viyafaari fees on '+feeDue.length+' order'+(feeDue.length===1?'':'s')+'. Store: '+biz.name }))})">I've paid. Tell Viyafaari</button>
           <details class="owe-list"><summary>Fees by order (${feeDue.length})</summary>
             ${feeDue.map(o=>`<button class="owe-row" onclick="openOrderDetailBiz('${o.id}')"><span>#${o.id.slice(-5).toUpperCase()} · ${fmtDateShort(new Date(o.createdAt).toISOString().slice(0,10))}</span><span>${money(o.platformFeeDue)}</span></button>`).join('')}
           </details>
-        </div>` : `<div class="empty"><span class="ic">✅</span>Nothing owed to Maarukeytu${feePaid.length?` · ${feePaid.length} fee${feePaid.length===1?'':'s'} paid`:''}</div>`}
+        </div>` : `<div class="empty"><span class="ic">✅</span>Nothing owed to Viyafaari${feePaid.length?` · ${feePaid.length} fee${feePaid.length===1?'':'s'} paid`:''}</div>`}
       </div>
 
       ${showRiders ? `<div class="section" style="margin-top:22px;">
@@ -12928,7 +12928,7 @@ async function markPayoutPaid(id){
 // account fields from before, so this is the one place to manage the store.
 // Shown at the very top of every role's settings sheet - one shared constant
 // so it only ever needs bumping in one place.
-const APP_VERSION = 'Maarukeytu v1.0';
+const APP_VERSION = 'Viyafaari v1.0';
 function settingsSectionLabel(text){
   return `<p class="muted" style="font-size:.78em; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin:18px 0 8px;">${text}</p>`;
 }
@@ -12941,10 +12941,10 @@ function editStoreBank(){
 function bizPaymentInfoHTML(biz){
   const feesDue = round2(DB.orders.filter(o=>o.businessId===biz.id && o.platformFeeDue!=null && !o.feeSettledAt).reduce((s,o)=>s+o.platformFeeDue,0));
   const txt = SWIPE_ON && biz.swipeConnected
-    ? 'Customers pay you by bank transfer or Swipe. Maarukeytu keeps 1% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Maarukeytu\'s fee each month.'
-    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Maarukeytu keeps 1% of each paid order (5% on auction wins), billed once a month.' : 'Maarukeytu takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
+    ? 'Customers pay you by bank transfer or Swipe. Viyafaari keeps 1% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Viyafaari\'s fee each month.'
+    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Viyafaari keeps 1% of each paid order (5% on auction wins), billed once a month.' : 'Viyafaari takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
   return `<p class="muted" style="font-size:.84em; margin:0 0 10px;">${txt}</p>
-  ${feesDue>0 ? `<div class="row between" style="margin:0 0 10px;"><span class="muted">Fees due to Maarukeytu</span><strong>${money(feesDue)}</strong></div>` : ''}
+  ${feesDue>0 ? `<div class="row between" style="margin:0 0 10px;"><span class="muted">Fees due to Viyafaari</span><strong>${money(feesDue)}</strong></div>` : ''}
   ${SWIPE_ON ? `<button type="button" class="btn btn-outline btn-sm" style="margin-bottom:12px;" onclick="openSheet('connectSwipe')">${biz.swipeConnected ? 'Update Swipe' : 'Connect Swipe (optional)'}</button>` : ''}`;
 }
 function sheetBizSettings(){
@@ -12999,7 +12999,7 @@ const STORE_BUSY_TEXT = {
   refunds:'Refunds you still owe customers. Mark them refunded first',
   bookings:'Rental bookings waiting or coming up. Decline or finish them first',
   auctions:'Auctions still running with bids. Wait until they end',
-  fees:'Maarukeytu fees or a monthly bill not paid yet. Pay them first'
+  fees:'Viyafaari fees or a monthly bill not paid yet. Pay them first'
 };
 let _delStore = { busy:null, typed:'', working:false };
 async function openDeleteStore(){
@@ -13346,7 +13346,7 @@ function homeScreenTipHTML(){
   let seen = false; try{ seen = localStorage.getItem('mx_hs_tip') === '1'; }catch(e){}
   if(seen || isDesktop() || !oldHomeScreenInstall()) return '';
   return `<div class="hs-tip" role="note">
-    <div><strong>Get the full-screen look</strong><p>Remove Maarukeytu from your Home Screen, open it in Safari, then tap <b>Share</b> → <b>Add to Home Screen</b>. The header will reach the top of the screen.</p></div>
+    <div><strong>Get the full-screen look</strong><p>Remove Viyafaari from your Home Screen, open it in Safari, then tap <b>Share</b> → <b>Add to Home Screen</b>. The header will reach the top of the screen.</p></div>
     <button class="hs-tip-x" aria-label="Close tip" onclick="try{localStorage.setItem('mx_hs_tip','1')}catch(e){} this.closest('.hs-tip').remove()">✕</button>
   </div>`;
 }
@@ -14013,7 +14013,7 @@ function renderCustProfile(){
       <section class="pf-hero">
         <div class="pf-av">${escapeAttr((name||'?').trim().charAt(0).toUpperCase())}</div>
         <div style="flex:1; min-width:0;">
-          <h2 class="pf-name">${escapeAttr(signedIn ? name : 'Welcome to Maarukeytu')}</h2>
+          <h2 class="pf-name">${escapeAttr(signedIn ? name : 'Welcome to Viyafaari')}</h2>
           <p class="pf-mail">${signedIn ? escapeAttr(email || 'Signed in') : 'Sign in to see your orders, favourites and reviews'}</p>
           ${def ? `<p class="pf-mail">📍 ${escapeAttr(def.island || def.zone || '')}${def.address?' · '+escapeAttr(def.address):''}</p>` : ''}
         </div>
@@ -14054,9 +14054,9 @@ function renderCustProfile(){
       </section>
 
       <section class="pf-card">
-        <h3>Earn with Maarukeytu</h3>
+        <h3>Earn with Viyafaari</h3>
         <div class="pf-earn">
-          <button class="pf-earn-b sell" onclick="${myBiz.length ? 'goToOwnedBusiness()' : "enterRole('business')"}"><span aria-hidden="true">🏪</span><strong>${myBiz.length ? 'Your store' : 'Sell on Maarukeytu'}</strong><small>${myBiz.length ? escapeAttr(myBiz[0].name) : 'Open a store and list items'}</small></button>
+          <button class="pf-earn-b sell" onclick="${myBiz.length ? 'goToOwnedBusiness()' : "enterRole('business')"}"><span aria-hidden="true">🏪</span><strong>${myBiz.length ? 'Your store' : 'Sell on Viyafaari'}</strong><small>${myBiz.length ? escapeAttr(myBiz[0].name) : 'Open a store and list items'}</small></button>
           ${DELIVERY_ON ? `<button class="pf-earn-b ride" onclick="${myDel.length ? 'goToOwnedDelivery()' : "enterRole('delivery')"}"><span aria-hidden="true">🛵</span><strong>${myDel.length ? 'Your deliveries' : 'Deliver with us'}</strong><small>${myDel.length ? 'Jobs and payouts' : 'Earn per delivery'}</small></button>` : ''}
         </div>
       </section>
@@ -15344,7 +15344,7 @@ function pushSettingHTML(){
   const p = Notification.permission;
   if(!pushSupported() && p !== 'granted'){
     return /iPhone|iPad/.test(navigator.userAgent) && !isStandaloneApp()
-      ? `<div class="field"><label>Notifications</label><p class="muted" style="font-size:.86em;">Add Maarukeytu to your Home Screen (Share, then Add to Home Screen) and open it from there to get notifications.</p></div>` : '';
+      ? `<div class="field"><label>Notifications</label><p class="muted" style="font-size:.86em;">Add Viyafaari to your Home Screen (Share, then Add to Home Screen) and open it from there to get notifications.</p></div>` : '';
   }
   const on = !pushTurnedOff() && p !== 'denied';
   return `<div class="field"><label id="pushSwLbl">Notifications</label>
@@ -15409,10 +15409,10 @@ const HERO_SCENE_SVG = `<div class="hero-scene" aria-hidden="true"><svg viewBox=
   <path d="M0 104 Q 30 98 60 104 T 120 104 T 180 104 T 240 104 T 300 104 T 360 104" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
 </svg></div>`;
 // Logo mark: a wave over a lagoon tile.
-// The Maarukeytu mark (2026-12-04, the owner's pick): a market stall - a striped
+// The Viyafaari mark (2026-12-04, the owner's pick): a market stall - a striped
 // awning over a shopfront whose two arched doorways form a lowercase m - on
 // the lagoon.
-// Maarukeytu is Dhivehi for market. Gold on a bronze tile (the tile is the
+// Viyafaari is Dhivehi for market. Gold on a bronze tile (the tile is the
 // container's CSS background, so the SVG has no ids and works many times
 // on one page). icons/ hold the same design as PNGs.
 const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 80V52H76V80H69V64a8 8 0 0 0-16 0V80H47V64a8 8 0 0 0-16 0V80Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
@@ -15430,11 +15430,11 @@ function homeHeaderHTML(){
         <button class="iconbtn" aria-label="Notifications" style="position:relative;" onclick="event.stopPropagation(); toggleNotifDropdown()">${ICON_BELL}${hasUnread?`<span class="notif-dot"></span>`:''}</button>
         ${state.notifOpen ? notifDropdownHTML(notifs) : ''}
       </div>
-      <button class="brand-mark" aria-label="Maarukeytu home" onclick="goHomeFromLogo()">${BRAND_MARK_SVG}</button>
+      <button class="brand-mark" aria-label="Viyafaari home" onclick="goHomeFromLogo()">${BRAND_MARK_SVG}</button>
     </div>
   </div>`;
 }
-// The "Maarukeytu" wordmark slides up and fades out as the Home screen is
+// The "Viyafaari" wordmark slides up and fades out as the Home screen is
 // scrolled (the hamburger/bell either side stay put, since the header itself is
 // sticky) - a direct style update on scroll rather than a render(), both because
 // scroll fires far too often to re-render on and because a render would wipe
@@ -15821,7 +15821,7 @@ function phHeaderHTML(){
   const hasUnread = notifs.some(n=>!notifIsSeen(n));
   return `<header class="ph-head${pageScrollY() > 4 ? ' scrolled' : ''}" id="phHead">
     <div class="ph-row">
-      <button class="ph-logo brand-mark" aria-label="Maarukeytu.app home" onclick="goHomeFromLogo()">${BRAND_MARK_SVG}</button>
+      <button class="ph-logo brand-mark" aria-label="Viyafaari.app home" onclick="goHomeFromLogo()">${BRAND_MARK_SVG}</button>
       <div class="ph-acts">
         ${workModeButtonsHTML()}
         <div style="position:relative;">
@@ -15897,10 +15897,10 @@ function homeMiniHeaderHTML(){
   const p = keep ? Math.max(_miniP, 1) : _miniP;
   const photo = phoneHeroPhoto();
   return `<div class="home-mini ${p>=0?'show':''} ${photo?'has-photo':''}" id="homeMini" style="--p:${Math.max(0,p)};${photo?`--hero-img:url('${escapeAttr(photo)}')`:''}">
-    <button class="mini-mark mini-word ${photo?'glass-word':''}" aria-label="Maarukeytu home" onclick="goHomeFromLogo()" ${p<0.5?'tabindex="-1"':''} style="opacity:${p>=1?1:0}">Maarukeytu.app</button>
+    <button class="mini-mark mini-word ${photo?'glass-word':''}" aria-label="Viyafaari home" onclick="goHomeFromLogo()" ${p<0.5?'tabindex="-1"':''} style="opacity:${p>=1?1:0}">Viyafaari.app</button>
     ${homeSearchRowHTML('mini')}
   </div>
-  <div class="word-fly ${photo?'glass-word':''}" id="wordFly" aria-hidden="true">Maarukeytu.app</div>`;
+  <div class="word-fly ${photo?'glass-word':''}" id="wordFly" aria-hidden="true">Viyafaari.app</div>`;
 }
 function updateHomeMiniHeader(){
   const el = document.getElementById('homeMini'); if(!el) return;
@@ -16816,7 +16816,7 @@ function renderCustHome(){
   setTimeout(updatePhHeader, 0);
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     ${phHeaderHTML()}
-    <h1 class="ph-sr">Maarukeytu.app</h1>
+    <h1 class="ph-sr">Viyafaari.app</h1>
     <div class="ph-home">
       ${phBannerHTML()}
       ${heroTabsHTML()}
@@ -16871,7 +16871,7 @@ function siteHeaderHTML(active){
           : `<span>Hi! <button class="ulink" onclick="openSheet('signIn')">Sign in</button> or <button class="ulink" onclick="openSheet('signIn')">register</button></span>`}
         <button class="utext" onclick="deskListing('auction')">Auctions</button>
         <button class="utext" onclick="deskListing('rental')">Rentals</button>
-        ${myStores().length ? `<button class="utext strong mode-pc" onclick="switchToStoreMode()">🏪 My store${countBubbleHTML(myStoresAlertCount())}</button>` : `<button class="utext" onclick="enterRole('business')">Sell on Maarukeytu</button>`}
+        ${myStores().length ? `<button class="utext strong mode-pc" onclick="switchToStoreMode()">🏪 My store${countBubbleHTML(myStoresAlertCount())}</button>` : `<button class="utext" onclick="enterRole('business')">Sell on Viyafaari</button>`}
         ${!DELIVERY_ON ? '' : myRiderProfiles().length ? `<button class="utext strong" onclick="switchToRiderMode()">🛵 Deliveries</button>` : `<button class="utext" onclick="enterRole('delivery')">Deliver with us</button>`}
       </div>
       <div class="site-util-right">
@@ -16883,7 +16883,7 @@ function siteHeaderHTML(active){
       </div>
     </div></div>
     <div class="site-main"><div class="site-wrap">
-      <button class="site-logo" onclick="goHomeFromLogo()" aria-label="Maarukeytu.app home"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="site-logo-word">Maarukeytu.app</span></button>
+      <button class="site-logo" onclick="goHomeFromLogo()" aria-label="Viyafaari.app home"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="site-logo-word">Viyafaari.app</span></button>
       <div class="site-search">
         <span class="ss-ic" aria-hidden="true">${ICON_SEARCH}</span>
         <input id="homeSearchInput" placeholder="Search items or stores" value="${escapeAttr(state.homeSearch||'')}" oninput="deskSearch(this.value)" aria-label="Search">
@@ -16955,7 +16955,7 @@ function deskBannerHTML(){
   return `
   <section class="desk-banner tone-${b.tone} ${photo?'has-photo':''}" aria-roledescription="carousel" onpointerenter="if(event.pointerType==='mouse') _deskBannerHold=true" onpointerleave="_deskBannerHold=false" ${photo?`style="--hero-img:url('${escapeAttr(photo)}')"`:''}>
     <div class="db-copy">
-      ${b.art==='scene' ? `<div class="db-brand" aria-hidden="true"><div class="db-word ${photo?'glass-word':''}">Maarukeytu.app</div></div>` : ''}
+      ${b.art==='scene' ? `<div class="db-brand" aria-hidden="true"><div class="db-word ${photo?'glass-word':''}">Viyafaari.app</div></div>` : ''}
       <h1>${b.title}</h1>
       <p>${b.text}</p>
       <button class="db-cta" onclick="${b.act}">${b.cta}</button>
@@ -16992,7 +16992,7 @@ function renderDeskHome(){
       </section>` : ''}
       ${homeRowsHTML(filtered, prof)}
       <section class="desk-promos">
-        <div class="desk-promo p-sell${siteImg('promo_sell')?' has-photo':''}" ${siteImg('promo_sell')?`style="--promo-img:url('${escapeAttr(siteImg('promo_sell'))}')"`:''}><div><h3>Sell on Maarukeytu</h3><p>Open a store for free and start selling across the islands. Customers pay you by bank transfer or Swipe.</p><button class="db-cta dark" onclick="enterRole('business')">Open a store</button> <button class="db-cta dark" onclick="startSellItem()">Sell one item</button></div><span class="dp-art">🏪</span></div>
+        <div class="desk-promo p-sell${siteImg('promo_sell')?' has-photo':''}" ${siteImg('promo_sell')?`style="--promo-img:url('${escapeAttr(siteImg('promo_sell'))}')"`:''}><div><h3>Sell on Viyafaari</h3><p>Open a store for free and start selling across the islands. Customers pay you by bank transfer or Swipe.</p><button class="db-cta dark" onclick="enterRole('business')">Open a store</button> <button class="db-cta dark" onclick="startSellItem()">Sell one item</button></div><span class="dp-art">🏪</span></div>
         ${DELIVERY_ON ? `<div class="desk-promo p-ride${siteImg('promo_ride')?' has-photo':''}" ${siteImg('promo_ride')?`style="--promo-img:url('${escapeAttr(siteImg('promo_ride'))}')"`:''}><div><h3>Deliver on your island</h3><p>Pick your island, go online, and get jobs from stores on your island and near you.</p><button class="db-cta dark" onclick="enterRole('delivery')">Become a rider</button></div><span class="dp-art">🛵</span></div>` : ''}
       </section>`}
       ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? `<section class="desk-sec" id="deskGrid">${rentalSectionsHTML(filtered)}</section>` : homeAllHTML(homeAllList(filtered, prof), prof, true)}
@@ -17018,7 +17018,7 @@ function siteFooterHTML(){
       ${DELIVERY_ON ? `<div><h4>Deliver</h4><button onclick="enterRole('delivery')">Become a rider</button><button onclick="enterRole('delivery')">Jobs on your island</button></div>` : ''}
       <div><h4>Your account</h4>${state.authed?`<button onclick="go('custOrders')">My orders</button>`:`<button onclick="openSheet('signIn')">Sign in or register</button>`}<button onclick="go('custCart')">Cart</button><button onclick="openSheet('custSettings')">Settings</button></div>
     </div>
-    <div class="sf-base"><span class="site-logo-mark small">${BRAND_MARK_SVG}</span><span>© ${new Date().getFullYear()} Maarukeytu · Malé, Maldives</span></div>
+    <div class="sf-base"><span class="site-logo-mark small">${BRAND_MARK_SVG}</span><span>© ${new Date().getFullYear()} Viyafaari · Malé, Maldives</span></div>
   </div></footer>`;
 }
 // The category dropdown under a store's listing-type tabs (see
@@ -19088,7 +19088,7 @@ function authArtHTML(){
     <div class="aa-glow"></div>
     <div class="aa-words">
       <div class="aa-mark">${BRAND_MARK_SVG}</div>
-      <div class="aa-name">Maarukeytu.app</div>
+      <div class="aa-name">Viyafaari.app</div>
       <p class="aa-line">${sign ? 'Shops on every island, one account.' : 'Shops on every island, delivered by boat.'}</p>
     </div>
   </div>`;
@@ -19116,7 +19116,7 @@ function sheetSignIn(){
   </div>
   <label class="auth-keep"><input type="checkbox" id="auth_keep" ${_keepSignedIn ? 'checked' : ''} onchange="_keepSignedIn = this.checked"> Keep me signed in on this device</label>
   <button class="btn btn-primary auth-go" onclick="signInWithIdentifierPassword()">Sign in</button>
-  <div class="auth-alt"><span>New to Maarukeytu?</span><button class="auth-alt-btn" onclick="openSignUp(state.sheetData)">Create an account</button></div>`;
+  <div class="auth-alt"><span>New to Viyafaari?</span><button class="auth-alt-btn" onclick="openSignUp(state.sheetData)">Create an account</button></div>`;
 }
 async function sendPasswordReset(){
   const id = val('auth_identifier');
@@ -19424,20 +19424,20 @@ const POLICY_CONTENT = {
     <h3>Auctions</h3>
     <p>When an auction ends, the highest bid becomes an order. You'll choose a delivery zone and payment method to finish placing it, the same as any other order.</p>
     <h3>Item extensions</h3>
-    <p>${APP_FEE_ON ? `Maarukeytu's fee is 1% of every paid Buy now or rental order and 5% of every auction win, however the customer pays.` : `Maarukeytu takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
-    <p>Every store can list up to 50 items for free. Personal sellers (selling without a store) can list up to 5 items. A store can raise its limit with an item extension for 1, 2 or 3 months, paid once, up front, to Maarukeytu by bank transfer: up to 100 items for MVR 100 a month, up to 150 items for MVR 150 a month, or up to 200 items for MVR 200 a month. Ask for one through Live support; it starts once the payment is confirmed. When it ends, you can't add items until you renew. If it isn't renewed within 15 days, only the first 50 items you added stay listed; the rest are put on hold and hidden from customers, and one month later items still on hold are deleted permanently. Renewing before then brings them back. The same applies to a monthly bill for Maarukeytu's fee that is still unpaid 15 days after its due date: only the first 50 items stay listed, the rest are put on hold and deleted a month later, and paying the bill brings them back. This fee covers platform access and is refundable only as described in our Return &amp; Refund Policy.</p>
+    <p>${APP_FEE_ON ? `Viyafaari's fee is 1% of every paid Buy now or rental order and 5% of every auction win, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
+    <p>Every store can list up to 50 items for free. Personal sellers (selling without a store) can list up to 5 items. A store can raise its limit with an item extension for 1, 2 or 3 months, paid once, up front, to Viyafaari by bank transfer: up to 100 items for MVR 100 a month, up to 150 items for MVR 150 a month, or up to 200 items for MVR 200 a month. Ask for one through Live support; it starts once the payment is confirmed. When it ends, you can't add items until you renew. If it isn't renewed within 15 days, only the first 50 items you added stay listed; the rest are put on hold and hidden from customers, and one month later items still on hold are deleted permanently. Renewing before then brings them back. The same applies to a monthly bill for Viyafaari's fee that is still unpaid 15 days after its due date: only the first 50 items stay listed, the rest are put on hold and deleted a month later, and paying the bill brings them back. This fee covers platform access and is refundable only as described in our Return &amp; Refund Policy.</p>
     <h3>Payment disputes</h3>
-    <p>If a payment looks wrong, contact the store first. If it isn't resolved, contact Maarukeytu support (see Contact us below).</p>
+    <p>If a payment looks wrong, contact the store first. If it isn't resolved, contact Viyafaari support (see Contact us below).</p>
   `},
   delivery: { title:'Delivery Policy', html:`
     <h3>Zones &amp; fees</h3>
     <p>Delivery is a flat fee by zone, not a percentage of your order: Malé MVR 15, Hulhumalé Phase 1 MVR 20, Hulhumalé Phase 2 MVR 25. You pick your zone at checkout. Some items are listed with free delivery by the store - you won't pay a delivery fee on those.</p>
     <h3>Who delivers</h3>
-    <p>An independent delivery partner registered on Maarukeytu accepts and carries out each job. Maarukeytu connects buyers, stores, and delivery partners, but the delivery itself is carried out by the partner, not by Maarukeytu directly.</p>
+    <p>An independent delivery partner registered on Viyafaari accepts and carries out each job. Viyafaari connects buyers, stores, and delivery partners, but the delivery itself is carried out by the partner, not by Viyafaari directly.</p>
     <h3>Delivery timing</h3>
     <p>Most orders are delivered the same day to the following day, depending on the store's preparation time and delivery-partner availability. This is a typical timeframe, not a guaranteed delivery window.</p>
     <h3>If something goes wrong</h3>
-    <p>If a delivery is delayed, missed, or arrives damaged, contact the store you ordered from first - they're best placed to arrange a replacement, refund, or re-delivery. See our Return &amp; Refund Policy for what qualifies. Issues with a specific delivery partner's conduct can also be reported to Maarukeytu support.</p>
+    <p>If a delivery is delayed, missed, or arrives damaged, contact the store you ordered from first - they're best placed to arrange a replacement, refund, or re-delivery. See our Return &amp; Refund Policy for what qualifies. Issues with a specific delivery partner's conduct can also be reported to Viyafaari support.</p>
   `},
   refund: { title:'Return & Refund Policy', html:`
     <h3>Eligibility</h3>
@@ -19449,7 +19449,7 @@ const POLICY_CONTENT = {
     <h3>Refund method</h3>
     <p>Refunds are issued by the store using the same method you paid with (bank transfer back to your account, or cash). The delivery fee is refunded only if the order was never delivered.</p>
     <h3>Escalation</h3>
-    <p>If a store doesn't respond or you can't reach a fair resolution, contact Maarukeytu support and we'll review the order to help mediate.</p>
+    <p>If a store doesn't respond or you can't reach a fair resolution, contact Viyafaari support and we'll review the order to help mediate.</p>
     <h3>Item extension refunds</h3>
     <p>An item extension is refundable within 7 days of payment if you haven't yet listed more than 50 items; otherwise it is non-refundable, including for months not yet used.</p>
   `}
@@ -19463,7 +19463,7 @@ function sheetPolicy(){
     <div class="draft-note">⚠ Draft policy, pending final legal review before launch.</div>
     ${copy.html}
     <h3>Contact us</h3>
-    <p>For order-specific issues, message the store you ordered from via My Orders. For account or platform-level issues, a dedicated Maarukeytu support channel will be published here before launch.</p>
+    <p>For order-specific issues, message the store you ordered from via My Orders. For account or platform-level issues, a dedicated Viyafaari support channel will be published here before launch.</p>
   </div>
   <button class="btn btn-primary" style="margin-top:18px;" onclick="openSheet('signUp', {intent:'${_signupIntent||''}'})">Back to sign up</button>`;
 }
@@ -19475,12 +19475,12 @@ function sheetVerifyEmail(){
     : `<p class="muted">We sent an email to <strong>${escapeAttr(_pendingVerifyEmail||'')}</strong>. It can take a few minutes.</p>`}
   <ol class="verify-steps">
     <li>Open it and tap the link to confirm your email.</li>
-    <li>The link opens Maarukeytu. Sign in there with your email and password.</li>
+    <li>The link opens Viyafaari. Sign in there with your email and password.</li>
   </ol>
   <p class="muted vf-wait" style="font-size:.86em; margin-top:10px;">${ensureVerifyPoll() || ''}This screen also signs you in by itself once the email is confirmed.</p>
   <button class="btn btn-ghost" style="margin-top:10px;" onclick="openSheet('signIn')">Go to sign in</button>
   <button class="link-btn" id="resendVerifyBtn" style="margin-top:12px; padding-left:0;" onclick="resendVerifyCode()" ${Date.now()<_verifyResendAt?'disabled':''}>${Date.now()<_verifyResendAt?`Resend email in ${Math.ceil((_verifyResendAt-Date.now())/1000)}s`:'Resend email'}</button>
-  <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "Maarukeytu". It comes from noreply@maarukeytu.app.</p>`;
+  <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "Viyafaari". It comes from noreply@viyafaari.app.</p>`;
 }
 // While "Confirm your email" is open, check every few seconds (and when the
 // person comes back to the app) whether the link was tapped, and finish
@@ -19504,7 +19504,7 @@ async function verifyPollTick(){
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && state.sheet==='verifyEmail') verifyPollTick(); });
 
 // ---- Links in Firebase's emails open the app itself (2026-12-14) ----
-// The email templates' action URL is https://maarukeytu.app/, so the links
+// The email templates' action URL is https://viyafaari.app/, so the links
 // arrive as ?mode=verifyEmail|resetPassword&oobCode=…: confirm the email here
 // and show sign-in, or ask for the new password here.
 function readActionLink(){
@@ -19720,7 +19720,7 @@ async function submitPhoneSignup(){
   _phoneFlow = null; _pendingSignupPhone = null;
   state.customerPhone = f.phone;
   _signupInFlight = false;
-  await finishSignedIn(cred.user, pass, "Number confirmed. Welcome to Maarukeytu!");
+  await finishSignedIn(cred.user, pass, "Number confirmed. Welcome to Viyafaari!");
 }
 function sheetResetPhone(){
   const f = _phoneFlow || { step:'phone', phone:'' };
@@ -20844,7 +20844,7 @@ function startupErrorHTML(e){
   const msg = (e && (e.message || String(e))) || 'Unknown error';
   return `<div class="empty" style="padding-top:30vh;">
     <span class="ic">⚠️</span>
-    <h2>Maarukeytu couldn't start</h2>
+    <h2>Viyafaari couldn't start</h2>
     <p style="margin:6px auto 16px; max-width:32ch;">Check your connection and try again. If it keeps happening, send this to support: <code style="word-break:break-word;">${escapeAttr(msg)}</code></p>
     <button class="btn btn-primary btn-sm" onclick="location.reload()">Reload</button>
   </div>`;
@@ -20865,7 +20865,7 @@ const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the
   // oninput - without this, the default state.fontSize never actually reaches the
   // page until the user drags the slider once.
   setFont(state.fontSize);
-  // Draw the opening screen (Maarukeytu.app) straight away. Before, nothing was
+  // Draw the opening screen (Viyafaari.app) straight away. Before, nothing was
   // drawn until every table had downloaded and the sign-in check finished, so
   // a slow connection showed an empty screen.
   render();

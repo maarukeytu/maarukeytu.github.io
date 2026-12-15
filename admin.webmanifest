@@ -1,7 +1,7 @@
 {
-  "name": "Maarukeytu Admin",
-  "short_name": "Maarukeytu Admin",
-  "description": "Maarukeytu Super Admin.",
+  "name": "Viyafaari Admin",
+  "short_name": "Viyafaari Admin",
+  "description": "Viyafaari Super Admin.",
   "id": "./?admin",
   "start_url": "./?admin",
   "scope": "./",

@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
         type: "LINK",
         amount,
         currency: "MVR",
-        description: `Maarukeytu order #${String(order.id).slice(-5).toUpperCase()}`,
+        description: `Viyafaari order #${String(order.id).slice(-5).toUpperCase()}`,
       }),
     });
     if (!paymentRes.ok) {
