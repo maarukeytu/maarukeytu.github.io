@@ -2449,7 +2449,7 @@
     .biz-lp:not(.sel-wrap){display:contents;}
     .biz-selstart .rp-selall{margin:8px 2px 4px;}
     .ord-sel > *, .biz-lp > *{touch-action:pan-y;}
-    .sv-card, .ord-sel > *, .biz-lp > *{transition:transform .26s cubic-bezier(.22,.9,.24,1), box-shadow .2s ease;}
+    .sv-card, .ord-sel > *, .biz-lp > *{transition:transform .26s cubic-bezier(.22,.9,.24,1);}
     .rs-drag{transition:none !important;}
     /* Slide right to select: the card stays where it is; what's inside it slides over and a
        tick circle appears in the room it leaves (2026-12-16, the owner's ask) */
@@ -2466,7 +2466,9 @@
     body.sel-enter .rp-check svg{animation:selPop .42s .08s cubic-bezier(.3,1.6,.5,1) both;}
     @keyframes selPop{ from{transform:scale(.5);} to{transform:scale(1);} }
     @media (prefers-reduced-motion: reduce){ body.sel-enter .rp-check, body.sel-enter .rp-check svg{animation:none;} }
-    .rs-armed{box-shadow:inset 4px 0 0 var(--lagoon-500), 0 8px 22px -14px rgba(138,101,18,.6) !important;}
+    /* No bar or shadow on the slid card (the owner saw a dark edge): the circle turning gold says it's far enough */
+    .rs-armed .rs-ghost{transform:scale(1.12);}
+    .rs-inner.rs-drag > :not(.rs-ghost){will-change:transform;}
     .ord-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
     .st-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
     .as-sel{min-width:0; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
@@ -7502,6 +7504,7 @@ function render(){
     if(sp && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const ov = sp.cloneNode(true); ov.classList.add('sp-out'); ov.removeAttribute('role'); ov.setAttribute('aria-hidden','true'); document.body.appendChild(ov); setTimeout(()=>ov.remove(), 1000); } }
   if(_itemsPartial && fullCatalogueNeeded()) needAllItems();   // the opening screen (already in the page on first load)
   const _sheetSnap = snapSheetFields();
+  const _imgKeep = keepImgsBefore(), _selFlip = selFlipBefore();
   if(state.adminMode) renderAdmin();
   else if(state.role==='business') renderBusiness();
   else if(state.role==='delivery') renderDelivery();
@@ -7512,6 +7515,7 @@ function render(){
   // to shopping" is reachable from several different screens/sheets at once.
   if(_confirmSwitchOpen) app.insertAdjacentHTML('beforeend', confirmSwitchOverlayHTML());
   restoreSheetFields(_sheetSnap);
+  keepImgsAfter(_imgKeep);
   const _scrKey = [state.adminMode?'admin':state.role, state.screen, state.viewItemId||''].join(':');
   if(_scrKey !== render._last && !REDUCED_MOTION){ const first = app.querySelector('.shell, .admin, .landing, .wrap') || app.firstElementChild; if(first){ first.classList.remove('screen-in'); void first.offsetWidth; first.classList.add('screen-in'); } }
   render._last = _scrKey;
@@ -7520,7 +7524,7 @@ function render(){
   if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
   try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen
-  selEnterFx();
+  selEnterFx(_selFlip);
   requestAnimationFrame(()=>{ restoreGalleries(); syncSelBarTop(); applyReveal(); ensureFeatLoop(); storeMoreObserve(); fitHeroPhoto(); applyHomeAccent(); layoutAuthScene(); fitCatDrop(); if(document.querySelector('.desk-banner')) ensureDeskBannerTimer(); });
   if(SB_LIB_MISSING || FB_LIB_MISSING) app.insertAdjacentHTML('afterbegin', `<div class="offline-banner" role="status">Can't reach the Viyafaari server, so you're seeing sample stores and nothing you do will be saved. Check your connection, then <button class="link-btn" style="padding:0; font-size:1em; color:inherit;" onclick="location.reload()">reload</button>.</div>`);
 }
@@ -15238,8 +15242,48 @@ const rsPx = dx=>dx <= 44 ? dx : 44 + (dx - 44) * .2;   // contents follow the f
 let _rs = null, _rsJust = 0, _rsLand = null, _selHad = false, _selFxT = 0;
 // After a redraw: when tick circles have just appeared, let them grow in, and the card that was
 // slid right glides from where the finger let it go instead of jumping back.
-function selEnterFx(){
+// Photos already drawn are moved into the new screen instead of being made again, so a redraw
+// (selecting, ticking, Select all) never blinks them white while the phone decodes them anew.
+function keepImgsBefore(){
+  const app = document.getElementById('app'); if(!app) return null;
+  const imgs = app.getElementsByTagName('img'); if(!imgs.length || imgs.length > 600) return null;
+  const m = new Map();
+  for(const im of imgs){ if(!im.complete || !im.naturalWidth) continue; const k = im.getAttribute('src'); if(!k || k.startsWith('data:')) continue; (m.get(k) || m.set(k, []).get(k)).push(im); }
+  return m.size ? m : null;
+}
+function keepImgsAfter(m){
+  if(!m) return;
+  for(const nw of [...document.getElementById('app').getElementsByTagName('img')]){
+    const list = m.get(nw.getAttribute('src')); if(!list || !list.length) continue;
+    const old = list.pop(); if(old === nw || old.isConnected) continue;
+    for(const a of [...old.attributes]) if(!nw.hasAttribute(a.name)) old.removeAttribute(a.name);
+    for(const a of nw.attributes) if(old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+    if(old.classList.contains('img-fade') && !old.classList.contains('ok')) old.classList.add('ok');
+    nw.replaceWith(old);
+  }
+}
+// Where each selectable card sat before a redraw, so when selecting ends (circles gone) the cards
+// glide back to the left instead of jumping.
+function selFlipBefore(){
+  const ws = document.querySelectorAll(RS_SEL); if(!ws.length || ws.length > 200) return null;
+  const m = new Map();
+  ws.forEach(w=>{ const c = selCardOf(w); if(c){ const r = c.getBoundingClientRect(); if(r.bottom > -200 && r.top < innerHeight + 200) m.set(selKeyOf(w), r.left); } });
+  return m;
+}
+function selKeyOf(w){ const d = w.dataset; return d.sv!=null ? 's'+d.sv : d.ord!=null ? 'o'+d.ord : d.store!=null ? 't'+d.store : d.adminstore!=null ? 'a'+d.adminstore : 'b'+(d.bizitem||''); }
+function selCardOf(w){ return w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head'); }
+function selEnterFx(flip){
   const has = !!document.querySelector('.rp-check, .biz-lp .sel-dot');
+  if(!has && _selHad && flip && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const z = pageZoom();
+    document.querySelectorAll(RS_SEL).forEach(w=>{
+      const before = flip.get(selKeyOf(w)), c = selCardOf(w); if(before == null || !c) return;
+      const d = (before - c.getBoundingClientRect().left) / z; if(Math.abs(d) < 2 || Math.abs(d) > 120) return;
+      c.style.transition = 'none'; c.style.transform = 'translateX('+d+'px)'; c.offsetWidth;
+      c.style.transition = 'transform .36s cubic-bezier(.22,.9,.24,1)'; c.style.transform = '';
+      setTimeout(()=>{ c.style.transition = ''; }, 420);
+    });
+  }
   if(has && !_selHad){
     document.body.classList.add('sel-enter'); clearTimeout(_selFxT);
     _selFxT = setTimeout(()=>document.body.classList.remove('sel-enter'), 520);
