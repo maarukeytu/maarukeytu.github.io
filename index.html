@@ -60,6 +60,8 @@
 <link rel="preload" href="fonts/poiret-one-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @property --sv-w{syntax:'<length>'; inherits:true; initial-value:0px;}
+  @property --sv-p{syntax:'<number>'; inherits:true; initial-value:0;}
 @font-face{font-family:'Poiret One'; font-style:normal; font-weight:400; font-display:block; src:url(fonts/poiret-one-latin.woff2) format('woff2');}
 @font-face{font-family:'Manrope'; font-style:normal; font-weight:400 800; font-display:block; src:url(fonts/manrope-latin.woff2) format('woff2');}
 </style>
@@ -2439,33 +2441,32 @@
     .rp-menu button{padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.85); background:rgba(255,255,255,.6); color:var(--ink-900); font-weight:600; text-align:left; cursor:pointer;}
     .rp-menu button:hover{background:rgba(227,181,82,.2);}
     /* Saved: small cart + ✕, swipe left for Add to cart / Remove (2026-12-15) */
-    .sv-swipe{display:flex; align-items:stretch; gap:0; touch-action:pan-y; user-select:none; -webkit-user-select:none;}
+    /* One value drives the whole slide: --sv-w (room for the buttons) and --sv-p (0 closed … 1 open).
+       Both are registered so they glide when the row snaps open / shut; while a finger drags, .sv-drag turns the glide off. */
+    .sv-swipe{display:flex; align-items:stretch; touch-action:pan-y; user-select:none; -webkit-user-select:none; --sv-w:0px; --sv-p:0;
+      transition:--sv-w .32s cubic-bezier(.22,.9,.24,1), --sv-p .32s cubic-bezier(.22,.9,.24,1);}
+    .sv-swipe.sv-drag{transition:none;}
     .sv-swipe .sv-card{flex:1 1 auto; min-width:0; width:auto;}
     .sv-card .rp-price{overflow:hidden; text-overflow:ellipsis;}
-    .sv-mini{display:flex; align-items:center; gap:6px; flex-shrink:0; transition:opacity .18s ease, max-width .22s ease; max-width:80px; overflow:hidden;}
+    .sv-mini{display:flex; align-items:center; gap:6px; flex-shrink:0; overflow:hidden; opacity:max(0, 1 - var(--sv-p) * 2.2); max-width:max(0px, calc(150px * (1 - var(--sv-p))));}
+    .sv-swipe.open .sv-mini{pointer-events:none;}
+    .sv-mini.qty-ctrl{padding:calc(3px * max(0, 1 - var(--sv-p)));}
     .sv-mcart{width:30px; height:30px; border-radius:50%; border:0; background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold); display:grid; place-items:center; cursor:pointer; padding:0;}
     .sv-mcart svg.li{width:16px; height:16px;}
-    .sv-acts{display:flex; gap:6px; flex-shrink:0; width:var(--sv-w); overflow:hidden; transition:width .24s cubic-bezier(.2,.8,.2,1), margin .24s ease; margin-left:0;}
-    .sv-swipe.open .sv-acts, .sv-swipe.sv-drag .sv-acts{margin-left:6px;}
-    .sv-swipe.sv-drag .sv-acts{transition:none;}
-    .sv-swipe.open .sv-mini, .sv-swipe.sv-drag .sv-mini{opacity:0; max-width:0; pointer-events:none;}
-    .sv-big{flex:0 0 75px; min-width:0; border:0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:800; font-size:.78em; cursor:pointer; padding:0 4px; white-space:nowrap;}
+    .sv-acts{display:flex; gap:6px; flex-shrink:0; width:var(--sv-w); margin-left:calc(6px * min(1, var(--sv-p) * 3)); overflow:hidden;}
+    .sv-big{flex:1 1 0; min-width:0; overflow:hidden; border:0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:800; font-size:.78em; cursor:pointer; padding:0 4px; white-space:nowrap;}
+    .sv-big > *{opacity:min(1, max(0, var(--sv-p) * 1.6 - .4)); transform:scale(calc(.7 + .3 * min(1, var(--sv-p))));}
     .sv-big svg.li{width:18px; height:18px;}
-    .sv-bcart{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold);}
-    .sv-brm{background:#B3261E; color:#fff; font-size:.78em;}
-    .sv-brm{font-size:.78em;}
-    .sv-bpay{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold); white-space:normal; line-height:1.15; text-align:center;}
-    .rp-qty button.at-max, .qty-ctrl button.at-max{opacity:.35;}
-    .sv-cartline .sv-big{flex-basis:70px; font-size:.72em; white-space:normal; line-height:1.15; text-align:center;}
-    .sv-bsave{background:#fff; color:#B3261E; border:1px solid rgba(179,38,30,.25) !important;}
+    .sv-bcart, .sv-bpay{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold);}
+    .sv-brm{background:#B3261E; color:#fff;}
+    .sv-bsave{background:#fff; color:#B3261E; box-shadow:inset 0 0 0 1px rgba(179,38,30,.25);}
     .sv-bsave svg{width:18px; height:18px;}
-    .sv-cartline.open .sv-card :is(.rp-main, .item-info), .sv-cartline.sv-drag .sv-card :is(.rp-main, .item-info){display:none;}
-    .sv-cartline.open .sv-card, .sv-cartline.sv-drag .sv-card{justify-content:center;}
-    .sv-cartline .sv-mini{max-width:140px;}
+    .sv-cartline .sv-big{font-size:.72em; white-space:normal; line-height:1.15; text-align:center;}
+    .sv-cartline .sv-big span{display:block; min-width:56px;}
+    .sv-cartline .sv-card :is(.rp-main, .item-info){opacity:max(0, 1 - var(--sv-p) * 1.8);}
     .sv-swipe > .item-card{margin-bottom:0;}
     .sv-cartline .item-info{min-width:0;} .sv-cartline .item-info > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
     .sv-swipe:has(> .item-card){margin-bottom:10px;}
-    .sv-swipe.open .sv-mini.qty-ctrl, .sv-swipe.sv-drag .sv-mini.qty-ctrl{padding:0;}
     @media (prefers-reduced-motion: reduce){ .sv-acts, .sv-mini{transition:none;} }
     .rp-menu .rp-out{color:var(--red);}
     body.cats-side.panel-side .site-logo-word{display:none;}
@@ -14883,7 +14884,7 @@ function savedRowHTML(i){
   // Add to cart / Remove buttons and hides the small ones (2026-12-15, the owner's ask).
   const canCart = type==='buy_now' && !(i.stock!=null && i.stock<=0);
   const open = _svOpen===i.id;
-  return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px">
+  return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px; --sv-p:${open?1:0}">
     <div class="rp-row sv-card">
     <button class="rp-thumb" onclick="openItemDetail('${i.id}')" aria-label="Open ${t(i.name)}">${itemThumbHTML(i)}</button>
     <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${i.id}')">${t(i.name)}</button><span class="rp-price">${price}</span>${type==='auction' ? auctionTimeBadgeHTML(i.id,'inline') : ''}</div>
@@ -14913,7 +14914,7 @@ function savedRemove(id){ _svOpen = null; toggleFavourite(id); }
 // Cart lines get the same swipe (2026-12-15, the owner's ask): Save for later / Remove.
 function cartSwipeHTML(l, cardHTML, small){
   const k = 'c:' + l.key, open = _svOpen===k, t = escapeAttr;
-  return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="222" data-noswipe style="--sv-w:${open?222:0}px">
+  return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="222" data-noswipe style="--sv-w:${open?222:0}px; --sv-p:${open?1:0}">
     ${cardHTML}
     <div class="sv-acts" aria-hidden="${open?'false':'true'}">
       <button class="sv-act sv-big sv-bpay" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartPayLine(this.dataset.k)">${lineIcon('cart')}<span>Pay this item</span></button>
@@ -14936,39 +14937,57 @@ function cartSaveLater(key){
 function cartPayLine(key){ _svOpen = null; state.deskPanel = null; goCheckout(key); }
 function svLive(d){ if(!d.row.isConnected){ const r = document.querySelector(`.sv-swipe[data-sv="${CSS.escape(d.row.dataset.sv)}"]`); if(r) d.row = r; } return d.row; }   // a redraw mid-swipe replaces the row
 function svSet(row, w, anim){
+  const max = +row.dataset.svw || 156;
   row.classList.toggle('sv-drag', !anim);
   row.style.setProperty('--sv-w', Math.max(0, w)+'px');
+  row.style.setProperty('--sv-p', Math.max(0, w) / max);
+}
+function svMark(row, open){
+  row.classList.toggle('open', open);
+  row.querySelector('.sv-acts').setAttribute('aria-hidden', open ? 'false' : 'true');
+  row.querySelectorAll('.sv-big').forEach(b=>b.tabIndex = open ? 0 : -1);
 }
 function svCloseAll(except){
-  document.querySelectorAll('.sv-swipe.open').forEach(r=>{ if(r!==except){ r.classList.remove('open'); svSet(r, 0, true); r.querySelector('.sv-acts').setAttribute('aria-hidden','true'); } });
-  if(!except) _svOpen = null;
+  document.querySelectorAll('.sv-swipe.open, .sv-swipe.sv-drag').forEach(r=>{ if(r!==except){ svMark(r, false); svSet(r, 0, true); } });
+  if(!except || _svOpen!==except.dataset.sv) _svOpen = null;
 }
+function svSwallowClick(){
+  const stop = ev=>{ ev.stopImmediatePropagation(); ev.preventDefault(); };
+  window.addEventListener('click', stop, {capture:true, once:true}); setTimeout(()=>window.removeEventListener('click', stop, true), 400);
+}
+// A press anywhere else, or scrolling, slides an open card back.
 document.addEventListener('pointerdown', e=>{
   const row = e.target.closest && e.target.closest('.sv-swipe');
-  if(!row){ if(_svOpen) svCloseAll(); _svDrag = null; return; }
-  if(e.button > 0 || e.target.closest('.sv-acts')) { _svDrag = null; return; }
-  const max = +row.dataset.svw || 156;
-  _svDrag = { row, x:e.clientX, y:e.clientY, base: row.classList.contains('open') ? max : 0, max, lock:null, w:0, moved:false };
+  if(_svOpen) svCloseAll(row && row.classList.contains('open') ? row : null);
+  if(!row || e.button > 0 || e.target.closest('.sv-acts')){ _svDrag = null; return; }
+  const max = +row.dataset.svw || 156, base = row.classList.contains('open') ? max : 0;
+  _svDrag = { row, x:e.clientX, y:e.clientY, base, max, lock:null, w:base, vx:0, lx:e.clientX, lt:performance.now() };
 }, true);
+document.addEventListener('scroll', ()=>{ if(_svOpen && !(_svDrag && _svDrag.lock==='x')) svCloseAll(); }, true);
 document.addEventListener('pointermove', e=>{
   const d = _svDrag; if(!d) return;
   const dx = e.clientX - d.x, dy = e.clientY - d.y;
-  if(!d.lock){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; d.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if(d.lock==='x') svCloseAll(d.row); }
-  if(d.lock!=='x') return;
-  d.moved = true;
-  let w = d.base - dx; if(w > d.max) w = d.max + (w - d.max) * .25;
-  d.w = w; svSet(svLive(d), w, false);
+  if(!d.lock){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; d.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; if(d.lock==='y'){ _svDrag = null; return; } }
+  const now = performance.now(), dt = Math.max(1, now - d.lt);
+  d.vx = .7 * d.vx + .3 * ((e.clientX - d.lx) / dt); d.lx = e.clientX; d.lt = now;
+  let w = d.base - dx;
+  if(w > d.max) w = d.max + (w - d.max) * .2;      // stretchy past fully open
+  if(w < 0) w = w * .2;                            // and past closed
+  d.w = w; svSet(svLive(d), Math.max(0, w), false);
 }, true);
-function svEnd(){
-  const d = _svDrag; _svDrag = null; if(!d || d.lock!=='x') return;
-  const open = d.w > d.max * .4; svLive(d);
-  d.row.classList.toggle('open', open); svSet(d.row, open ? d.max : 0, true);
-  d.row.querySelector('.sv-acts').setAttribute('aria-hidden', open ? 'false' : 'true');
-  d.row.querySelectorAll('.sv-big').forEach(b=>b.tabIndex = open ? 0 : -1);
+function svEnd(e){
+  const d = _svDrag; _svDrag = null; if(!d) return;
+  svLive(d);
+  if(!d.lock){
+    // a plain tap on an open card (not its buttons) just slides it back
+    if(d.base > 0 && e && e.type==='pointerup'){ svMark(d.row, false); svSet(d.row, 0, true); _svOpen = null; svSwallowClick(); }
+    return;
+  }
+  // a quick flick decides by direction, otherwise by how far it went
+  const open = d.vx < -.35 ? true : d.vx > .35 ? false : d.w > d.max * .4;
+  svMark(d.row, open); svSet(d.row, open ? d.max : 0, true);
   _svOpen = open ? d.row.dataset.sv : null;
-  // the drag must not also count as a tap on the item
-  const stop = ev=>{ ev.stopImmediatePropagation(); ev.preventDefault(); };
-  window.addEventListener('click', stop, {capture:true, once:true}); setTimeout(()=>window.removeEventListener('click', stop, true), 400);
+  svSwallowClick();   // the drag must not also count as a tap on the item
 }
 document.addEventListener('pointerup', svEnd, true);
 document.addEventListener('pointercancel', svEnd, true);
