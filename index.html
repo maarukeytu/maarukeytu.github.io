@@ -2438,6 +2438,23 @@
     .rp-menu{display:flex; flex-direction:column; gap:6px;}
     .rp-menu button{padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.85); background:rgba(255,255,255,.6); color:var(--ink-900); font-weight:600; text-align:left; cursor:pointer;}
     .rp-menu button:hover{background:rgba(227,181,82,.2);}
+    /* Saved: small cart + ✕, swipe left for Add to cart / Remove (2026-12-15) */
+    .sv-swipe{display:flex; align-items:stretch; gap:0; touch-action:pan-y; user-select:none; -webkit-user-select:none;}
+    .sv-swipe .sv-card{flex:1 1 auto; min-width:0; width:auto;}
+    .sv-card .rp-price{overflow:hidden; text-overflow:ellipsis;}
+    .sv-mini{display:flex; align-items:center; gap:6px; flex-shrink:0; transition:opacity .18s ease, max-width .22s ease; max-width:80px; overflow:hidden;}
+    .sv-mcart{width:30px; height:30px; border-radius:50%; border:0; background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold); display:grid; place-items:center; cursor:pointer; padding:0;}
+    .sv-mcart svg.li{width:16px; height:16px;}
+    .sv-acts{display:flex; gap:6px; flex-shrink:0; width:var(--sv-w); overflow:hidden; transition:width .24s cubic-bezier(.2,.8,.2,1), margin .24s ease; margin-left:0;}
+    .sv-swipe.open .sv-acts, .sv-swipe.sv-drag .sv-acts{margin-left:6px;}
+    .sv-swipe.sv-drag .sv-acts{transition:none;}
+    .sv-swipe.open .sv-mini, .sv-swipe.sv-drag .sv-mini{opacity:0; max-width:0; pointer-events:none;}
+    .sv-big{flex:0 0 75px; min-width:0; border:0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:800; font-size:.78em; cursor:pointer; padding:0 4px; white-space:nowrap;}
+    .sv-big svg.li{width:18px; height:18px;}
+    .sv-bcart{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold);}
+    .sv-brm{background:#B3261E; color:#fff; font-size:.78em;}
+    .sv-brm{font-size:.78em;}
+    @media (prefers-reduced-motion: reduce){ .sv-acts, .sv-mini{transition:none;} }
     .rp-menu .rp-out{color:var(--red);}
     body.cats-side.panel-side .site-logo-word{display:none;}
     body.cats-side.panel-side .site-search .ss-cat, body.cats-side.panel-side .site-search select{display:none;}
@@ -14847,12 +14864,75 @@ function savedRowHTML(i){
     ? (a ? `${money(aucPrice(a))}<span class="rp-sub rp-inline">${a.currentHighestBid!=null ? 'highest bid' : 'starting price'}</span>` : money(i.price))
     : type==='rental' ? `${money(i.price)}<span class="rp-sub rp-inline">/ ${rentalRateSuffix(i)}</span>`
     : `${money(effectivePrice(i))}${likeDrop(i.id) ? ` <span class="drop-tag">was ${money(likeDrop(i.id).was)}</span>` : ''}`;
-  return `<div class="rp-row">
+  // Small cart + ✕ buttons; sliding the card left makes room for written
+  // Add to cart / Remove buttons and hides the small ones (2026-12-15, the owner's ask).
+  const canCart = type==='buy_now' && !(i.stock!=null && i.stock<=0);
+  const open = _svOpen===i.id;
+  return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px">
+    <div class="rp-row sv-card">
     <button class="rp-thumb" onclick="openItemDetail('${i.id}')" aria-label="Open ${t(i.name)}">${itemThumbHTML(i)}</button>
     <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${i.id}')">${t(i.name)}</button><span class="rp-price">${price}</span>${type==='auction' ? auctionTimeBadgeHTML(i.id,'inline') : ''}</div>
-    <button class="rp-x" aria-label="Remove from saved" onclick="toggleFavourite('${i.id}')">✕</button>
+    <div class="sv-mini">
+      ${canCart ? `<button class="sv-act sv-mcart" aria-label="Add ${t(i.name)} to cart" onclick="savedAddToCart('${i.id}', this)">${lineIcon('cart')}</button>` : ''}
+      <button class="sv-act rp-x" aria-label="Remove from saved" onclick="savedRemove('${i.id}')">✕</button>
+    </div>
+    </div>
+    <div class="sv-acts" aria-hidden="${open?'false':'true'}">
+      ${canCart ? `<button class="sv-act sv-big sv-bcart" tabindex="${open?0:-1}" onclick="savedAddToCart('${i.id}', this)">${lineIcon('cart')}<span>Add to cart</span></button>` : ''}
+      <button class="sv-act sv-big sv-brm" tabindex="${open?0:-1}" onclick="savedRemove('${i.id}')">✕<span>Remove</span></button>
+    </div>
   </div>`;
 }
+let _svOpen = null, _svDrag = null;
+function svActsW(canCart){ return canCart ? 156 : 80; }
+function savedAddToCart(id, btn){
+  const item = DB.items.find(x=>x.id===id); if(!item) return;
+  const row = btn && btn.closest('.sv-swipe'); const th = row && row.querySelector('.rp-thumb');
+  _svOpen = null;
+  // sign-in or the size popup would open under the panel: close the panel first
+  if((sb && !state.authed) || hasOptions(item)) state.deskPanel = null;
+  else if(th) flyToCart(th);
+  addToCart(id, 'card');
+}
+function savedRemove(id){ _svOpen = null; toggleFavourite(id); }
+function svLive(d){ if(!d.row.isConnected){ const r = document.querySelector(`.sv-swipe[data-sv="${d.row.dataset.sv}"]`); if(r) d.row = r; } return d.row; }   // a redraw mid-swipe replaces the row
+function svSet(row, w, anim){
+  row.classList.toggle('sv-drag', !anim);
+  row.style.setProperty('--sv-w', Math.max(0, w)+'px');
+}
+function svCloseAll(except){
+  document.querySelectorAll('.sv-swipe.open').forEach(r=>{ if(r!==except){ r.classList.remove('open'); svSet(r, 0, true); r.querySelector('.sv-acts').setAttribute('aria-hidden','true'); } });
+  if(!except) _svOpen = null;
+}
+document.addEventListener('pointerdown', e=>{
+  const row = e.target.closest && e.target.closest('.sv-swipe');
+  if(!row){ if(_svOpen) svCloseAll(); _svDrag = null; return; }
+  if(e.button > 0 || e.target.closest('.sv-acts')) { _svDrag = null; return; }
+  const max = svActsW(!!row.querySelector('.sv-bcart'));
+  _svDrag = { row, x:e.clientX, y:e.clientY, base: row.classList.contains('open') ? max : 0, max, lock:null, w:0, moved:false };
+}, true);
+document.addEventListener('pointermove', e=>{
+  const d = _svDrag; if(!d) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if(!d.lock){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; d.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if(d.lock==='x') svCloseAll(d.row); }
+  if(d.lock!=='x') return;
+  d.moved = true;
+  let w = d.base - dx; if(w > d.max) w = d.max + (w - d.max) * .25;
+  d.w = w; svSet(svLive(d), w, false);
+}, true);
+function svEnd(){
+  const d = _svDrag; _svDrag = null; if(!d || d.lock!=='x') return;
+  const open = d.w > d.max * .4; svLive(d);
+  d.row.classList.toggle('open', open); svSet(d.row, open ? d.max : 0, true);
+  d.row.querySelector('.sv-acts').setAttribute('aria-hidden', open ? 'false' : 'true');
+  d.row.querySelectorAll('.sv-big').forEach(b=>b.tabIndex = open ? 0 : -1);
+  _svOpen = open ? d.row.dataset.sv : null;
+  // the drag must not also count as a tap on the item
+  const stop = ev=>{ ev.stopImmediatePropagation(); ev.preventDefault(); };
+  window.addEventListener('click', stop, {capture:true, once:true}); setTimeout(()=>window.removeEventListener('click', stop, true), 400);
+}
+document.addEventListener('pointerup', svEnd, true);
+document.addEventListener('pointercancel', svEnd, true);
 function savedTypeChipsHTML(total, by, present, cur){
   return `<div class="biz-types rp-types" role="tablist" aria-label="Saved items by type">
     <button class="bt ${cur==='all'?'on':''}" role="tab" aria-selected="${cur==='all'}" onclick="setSavedType('all')">All <b>${total}</b></button>
@@ -14947,7 +15027,7 @@ function navTap(scr){
 document.addEventListener('click', e=>{
   if(isDesktop() || !state.deskPanel) return;
   const b = e.target.closest && e.target.closest('.desk-panel button, .desk-panel a');
-  if(!b || b.closest('.rp-tabs, .rp-types, .rp-qty') || b.classList.contains('rp-x') || b.classList.contains('rp-close')) return;
+  if(!b || b.closest('.rp-tabs, .rp-types, .rp-qty') || b.classList.contains('rp-x') || b.classList.contains('rp-close') || b.classList.contains('sv-act')) return;
   if(/toggleDeskPanel\('orders'\)/.test(b.getAttribute('onclick')||'')) return;
   state.deskPanel = null;
 }, true);
