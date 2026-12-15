@@ -2454,8 +2454,8 @@
     .sv-bcart{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold);}
     .sv-brm{background:#B3261E; color:#fff; font-size:.78em;}
     .sv-brm{font-size:.78em;}
-    .sv-bsave{background:#fff; color:#B3261E; border:1px solid rgba(179,38,30,.25) !important; white-space:normal; line-height:1.15; text-align:center;}
-    .sv-bsave svg{width:18px; height:18px;}
+    .sv-bpay{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold); white-space:normal; line-height:1.15; text-align:center;}
+    .rp-qty button.at-max, .qty-ctrl button.at-max{opacity:.35;}
     .sv-cartline .sv-big{flex-basis:81px;}
     .sv-cartline .sv-mini{max-width:140px;}
     .sv-swipe > .item-card{margin-bottom:0;}
@@ -2470,11 +2470,14 @@
 
   /* Side panels on phones and tablets (2026-12-01): slide in over the page */
   @media (max-width:1023px){
-    .side-backdrop{position:fixed; inset:0; z-index:290; background:rgba(42,31,10,.32); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); animation:sb-in .2s ease;}
+    .side-backdrop{position:fixed; inset:0; z-index:290; background:rgba(42,31,10,.32); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
+    .side-backdrop.enter{animation:sb-in .2s ease;}
     @keyframes sb-in{from{opacity:0;}}
-    .cat-side{z-index:300; width:min(86vw, 340px); padding-top:calc(14px + env(safe-area-inset-top)); animation:cs-left .28s cubic-bezier(.2,.8,.2,1);}
+    .cat-side{z-index:300; width:min(86vw, 340px); padding-top:calc(14px + env(safe-area-inset-top));}
+    .cat-side.enter{animation:cs-left .28s cubic-bezier(.2,.8,.2,1);}
     .cs-head{top:calc(-14px - env(safe-area-inset-top)); margin-top:calc(-14px - env(safe-area-inset-top)); padding-top:calc(16px + env(safe-area-inset-top));}
-    .desk-panel{z-index:300; width:min(92vw, 400px); animation:rp-right .28s cubic-bezier(.2,.8,.2,1);}
+    .desk-panel{z-index:300; width:min(92vw, 400px);}
+    .desk-panel.enter{animation:rp-right .28s cubic-bezier(.2,.8,.2,1);}
     .rp-head{padding-top:calc(14px + env(safe-area-inset-top));}
     .rp-body{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
     .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
@@ -14909,18 +14912,16 @@ function cartSwipeHTML(l, cardHTML, small){
   return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="168" data-noswipe style="--sv-w:${open?168:0}px">
     ${cardHTML}
     <div class="sv-acts" aria-hidden="${open?'false':'true'}">
-      <button class="sv-act sv-big sv-bsave" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartSaveLater(this.dataset.k)">${iconHeart(false)}<span>Save for later</span></button>
+      <button class="sv-act sv-big sv-bpay" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartPayLine(this.dataset.k)">${lineIcon('cart')}<span>Pay this item</span></button>
       <button class="sv-act sv-big sv-brm" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartRemoveLine(this.dataset.k)">✕<span>Remove</span></button>
     </div>
   </div>`;
 }
 function cartRemoveLine(key){ _svOpen = null; delete state.cart[key]; toast('Removed from cart'); render(); }
-function cartSaveLater(key){
-  _svOpen = null; const { itemId } = parseCartKey(key);
-  delete state.cart[key];
-  if(!(state.favourites||{})[itemId]) toggleFavourite(itemId); else render();
-  toast('Moved to Saved');
-}
+// Pay for one cart line on its own: checkout opens with only that line
+// (state.cartOnly, used by cartCheckoutLines() while the checkout popup is open);
+// the rest stays in the cart as it was.
+function cartPayLine(key){ _svOpen = null; state.deskPanel = null; goCheckout(key); }
 function svLive(d){ if(!d.row.isConnected){ const r = document.querySelector(`.sv-swipe[data-sv="${CSS.escape(d.row.dataset.sv)}"]`); if(r) d.row = r; } return d.row; }   // a redraw mid-swipe replaces the row
 function svSet(row, w, anim){
   row.classList.toggle('sv-drag', !anim);
@@ -14995,7 +14996,7 @@ function deskPanelHTML(){
         <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${l.it.id}')">${t(l.it.name)}</button>
           ${Object.keys(l.opts).length?`<span class="rp-sub">${Object.entries(l.opts).map(([n,v])=>t(n)+' '+t(v)).join(', ')}</span>`:''}
           <span class="rp-price">${money(linePrice(l)*l.qty)}</span></div>
-        <div class="rp-qty sv-mini"><button aria-label="One less" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,-1)">−</button><span>${l.qty}</span><button aria-label="One more" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,1)">+</button></div>
+        <div class="rp-qty sv-mini"><button aria-label="One less" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,-1)">−</button><span>${l.qty}</span><button aria-label="One more" class="${l.it.stock!=null && cartQtyForItem(l.it.id)>=l.it.stock?'at-max':''}" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,1)">+</button></div>
       </div>`)}`).join('')}</div>
       <div class="rp-foot"><div class="rp-total"><span>Items total</span><strong>${money(total)}</strong></div>
         <button class="btn btn-primary btn-block" onclick="goCheckout()">Checkout</button>
@@ -15038,7 +15039,7 @@ function deskPanelHTML(){
 // since the screen can't show both; the open category is remembered.
 function phonePanelsHTML(){
   if(!state.deskCatsOpen && !state.deskPanel) return '';
-  return `<div class="side-backdrop" onclick="closeSidePanels()"></div>${deskCatSideHTML()}${deskPanelHTML()}`;
+  return `<div class="side-backdrop${_sideAnim.rp==='in'||_sideAnim.cs==='in'?' enter':''}" onclick="closeSidePanels()"></div>${deskCatSideHTML()}${deskPanelHTML()}`;
 }
 function closeSidePanels(){ if(state.deskCatsOpen) _sideAnim.cs = 'out'; if(state.deskPanel) _sideAnim.rp = 'out'; state.deskCatsOpen = false; state.deskPanel = null; render(); sideAnimDone(); }
 const NAV_PANEL = { custFavourites:'saved', custCart:'cart', custOrders:'orders' };
@@ -18675,6 +18676,7 @@ function changeQty(key, d){
   const item = DB.items.find(i=>i.id===itemId);
   const max = item && item.stock!=null ? item.stock : Infinity;
   const others = cartQtyForItem(itemId) - (state.cart[key]||0);   // stock is shared by all option combinations
+  if(d > 0 && (state.cart[key]||0) + others >= max){ toast(`Only ${max} in stock`,'bad'); return; }   // no redraw: nothing changed
   state.cart[key] = Math.min(Math.max(0, max - others), Math.max(0,(state.cart[key]||0)+d));
   if(parseCartKey(key).opts['@offer'] && state.cart[key] > 1){ state.cart[key] = 1; toast('An accepted offer is for one item'); }
   if(state.cart[key]===0) delete state.cart[key];
@@ -18695,6 +18697,7 @@ function toggleCartSelected(itemId){
   render();
 }
 function cartCheckoutLines(lines){
+  if(state.cartOnly && state.sheet==='checkout') return lines.filter(l=>l.key===state.cartOnly);
   return lines.filter(l=>isCartItemSelected(l.key || l.it.id));
 }
 // The check circle next to a store's name in the cart (see renderCustCart()) marks
@@ -18723,7 +18726,7 @@ function cartItemRowHTML(l){
         <p class="muted" style="font-size:.85em;">${money(linePrice(l))} each${l.offer ? " · your accepted offer" : ""}</p>
         ${itemDeliveryNoteHTML(l.it)}
       </div>
-      <div class="qty-ctrl sv-mini"><button onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',-1)">−</button><strong>${l.qty}</strong><button ${atMax?'disabled style="opacity:.35;"':''} onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',1)">+</button></div>
+      <div class="qty-ctrl sv-mini"><button onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',-1)">−</button><strong>${l.qty}</strong><button class="${atMax?'at-max':''}" aria-label="One more" onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',1)">+</button></div>
     </div>`);
 }
 // Items total, delivery fee (broken out on its own line), and the grand total
@@ -19266,7 +19269,8 @@ function refreshCheckoutTotals(){
     const swipeEl = document.getElementById('ck_swipe_'+g.biz.id); if(swipeEl) swipeEl.textContent = money(total);
   }
 }
-function goCheckout(){
+function goCheckout(onlyKey){
+  state.cartOnly = typeof onlyKey==='string' ? onlyKey : null;
   if(sb && !state.authed){ state.pendingItemAction = {type:'checkout'}; openSheet('signIn', {intent:'checkout'}); return; }
   const owed = unpaidDeliveredOrder();
   if(owed){ openSheet('unpaidBlock', owed.id); return; }
