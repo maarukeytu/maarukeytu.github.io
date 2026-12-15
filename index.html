@@ -14931,6 +14931,14 @@ function savedRowHTML(i, selMode){
   }
   const open = _svOpen===i.id;
   const ck = selMode==='panel' ? !!_rpSel[i.id] : null;
+  // while something is ticked, the row's own buttons and swipe give way to the bottom bar
+  const selecting = ck!==null && _rpSelecting;
+  if(selecting) return `<div class="sv-swipe rp-selecting${ck?' rp-on':''}" data-sv="${i.id}">
+    <div class="rp-row sv-card">
+    ${rpCheckHTML(ck, `rpSelToggle('${i.id}')`, i.name)}
+    <button class="rp-thumb" onclick="openItemDetail('${i.id}')" aria-label="Open ${t(i.name)}">${itemThumbHTML(i)}</button>
+    <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${i.id}')">${t(i.name)}</button><span class="rp-price">${price}</span>${type==='auction' ? auctionTimeBadgeHTML(i.id,'inline') : ''}</div>
+    </div></div>`;
   return `<div class="sv-swipe${open?' open':''}${ck?' rp-on':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px; --sv-p:${open?1:0}">
     <div class="rp-row sv-card">
     ${ck!==null ? rpCheckHTML(ck, `rpSelToggle('${i.id}')`, i.name) : ''}
@@ -15017,7 +15025,7 @@ async function removeFavs(ids, where){
 // Tick circles in the Cart and Saved side panels (2026-12-15, the owner's ask):
 // Select all on top, tick one by one, and the chosen ones' actions sit in a bar
 // at the bottom of the panel while the list scrolls above it.
-let _rpSel = {}, _rpVisible = [], _rpRmArm = false, _cartRmArm = false;
+let _rpSel = {}, _rpSelecting = false, _rpVisible = [], _rpRmArm = false, _cartRmArm = false;
 function rpCheckHTML(on, onclick, name, k){
   return `<button class="sv-act rp-check${on?' on':''}" role="checkbox" aria-checked="${on}" aria-label="Select ${escapeAttr(name||'')}"${k!=null?` data-k="${escapeAttr(k)}"`:''} onclick="event.stopPropagation(); ${onclick}">${iconCheckCircle(on)}</button>`;
 }
@@ -15116,7 +15124,7 @@ function svSwallowClick(){
 document.addEventListener('pointerdown', e=>{
   const row = e.target.closest && e.target.closest('.sv-swipe');
   if(_svOpen) svCloseAll(row && row.classList.contains('open') ? row : null);
-  if(!row || e.button > 0 || e.target.closest('.sv-acts')){ _svDrag = null; return; }
+  if(!row || e.button > 0 || row.classList.contains('rp-selecting') || e.target.closest('.sv-acts')){ _svDrag = null; return; }
   const max = +row.dataset.svw || 156, base = row.classList.contains('open') ? max : 0;
   _svDrag = { row, x:e.clientX, y:e.clientY, base, max, lock:null, w:base, vx:0, lx:e.clientX, lt:performance.now() };
 }, true);
@@ -15162,6 +15170,9 @@ function savedPanelBodyHTML(){
   const present = SAVED_TYPES.filter(k=>by[k].length);
   let cur = state.savedType||'all'; if(cur!=='all' && !by[cur].length) cur = 'all';
   const chips = savedTypeChipsHTML(items.length, by, present, cur);
+  const shownIds = (cur==='all' ? present.flatMap(k=>by[k]) : by[cur]).map(i=>i.id);
+  Object.keys(_rpSel).forEach(id=>{ if(!shownIds.includes(id)) delete _rpSel[id]; });
+  _rpSelecting = Object.keys(_rpSel).length > 0;
   const list = cur==='all'
     ? present.map(k=>`<h3 class="rp-group">${LISTING_TYPE_META[k].icon}${LISTING_TYPE_META[k].label}</h3><div class="rp-list">${by[k].map(i=>savedRowHTML(i,'panel')).join('')}</div>`).join('')
     : `<div class="rp-list">${by[cur].map(i=>savedRowHTML(i,'panel')).join('')}</div>`;
