@@ -19585,7 +19585,7 @@ function sheetVerifyEmail(){
   <p class="muted vf-wait" style="font-size:.86em; margin-top:10px;">${ensureVerifyPoll() || ''}This screen also signs you in by itself once the email is confirmed.</p>
   <button class="btn btn-ghost" style="margin-top:10px;" onclick="openSheet('signIn')">Go to sign in</button>
   <button class="link-btn" id="resendVerifyBtn" style="margin-top:12px; padding-left:0;" onclick="resendVerifyCode()" ${Date.now()<_verifyResendAt?'disabled':''}>${Date.now()<_verifyResendAt?`Resend email in ${Math.ceil((_verifyResendAt-Date.now())/1000)}s`:'Resend email'}</button>
-  <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "Viyafaari" or "Maarukeytu". It comes from noreply@maarukeytu.app.</p>`;
+  <p class="muted" style="font-size:.82em; margin-top:12px;">Can't find it? Check your spam or junk folder and search for "Viyafaari". It comes from noreply@viyafaari.app.</p>`;
 }
 // While "Confirm your email" is open, check every few seconds (and when the
 // person comes back to the app) whether the link was tapped, and finish
