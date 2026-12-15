@@ -2476,6 +2476,14 @@
     .as-sel.on-mode > .adm-store .adm-chev{visibility:hidden;}
     .as-sel.rp-on > .adm-store{background:rgba(243,210,124,.3) !important; box-shadow:inset 0 0 0 2px rgba(138,101,18,.45) !important;}
     .adm-selbar{bottom:calc(16px + env(safe-area-inset-bottom)); z-index:40;}
+    .ap-sel{grid-column:1/-1; min-width:0; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
+    .ap-sel > .adm-group, .ap-item > .adm-item{touch-action:pan-y;}
+    .ap-item{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
+    .ap-headrow{display:flex; align-items:center; gap:6px;}
+    .ap-sel.on-mode .adm-group, .ap-item.on-mode .adm-item{cursor:pointer;}
+    .ap-sel.rp-on > .adm-group{background:rgba(243,210,124,.22) !important; box-shadow:inset 0 0 0 2px rgba(138,101,18,.4) !important;}
+    .ap-item.rp-on > .adm-item{background:rgba(243,210,124,.32); box-shadow:inset 0 0 0 2px rgba(138,101,18,.4);}
+    .ap-item .adm-item > .rp-check{align-self:center;}
     .adm-selacts{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
     .adm-selacts .btn{flex:1 1 140px;}
     .st-sel > .st-head{touch-action:pan-y; border-radius:16px; transition:background .2s ease, box-shadow .2s ease;}
@@ -7887,7 +7895,7 @@ function adminNav(){
     ['settings','gear','Settings',0,'Money'],
   ];
 }
-function adminGo(tab, extra){ _asSel = {}; _asSelMode = false; state.adminTab = tab; state.adminStoreId = null; if(extra) Object.assign(state, extra); state.sheet = null; render(); window.scrollTo(0,0); }
+function adminGo(tab, extra){ _asSel = {}; _asSelMode = false; _apSel = {}; _apSelMode = false; _apRejArm = false; state.adminTab = tab; state.adminStoreId = null; if(extra) Object.assign(state, extra); state.sheet = null; render(); window.scrollTo(0,0); }
 
 // Orders in the admin's view: newest first.
 function adminOrders(){ return (DB.orders||[]).slice().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
@@ -9138,41 +9146,91 @@ function adminItemLine(i){
   return `<div style="min-width:0; flex:1;"><strong class="adm-name">${escapeAttr(i.name)}</strong><p class="muted" style="font-size:.84em;">${typeLbl} · ${escapeAttr(i.category==='Other'&&i.categoryOtherName?i.categoryOtherName:i.category||'General')} · <span class="price">${money(i.price)}</span>${i.listingType!=='auction'&&i.stock!=null?` · ${i.stock} in stock`:''}</p>${i.description?`<p class="muted adm-desc">${escapeAttr(i.description)}</p>`:''}</div>`;
 }
 function toggleApprStore(id){ state.admApprOpen = Object.assign({}, state.admApprOpen); state.admApprOpen[id] = !state.admApprOpen[id]; render(); }
+// Item approvals: slide a store's card right (all its waiting items) or an item right (just that one),
+// or tap Select all, then Approve / Reject the ticked items at once (2026-12-16, the owner's ask).
+let _apSel = {}, _apSelMode = false, _apRejArm = false, _apPending = [];
+function apExit(){ _apSel = {}; _apSelMode = false; _apRejArm = false; render(); }
+function apAfter(){ _apRejArm = false; if(!Object.keys(_apSel).length) _apSelMode = false; render(); }
+function apToggle(id){ if(_apSel[id]) delete _apSel[id]; else _apSel[id] = true; apAfter(); }
+function apStoreIds(bizId){ return _apPending.filter(i=>i.businessId===bizId).map(i=>i.id); }
+function apToggleStore(bizId){ const ids = apStoreIds(bizId), all = ids.every(id=>_apSel[id]); ids.forEach(id=>{ if(all) delete _apSel[id]; else _apSel[id] = true; }); apAfter(); }
+function apLongPress(itemId, bizId){
+  if(_apSelMode) return itemId ? apToggle(itemId) : apToggleStore(bizId);
+  _apSelMode = true; _apSel = {}; _apRejArm = false;
+  (itemId ? [itemId] : apStoreIds(bizId)).forEach(id=>_apSel[id] = true); render();
+}
+function apSelAll(){
+  const all = _apSelMode && _apPending.length && _apPending.every(i=>_apSel[i.id]);
+  if(all){ apExit(); return; }
+  _apSelMode = true; _apSel = {}; _apRejArm = false; _apPending.forEach(i=>_apSel[i.id] = true); render();
+}
+async function apApprove(){ const ids = Object.keys(_apSel); if(!ids.length) return; _apSel = {}; _apSelMode = false; _apRejArm = false; await adminApproveItems(ids); }
+async function apReject(){
+  const ids = Object.keys(_apSel); if(!ids.length) return;
+  if(!_apRejArm){ _apRejArm = true; render(); setTimeout(()=>{ const f = document.getElementById('apRejNote'); if(f) f.focus(); }, 60); return; }
+  const note = (val('apRejNote') || '').trim();
+  const rows = await adminRpc('admin_reject_items', { p_ids: ids, p_note: note }); if(!rows) return;
+  _apSel = {}; _apSelMode = false; _apRejArm = false;
+  adminApplyItems(rows); toast(`${rows.length} item${rows.length===1?'':'s'} not approved`); render();
+}
+function apBarHTML(){
+  if(!_apSelMode) return '';
+  const ids = Object.keys(_apSel), n = ids.length, stores = new Set(_apPending.filter(i=>_apSel[i.id]).map(i=>i.businessId)).size;
+  return `<div class="glass cart-checkout-bar ord-selbar adm-selbar">
+    <div class="row between"><span class="muted">${n} item${n===1?'':'s'} selected${stores>1?` from ${stores} stores`:''}</span><button class="link-btn" onclick="apExit()">Done</button></div>
+    ${_apRejArm ? `<div class="field" style="margin:8px 0 0;"><input id="apRejNote" placeholder="Reason (shown to the store), optional"></div>` : ''}
+    <div class="adm-selacts">
+      ${_apRejArm ? '' : `<button class="btn btn-primary" onclick="apApprove()">${lineIcon('check')} Approve ${n}</button>`}
+      <button class="btn ${_apRejArm?'btn-primary danger-bg':'btn-ghost'}" onclick="apReject()">${_apRejArm ? `Yes, reject ${n}` : `Reject ${n}`}</button>
+      ${_apRejArm ? `<button class="btn btn-ghost" onclick="_apRejArm=false; render();">Cancel</button>` : ''}
+    </div>
+  </div>`;
+}
 function adminItemsTab(){
   const pending = DB.items.filter(i=>i.approvalStatus==='pending').sort((a,b)=>(a.submittedAt||0)-(b.submittedAt||0));
+  _apPending = pending;
+  Object.keys(_apSel).forEach(id=>{ if(!pending.some(i=>i.id===id)) delete _apSel[id]; });
+  if(!Object.keys(_apSel).length){ _apSelMode = false; _apRejArm = false; }
+  const apN = Object.keys(_apSel).length, apAll = _apSelMode && apN===pending.length;
   const byStore = {};
   pending.forEach(i=>{ (byStore[i.businessId] = byStore[i.businessId] || []).push(i); });
   const rejected = DB.items.filter(i=>i.approvalStatus==='rejected').slice(0, 20);
   return `
   ${!pending.length && !rejected.length ? `<div class="empty" style="grid-column:1/-1;"><span class="ic">✅</span>No items waiting for approval. New items from stores show up here.</div>` : ''}
+  ${pending.length ? `<div style="grid-column:1/-1;">${rpSelAllHTML(apAll, apN, pending.length, 'apSelAll()', _apSelMode, 'or slide a store or item right')}</div>` : ''}
   ${Object.entries(byStore).sort((a,b)=>b[1].length-a[1].length).map(([bizId, items])=>{ const biz = DB.businesses.find(b=>b.id===bizId); const ids = JSON.stringify(items.map(i=>i.id)).replace(/"/g,'&quot;');
     const open = !!(state.admApprOpen||{})[bizId];
+    const sAll = items.every(i=>_apSel[i.id]), sSome = !sAll && items.some(i=>_apSel[i.id]);
     return `
-    <div class="glass card adm-group ${open?'open':''}">
+    <div class="ap-sel${_apSelMode?' on-mode':''}${sAll?' rp-on':''}" data-noswipe data-apstore="${bizId}"><div class="glass card adm-group ${open?'open':''}">
+      <div class="ap-headrow">${_apSelMode ? rpCheckHTML(sAll, `apToggleStore('${bizId}')`, biz?biz.name:'Store') : ''}
       <button class="adm-store-head" aria-expanded="${open}" onclick="toggleApprStore('${bizId}')">
         <span class="adm-store-av" aria-hidden="true">${escapeAttr((biz?biz.name:'?').trim().charAt(0).toUpperCase())}</span>
         <span style="flex:1; min-width:0; text-align:left;"><strong class="adm-name">${escapeAttr(biz?biz.name:'Unknown store')}</strong><span class="muted" style="display:block; font-size:.84em;">${items.length} item${items.length===1?'':'s'} to approve · ${escapeAttr(bizIsland(biz))}</span></span>
-        <span class="adm-store-count">${items.length}</span><span class="adm-chev" aria-hidden="true">›</span>
-      </button>
+        <span class="adm-store-count">${_apSelMode && (sAll||sSome) ? `${items.filter(i=>_apSel[i.id]).length}/` : ''}${items.length}</span><span class="adm-chev" aria-hidden="true">›</span>
+      </button></div>
       ${open ? '' : `<div class="adm-peek" onclick="toggleApprStore('${bizId}')">${items.slice(0,5).map(i=>adminItemThumb(i)).join('')}${items.length>5?`<span class="adm-more">+${items.length-5}</span>`:''}</div>`}
       <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap;">
-        <button class="btn btn-primary btn-sm" onclick="adminApproveItems(${ids})">Approve all${items.length>1?` ${items.length}`:''}</button>
-        <button class="btn btn-outline btn-sm" onclick="adminRejectItems(${ids})">Reject all</button>
-        <button class="btn btn-ghost btn-sm" onclick="toggleApprStore('${bizId}')">${open?'Hide items':'Check one by one'}</button>
+        ${_apSelMode ? '' : `<button class="btn btn-primary btn-sm" onclick="adminApproveItems(${ids})">Approve all${items.length>1?` ${items.length}`:''}</button>
+        <button class="btn btn-outline btn-sm" onclick="adminRejectItems(${ids})">Reject all</button>`}
+        <button class="btn btn-ghost btn-sm ap-open" onclick="toggleApprStore('${bizId}')">${open?'Hide items':'Check one by one'}</button>
       </div>
       ${open ? `<div class="adm-list">
         ${items.map(i=>`
-        <div class="adm-item">
+        <div class="ap-item${_apSelMode?' on-mode':''}${_apSel[i.id]?' rp-on':''}" data-noswipe data-apitem="${i.id}"><div class="adm-item">
+          ${_apSelMode ? rpCheckHTML(!!_apSel[i.id], `apToggle('${i.id}')`, i.name) : ''}
           ${adminItemThumb(i)}
           ${adminItemLine(i)}
-          <div class="adm-acts">
+          ${_apSelMode ? '' : `<div class="adm-acts">
             <button class="btn btn-primary btn-sm" onclick="adminApproveItems(['${i.id}'])">Approve</button>
             <button class="btn btn-ghost btn-sm" onclick="adminRejectItems(['${i.id}'])">Reject</button>
-          </div>
-        </div>`).join('')}
+          </div>`}
+        </div></div>`).join('')}
       </div>` : ''}
-      <div class="field" style="margin:10px 0 0;"><input id="rejNote_${items[0].id}" placeholder="Reason if you reject (shown to the store)"></div>
-    </div>`; }).join('')}
+      ${_apSelMode ? '' : `<div class="field" style="margin:10px 0 0;"><input id="rejNote_${items[0].id}" placeholder="Reason if you reject (shown to the store)"></div>`}
+    </div></div>`; }).join('')}
+  ${_apSelMode ? '<div style="grid-column:1/-1; height:150px;"></div>' : ''}
+  ${apBarHTML()}
   ${rejected.length ? `<h3 style="grid-column:1/-1; margin-top:8px;">Not approved</h3>${rejected.map(i=>{ const biz = DB.businesses.find(b=>b.id===i.businessId); return `
     <div class="glass card tight"><div class="row" style="gap:12px; align-items:flex-start;">${adminItemThumb(i)}${adminItemLine(i)}</div>
       <p class="muted" style="font-size:.84em; margin-top:6px;">${escapeAttr(biz?biz.name:'')}${i.approvalNote?` · ${escapeAttr(i.approvalNote)}`:''}</p>
@@ -15237,7 +15295,7 @@ function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = tr
 // Slide a card to the right to tick it (2026-12-15, the owner's ask: replaced the long
 // press). Works on the side panels, Favourites, the Cart page, My orders and My items;
 // while ticking, a tap anywhere on a card ticks / unticks it too.
-const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp, .st-sel, .as-sel', RS_AT = 56;
+const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp, .st-sel, .as-sel, .ap-sel, .ap-item', RS_AT = 56;
 const rsPx = dx=>dx <= 44 ? dx : 44 + (dx - 44) * .2;   // contents follow the finger, then stretch
 let _rs = null, _rsJust = 0, _rsLand = null, _selHad = false, _selFxT = 0;
 // After a redraw: when tick circles have just appeared, let them grow in, and the card that was
@@ -15270,8 +15328,8 @@ function selFlipBefore(){
   ws.forEach(w=>{ const c = selCardOf(w); if(c){ const r = c.getBoundingClientRect(); if(r.bottom > -200 && r.top < innerHeight + 200) m.set(selKeyOf(w), r.left); } });
   return m;
 }
-function selKeyOf(w){ const d = w.dataset; return d.sv!=null ? 's'+d.sv : d.ord!=null ? 'o'+d.ord : d.store!=null ? 't'+d.store : d.adminstore!=null ? 'a'+d.adminstore : 'b'+(d.bizitem||''); }
-function selCardOf(w){ return w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head'); }
+function selKeyOf(w){ const d = w.dataset; return d.sv!=null ? 's'+d.sv : d.ord!=null ? 'o'+d.ord : d.store!=null ? 't'+d.store : d.adminstore!=null ? 'a'+d.adminstore : d.apstore!=null ? 'p'+d.apstore : d.apitem!=null ? 'i'+d.apitem : 'b'+(d.bizitem||''); }
+function selCardOf(w){ return w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head, :scope > .adm-item'); }
 function selEnterFx(flip){
   const has = !!document.querySelector('.rp-check, .biz-lp .sel-dot');
   if(!has && _selHad && flip && !matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -15290,7 +15348,7 @@ function selEnterFx(flip){
     const L = _rsLand; _rsLand = null;
     if(L && Date.now() - L.t < 1500 && !matchMedia('(prefers-reduced-motion: reduce)').matches){
       const w = [...document.querySelectorAll('[data-'+L.attr+']')].find(el=>el.dataset[L.attr]===L.val && el.matches(RS_SEL));
-      const card = w && (w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head'));
+      const card = w && selCardOf(w);
       if(card){
         const chk = card.querySelector(':scope > .rp-check') || w.querySelector(':scope > .rp-check');
         if(chk){ chk.style.animation = 'none'; const sv = chk.querySelector('svg'); if(sv) sv.style.animation = 'selPop .3s cubic-bezier(.3,1.6,.5,1) both'; }
@@ -15310,6 +15368,8 @@ function rsAction(w){
   if(w.classList.contains('ord-sel')){ const id = w.dataset.ord; return ()=>ordLongPress(id); }
   if(w.classList.contains('st-sel')){ const id = w.dataset.store; return ()=>stLongPress(id); }
   if(w.classList.contains('as-sel')){ const id = w.dataset.adminstore; return ()=>asLongPress(id); }
+  if(w.classList.contains('ap-sel')){ const id = w.dataset.apstore; return ()=>apLongPress(null, id); }
+  if(w.classList.contains('ap-item')){ const id = w.dataset.apitem; return ()=>apLongPress(id); }
   const key = w.dataset.sv, page = !!w.closest('.fav-list');
   return page ? ()=>favLongPress(key) : key.startsWith('c:') ? ()=>cartLongPress(key.slice(2)) : ()=>rpLongPress(key);
 }
@@ -15322,7 +15382,8 @@ function rsEnd(e){
   if(r.dx >= RS_AT){
     try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
     const px = rsPx(r.dx), w = r.w;
-    _rsLand = { attr: w.dataset.sv!=null ? 'sv' : w.dataset.ord!=null ? 'ord' : w.dataset.store!=null ? 'store' : w.dataset.adminstore!=null ? 'adminstore' : 'bizitem', val: w.dataset.sv ?? w.dataset.ord ?? w.dataset.store ?? w.dataset.adminstore ?? w.dataset.bizitem, px, t: Date.now() };
+    const attr = ['sv','ord','store','adminstore','apstore','apitem','bizitem'].find(a=>w.dataset[a]!=null) || 'bizitem';
+    _rsLand = { attr, val: w.dataset[attr], px, t: Date.now() };
     _svOpen = null; r.act();
   }
 }
@@ -15330,7 +15391,7 @@ document.addEventListener('pointerdown', e=>{
   _rs = null;
   const w = e.target.closest && e.target.closest(RS_SEL);
   if(!w || e.button > 0 || w.classList.contains('open') || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check, .sel-dot, input, textarea, select')) return;
-  const card = w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head');
+  const card = selCardOf(w);
   if(!card) return;
   _rs = { x:e.clientX, y:e.clientY, w, card, act:rsAction(w), lock:null, dx:0 };
 }, true);
@@ -15351,6 +15412,10 @@ document.addEventListener('pointercancel', rsEnd, true);
 document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest(RS_SEL)) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
   if(Date.now() - _rsJust < 450) return;   // the click that ends a slide is swallowed further on
+  const api = e.target.closest && e.target.closest('.ap-item.on-mode');
+  if(api && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); apToggle(api.dataset.apitem); return; }
+  const aps = e.target.closest && e.target.closest('.ap-sel.on-mode');
+  if(aps && !e.target.closest('.rp-check, .ap-open, input')){ e.preventDefault(); e.stopImmediatePropagation(); apToggleStore(aps.dataset.apstore); return; }
   const as = e.target.closest && e.target.closest('.as-sel.on-mode');
   if(as && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); asSelToggle(as.dataset.adminstore); return; }
   const st = e.target.closest && e.target.closest('.st-sel.on-mode');
