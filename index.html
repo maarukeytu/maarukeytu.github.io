@@ -2430,10 +2430,9 @@
     .rp-qty{display:flex; align-items:center; gap:6px;}
     .rp-qty button{width:28px; height:28px; border-radius:50%; border:1px solid var(--edge-2); background:#fff; color:var(--ink-900); cursor:pointer;}
     .rp-x{width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.8); color:var(--ink-600); cursor:pointer;}
-    .rp-body:has(> .rp-foot){display:flex; flex-direction:column;}   /* the cart's total and Checkout sit at the panel's bottom, not mid-screen */
-    .rp-body:has(> .rp-foot) > *{flex-shrink:0;}
-    .rp-body > .rp-foot{margin-top:auto !important;}
-    .rp-foot{position:sticky; bottom:-12px; margin:12px -12px -12px; padding:12px; background:#FDFAF2; border-top:1px solid rgba(138,101,18,.14); box-shadow:0 -10px 24px -18px rgba(138,101,18,.5); z-index:2; display:flex; flex-direction:column; gap:8px;}
+    .desk-panel > .rp-body{min-height:0;}
+    .desk-panel > .rp-foot{flex:0 0 auto;}   /* total / Checkout / selection bar: pinned under the list, never scrolls */
+    .rp-foot{position:relative; margin:0; padding:12px; background:#FDFAF2; border-top:1px solid rgba(138,101,18,.14); box-shadow:0 -10px 24px -18px rgba(138,101,18,.5); z-index:2; display:flex; flex-direction:column; gap:8px;}
     .rp-total{display:flex; justify-content:space-between; align-items:baseline;}
     .rp-check{flex:0 0 auto; width:30px; height:30px; margin-right:-4px; border:0; background:none; padding:0; display:flex; align-items:center; justify-content:center; color:rgba(110,80,14,.55); cursor:pointer;}
     .rp-check.on{color:var(--lagoon-500);}
@@ -2540,7 +2539,8 @@
     .desk-panel.enter{animation:rp-right .28s cubic-bezier(.2,.8,.2,1);}
     .rp-head{padding-top:calc(14px + env(safe-area-inset-top));}
     .rp-body{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
-    .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom)); bottom:calc(-12px - env(safe-area-inset-bottom)); margin-bottom:calc(-12px - env(safe-area-inset-bottom));}
+    .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+    .desk-panel:has(> .rp-foot) > .rp-body{padding-bottom:12px;}
     @keyframes cs-left{from{transform:translateX(-100%);}}
     @keyframes rp-right{from{transform:translateX(100%);}}
     .cs-all, .cs-cat{padding:11px 10px;}
@@ -15380,10 +15380,14 @@ function deskPanelHTML(){
         <button class="rp-out" onclick="signOutCustomer()">Sign out</button></div>`
       : `<div class="rp-empty">Sign in to see your orders, addresses and settings<button class="btn btn-primary" onclick="openSheet('signIn')">Sign in</button><button class="btn btn-ghost" onclick="openSheet('signUp')">Create an account</button></div>`;
   }
+  // The total / Checkout / selection bar is the body's last part: it sits outside the
+  // scrolling list, pinned at the panel's bottom, so it never moves with the items.
+  let foot = ''; const fi = body.lastIndexOf('<div class="rp-foot');
+  if(fi >= 0){ foot = body.slice(fi); body = body.slice(0, fi); }
   return `<aside class="desk-panel ${_sideAnim.rp==='in'?'enter':''}" aria-label="${DESK_PANELS[k]}">
     <div class="rp-head"><div class="rp-tabs" role="tablist">${Object.entries(DESK_PANELS).map(([key,label])=>`<button role="tab" aria-selected="${key===k}" class="${key===k?'on':''}" onclick="state.deskPanel='${key}'; _rpScroll=0; if('${key}'==='cart') state.cartType=null; render()">${label}${key==='cart' && deskCartCount() ? ` <b>${deskCartCount()}</b>` : ''}</button>`).join('')}</div>
       <button class="rp-close" aria-label="Close panel" onclick="toggleDeskPanel(null)">✕</button></div>
-    <div class="rp-body" id="rpBody" onscroll="_rpScroll=this.scrollTop">${body}</div>
+    <div class="rp-body" id="rpBody" onscroll="_rpScroll=this.scrollTop">${body}</div>${foot}
   </aside>`;
 }
 // Phones / tablets: the same two panels slide in over the page. The round
