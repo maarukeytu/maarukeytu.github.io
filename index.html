@@ -2098,7 +2098,8 @@
   /* store logo */
   .store-logo{display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border-radius:50%; overflow:hidden; background:#fff;
     box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(13,43,51,.18); color:#fff; font-family:var(--display); font-weight:800; line-height:1;}
-  .store-logo img{width:100%; height:100%; object-fit:cover; display:block;}
+  /* the whole logo shows inside the circle (2026-12-15: cover cut off the logo's edges) */
+  .store-logo img{width:100%; height:100%; object-fit:contain; display:block; box-sizing:border-box; padding:13%; background:#fff;}
   .store-head{display:inline-flex !important; align-items:center; gap:10px; min-width:0;}
   .store-head > span:last-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .sf-hero-name{display:flex !important; align-items:center; gap:10px;}
