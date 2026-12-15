@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = 'https://maarukeytu.app/';
+const SITE = 'https://viyafaari.app/';
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const SB_URL = (html.match(/const SUPABASE_URL = "([^"]+)"/) || [])[1];
 const SB_KEY = (html.match(/const SUPABASE_ANON_KEY = "([^"]+)"/) || [])[1];
@@ -78,10 +78,10 @@ function page({ title, desc, img, w, h, src, url, target, type }) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)} | Maarukeytu</title>
+<title>${esc(title)} | Viyafaari</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="${type}">
-<meta property="og:site_name" content="Maarukeytu.app">
+<meta property="og:site_name" content="Viyafaari.app">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(img)}">
@@ -97,7 +97,7 @@ ${w ? `<meta property="og:image:type" content="image/jpeg">
 <link rel="canonical" href="${esc(url)}">
 <script>location.replace(${JSON.stringify(target)});</script>
 </head><body style="font-family:system-ui,sans-serif;padding:24px">
-<p><a href="${esc(target)}">Open ${esc(title)} on Maarukeytu</a></p>
+<p><a href="${esc(target)}">Open ${esc(title)} on Viyafaari</a></p>
 </body></html>
 `;
 }
@@ -139,6 +139,6 @@ await pool(stores, 8, async b => {
   const img = b.logo_url || (slide && slide.image) || FALLBACK_IMG;
   const n = items.filter(i => i.business_id === b.id && !i.paused).length;
   const pv = await previewFor('s', b.id, img);
-  storePages.set(b.id, page({ title: b.name, desc: `${n} item${n === 1 ? '' : 's'} on Maarukeytu.app, the market of every island.`, ...pv, url: `${SITE}s/${b.id}/`, target: `../../?store=${encodeURIComponent(b.id)}`, type: 'website' }));
+  storePages.set(b.id, page({ title: b.name, desc: `${n} item${n === 1 ? '' : 's'} on Viyafaari.app, the market of every island.`, ...pv, url: `${SITE}s/${b.id}/`, target: `../../?store=${encodeURIComponent(b.id)}`, type: 'website' }));
 });
 console.log('items', JSON.stringify(syncDir('i', itemPages)), 'stores', JSON.stringify(syncDir('s', storePages)));
