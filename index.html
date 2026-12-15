@@ -2468,6 +2468,12 @@
     @media (prefers-reduced-motion: reduce){ body.sel-enter .rp-check, body.sel-enter .rp-check svg{animation:none;} }
     .rs-armed{box-shadow:inset 4px 0 0 var(--lagoon-500), 0 8px 22px -14px rgba(138,101,18,.6) !important;}
     .ord-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
+    .st-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
+    .st-sel > .st-head{touch-action:pan-y; border-radius:16px; transition:background .2s ease, box-shadow .2s ease;}
+    .st-sel > .st-head > .rp-check{margin-right:2px;}
+    .st-sel.on-mode > .st-head{cursor:pointer; padding:6px 8px; margin-left:-8px; margin-right:-8px;}
+    .st-sel.rp-on > .st-head{background:rgba(243,210,124,.3); box-shadow:inset 0 0 0 2px rgba(138,101,18,.45);}
+    .st-sel.on-mode .store-head-acts .follow-btn{display:none;}
     .ord-sel.on-mode{display:flex; align-items:center; gap:6px; cursor:pointer;}
     .ord-sel.on-mode > .card, .ord-sel.on-mode > .glass{flex:1 1 auto; min-width:0; margin-bottom:0;}
     .ord-sel.on-mode{margin-bottom:12px;}
@@ -7275,6 +7281,7 @@ function go(screen, extra={}){
   rememberHomeScroll();
   if(screen!=='custFavourites'){ state.favSelect = false; state.favSel = {}; }   // leaving Favourites ends Select
   if(screen!=='custOrders'){ _ordSel = {}; _ordSelMode = false; }
+  if(screen!=='custStores'){ _stSel = {}; _stSelMode = false; }
   if(screen!=='custCart' && state.screen==='custCart' && _cartSelMode && cartLinesFromState().every(l=>isCartItemSelected(l.key))) _cartSelMode = false;
   if(state.screen && state.screen !== screen){
     try{ history.pushState({ mx:_histDepth + 1 }, ''); _histDepth++; }catch(e){}
@@ -14671,24 +14678,42 @@ function renderCustStoresList(){
     .sort((a,b)=>b.items.length - a.items.length);
   const typeWord = type==='auction' ? 'auctions' : type==='rental' ? 'rentals' : 'Buy now items';
   const nFol = Object.keys(state.follows||{}).length;
+  const canPick = b=>!(b.ownerId && b.ownerId===state.customerId);
+  _stVisible = stores.filter(s=>canPick(s.biz)).map(s=>s.biz.id);
+  Object.keys(_stSel).forEach(id=>{ if(!_stVisible.includes(id)) delete _stSel[id]; });
+  if(!Object.keys(_stSel).length) _stSelMode = false;
+  const ssel = Object.keys(_stSel).length, sall = _stSelMode && ssel===_stVisible.length;
+  const selIds = Object.keys(_stSel), nFollow = selIds.filter(id=>!isFollowing(id)).length, nUnfollow = selIds.length - nFollow;
+  const stBar = _stSelMode ? `<div class="glass cart-checkout-bar ord-selbar">
+      <div class="row between"><span class="muted">${ssel} store${ssel===1?'':'s'} selected</span><button class="link-btn" onclick="stSelExit()">Done</button></div>
+      <div class="row" style="gap:8px; margin-top:10px;">
+        ${nFollow ? `<button class="btn btn-primary" style="flex:1;" onclick="stFollowSelected(true)">${lineIcon('plus')} Follow (${nFollow})</button>` : ''}
+        ${nUnfollow ? `<button class="btn btn-ghost" style="flex:1;" onclick="stFollowSelected(false)">Unfollow (${nUnfollow})</button>` : ''}
+      </div>
+    </div>` : '';
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     ${topbar('Stores', `${stores.length} store${stores.length===1?'':'s'} with ${typeWord}`)}
     <div style="padding:4px 0 0;">
       <div class="tabs biz-types stores-types" role="tablist" aria-label="Listing type">${Object.keys(LISTING_TYPE_META).map(k=>`<button class="tab bt ${k===type?'active on':''}" role="tab" aria-selected="${k===type}" onclick="state.homeListingType='${k}'; state.homeCategory='All'; render()"><span aria-hidden="true">${LISTING_TYPE_META[k].icon}</span><span>${LISTING_TYPE_META[k].label}</span></button>`).join('')}</div>
       ${nFol ? `<div class="chips stores-chips"><button class="chip ${fol?'':'active'}" onclick="state.storesFilter='all'; render()">All stores</button><button class="chip ${fol?'active':''}" onclick="state.storesFilter='following'; render()">Following (${nFol})</button></div>` : ''}
-      ${stores.length ? stores.map(s=>`
+      ${_stVisible.length ? rpSelAllHTML(sall, ssel, _stVisible.length, 'stSelAll()', _stSelMode, 'or slide a store right') : ''}
+      ${stores.length ? stores.map(s=>{ const pick = canPick(s.biz), on = !!_stSel[s.biz.id]; return `
         <div class="section">
-          <div class="section-head">
+          <div class="${pick?`st-sel${_stSelMode?' on-mode':''}${on?' rp-on':''}`:''}" ${pick?`data-noswipe data-store="${s.biz.id}"`:''}>
+          <div class="section-head st-head">
+            ${pick && _stSelMode ? rpCheckHTML(on, `stSelToggle('${s.biz.id}')`, s.biz.name) : ''}
             <h2 class="store-head" style="cursor:pointer;" onclick="go('custStore', {browseBizId:'${s.biz.id}', storeTab:'${storeTab}'})">${storeLogoHTML(s.biz, 34)}<span>${escapeAttr(s.biz.name)}</span></h2>
             <span class="store-head-acts">${followBtnHTML(s.biz, 'sm')}<button class="link-btn" onclick="go('custStore', {browseBizId:'${s.biz.id}', storeTab:'${storeTab}'})">See all ${s.items.length} →</button></span>
+          </div>
           </div>
           <div class="featured-scroll">
             ${s.items.slice(0,8).map(i=>topSellingCardHTML(i)).join('')}
           </div>
         </div>
-      `).join('') : `<div class="empty"><span class="ic">🏪</span>No stores have ${typeWord} right now</div>`}
+      `; }).join('') : `<div class="empty"><span class="ic">🏪</span>No stores have ${typeWord} right now</div>`}
+      ${_stSelMode ? '<div style="height:130px"></div>' : ''}
     </div>
-  `);
+  `, stBar);
   ensureCountdownTimer();
 }
 /* ---- Home feed: a market-wide item feed (not a store list) - Featured and
@@ -15077,8 +15102,8 @@ let _rpSel = {}, _rpSelecting = false, _rpVisible = [], _rpRmArm = false, _cartR
 function rpCheckHTML(on, onclick, name, k){
   return `<button class="sv-act rp-check${on?' on':''}" role="checkbox" aria-checked="${on}" aria-label="Select ${escapeAttr(name||'')}"${k!=null?` data-k="${escapeAttr(k)}"`:''} onclick="event.stopPropagation(); ${onclick}">${iconCheckCircle(on)}</button>`;
 }
-function rpSelAllHTML(all, n, total, onclick, on){
-  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button>${on ? `<span class="muted">${n} of ${total}</span>` : `<span class="muted rp-lphint">or slide an item right</span>`}</div>`;
+function rpSelAllHTML(all, n, total, onclick, on, hint){
+  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button>${on ? `<span class="muted">${n} of ${total}</span>` : `<span class="muted rp-lphint">${hint||'or slide an item right'}</span>`}</div>`;
 }
 // Cart panel selection mode: circles only after Select all or a long press on a card;
 // leaving it (nothing ticked, or Select all again) ticks the whole cart again.
@@ -15099,6 +15124,33 @@ function cartLongPress(key){
   _cartRmArm = false; render();
 }
 let _ordSel = {}, _ordSelMode = false, _ordVisible = [];
+// Stores list: slide a store's name bar to the right (or Select all) to pick stores,
+// then Follow / Unfollow them together (2026-12-16, the owner's ask).
+let _stSel = {}, _stSelMode = false, _stVisible = [];
+function stSelExit(){ _stSel = {}; _stSelMode = false; render(); }
+function stSelToggle(id){ if(_stSel[id]) delete _stSel[id]; else _stSel[id] = true; if(!Object.keys(_stSel).length) _stSelMode = false; render(); }
+function stLongPress(id){ if(_stSelMode) return stSelToggle(id); _stSelMode = true; _stSel = { [id]: true }; render(); }
+function stSelAll(){
+  const all = _stSelMode && _stVisible.length && _stVisible.every(id=>_stSel[id]);
+  if(all){ stSelExit(); return; }
+  _stSelMode = true; _stSel = {}; _stVisible.forEach(id=>_stSel[id] = true); render();
+}
+async function stFollowSelected(on){
+  if(sb && !state.authed){ toast('Sign in to follow stores'); openSheet('signIn'); return; }
+  const ids = Object.keys(_stSel).filter(id=>{ const b = DB.businesses.find(x=>x.id===id); return b && !isPersonal(b) && !(b.ownerId && b.ownerId===state.customerId) && isFollowing(id)!==on; });
+  if(!ids.length){ toast(on ? 'You already follow these stores' : "You don't follow these stores"); return; }
+  const before = { ...(state.follows||{}) }, beforeN = { ...(DB.followers||{}) };
+  state.follows = { ...before }; DB.followers = { ...beforeN };
+  ids.forEach(id=>{ if(on){ state.follows[id] = Date.now(); DB.followers[id] = followerCount(id) + 1; } else { delete state.follows[id]; DB.followers[id] = Math.max(0, followerCount(id) - 1); } });
+  _stSel = {}; _stSelMode = false; render();
+  toast(on ? `Following ${ids.length} store${ids.length===1?'':'s'}. Their new items show on Home` : `You unfollowed ${ids.length} store${ids.length===1?'':'s'}`);
+  if(!sb) return;
+  const res = on
+    ? await sb.from('store_follows').upsert(ids.map(id=>({ user_id: state.customerId, business_id: id })), { onConflict:'user_id,business_id', ignoreDuplicates:true })
+    : await sb.from('store_follows').delete().eq('user_id', state.customerId).in('business_id', ids);
+  if(res.error){ console.error('follow save failed:', res.error); state.follows = before; DB.followers = beforeN; toast('Could not save. Try again', 'bad'); render(); return; }
+  if(on) loadFollowedItems().then(n=>{ if(n) render(); });
+}
 function ordSelExit(){ _ordSel = {}; _ordSelMode = false; render(); }
 function ordSelToggle(id){ if(_ordSel[id]) delete _ordSel[id]; else _ordSel[id] = true; if(!Object.keys(_ordSel).length) _ordSelMode = false; render(); }
 function ordLongPress(id){ if(_ordSelMode) return ordSelToggle(id); _ordSelMode = true; _ordSel = { [id]: true }; render(); }
@@ -15132,7 +15184,7 @@ function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = tr
 // Slide a card to the right to tick it (2026-12-15, the owner's ask: replaced the long
 // press). Works on the side panels, Favourites, the Cart page, My orders and My items;
 // while ticking, a tap anywhere on a card ticks / unticks it too.
-const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp', RS_AT = 56;
+const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp, .st-sel', RS_AT = 56;
 const rsPx = dx=>dx <= 44 ? dx : 44 + (dx - 44) * .2;   // contents follow the finger, then stretch
 let _rs = null, _rsJust = 0, _rsLand = null, _selHad = false, _selFxT = 0;
 // After a redraw: when tick circles have just appeared, let them grow in, and the card that was
@@ -15145,7 +15197,7 @@ function selEnterFx(){
     const L = _rsLand; _rsLand = null;
     if(L && Date.now() - L.t < 1500 && !matchMedia('(prefers-reduced-motion: reduce)').matches){
       const w = [...document.querySelectorAll('[data-'+L.attr+']')].find(el=>el.dataset[L.attr]===L.val && el.matches(RS_SEL));
-      const card = w && (w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card'));
+      const card = w && (w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head'));
       if(card){
         const chk = card.querySelector(':scope > .rp-check') || w.querySelector(':scope > .rp-check');
         if(chk){ chk.style.animation = 'none'; const sv = chk.querySelector('svg'); if(sv) sv.style.animation = 'selPop .3s cubic-bezier(.3,1.6,.5,1) both'; }
@@ -15163,6 +15215,7 @@ function selEnterFx(){
 function rsAction(w){
   if(w.classList.contains('biz-lp')){ const id = w.dataset.bizitem; return ()=>bizLongPress(id); }
   if(w.classList.contains('ord-sel')){ const id = w.dataset.ord; return ()=>ordLongPress(id); }
+  if(w.classList.contains('st-sel')){ const id = w.dataset.store; return ()=>stLongPress(id); }
   const key = w.dataset.sv, page = !!w.closest('.fav-list');
   return page ? ()=>favLongPress(key) : key.startsWith('c:') ? ()=>cartLongPress(key.slice(2)) : ()=>rpLongPress(key);
 }
@@ -15175,7 +15228,7 @@ function rsEnd(e){
   if(r.dx >= RS_AT){
     try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
     const px = rsPx(r.dx), w = r.w;
-    _rsLand = { attr: w.dataset.sv!=null ? 'sv' : w.dataset.ord!=null ? 'ord' : 'bizitem', val: w.dataset.sv ?? w.dataset.ord ?? w.dataset.bizitem, px, t: Date.now() };
+    _rsLand = { attr: w.dataset.sv!=null ? 'sv' : w.dataset.ord!=null ? 'ord' : w.dataset.store!=null ? 'store' : 'bizitem', val: w.dataset.sv ?? w.dataset.ord ?? w.dataset.store ?? w.dataset.bizitem, px, t: Date.now() };
     _svOpen = null; r.act();
   }
 }
@@ -15183,7 +15236,7 @@ document.addEventListener('pointerdown', e=>{
   _rs = null;
   const w = e.target.closest && e.target.closest(RS_SEL);
   if(!w || e.button > 0 || w.classList.contains('open') || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check, .sel-dot, input, textarea, select')) return;
-  const card = w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card');
+  const card = w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card, :scope > .st-head');
   if(!card) return;
   _rs = { x:e.clientX, y:e.clientY, w, card, act:rsAction(w), lock:null, dx:0 };
 }, true);
@@ -15201,9 +15254,11 @@ document.addEventListener('pointermove', e=>{
 document.addEventListener('pointerup', rsEnd, true);
 document.addEventListener('dragstart', e=>{ if(e.target.closest && e.target.closest(RS_SEL)) e.preventDefault(); }, true);   // a mouse drag on a photo would cancel the slide
 document.addEventListener('pointercancel', rsEnd, true);
-document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp')) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest(RS_SEL)) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
   if(Date.now() - _rsJust < 450) return;   // the click that ends a slide is swallowed further on
+  const st = e.target.closest && e.target.closest('.st-sel.on-mode');
+  if(st && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); stSelToggle(st.dataset.store); return; }
   const ord = e.target.closest && e.target.closest('.ord-sel.on-mode');
   if(ord && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); ordSelToggle(ord.dataset.ord); return; }
   const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting, .sv-cartline.rp-selecting');
