@@ -2098,7 +2098,8 @@
   /* store logo */
   .store-logo{display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; border-radius:50%; overflow:hidden; background:#fff;
     box-shadow:0 0 0 2px #fff, 0 2px 8px rgba(13,43,51,.18); color:#fff; font-family:var(--display); font-weight:800; line-height:1;}
-  .store-logo img{width:100%; height:100%; object-fit:cover; display:block;}
+  /* the whole logo shows inside the circle (2026-12-15: cover cut off the logo's edges) */
+  .store-logo img{width:100%; height:100%; object-fit:contain; display:block; box-sizing:border-box; padding:13%; background:#fff;}
   .store-head{display:inline-flex !important; align-items:center; gap:10px; min-width:0;}
   .store-head > span:last-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .sf-hero-name{display:flex !important; align-items:center; gap:10px;}
@@ -3588,11 +3589,6 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 
   /* Store page: sort, filter, options on cards (2026-12-15) */
   .store-tools{display:flex; gap:8px; margin:12px 0 4px; align-items:stretch;}
-  .st-sort{position:relative; flex:1; min-width:0; display:flex; align-items:center; gap:6px; height:42px; padding:0 34px 0 12px; border-radius:14px; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); color:var(--ink-900);}
-  .st-sort svg.li{width:18px; height:18px; flex-shrink:0; color:var(--lagoon-700);}
-  .st-sort select{appearance:none; -webkit-appearance:none; border:0; background:transparent; font:inherit; font-weight:700; color:inherit; flex:1; min-width:0; height:100%; padding:0; outline:none; box-shadow:none; font-size:max(13px, 1em);}
-  .st-sort > svg:last-child{position:absolute; right:12px; width:14px; height:14px; pointer-events:none; opacity:.7;}
-  .st-sort:focus-within{outline:2px solid var(--lagoon-500); outline-offset:1px;}
   .st-filter{display:flex; align-items:center; gap:6px; height:42px; padding:0 14px; border-radius:14px; border:0; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); font:inherit; font-weight:700; color:var(--ink-900); cursor:pointer;}
   .st-filter svg.li{width:18px; height:18px; color:var(--lagoon-700);}
   .st-filter.on{background:linear-gradient(135deg,#E9C877,#C9962E); color:var(--on-gold, #2A1F0A);}
@@ -3615,6 +3611,42 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .sfl-v.on{background:var(--lagoon-700); border-color:var(--lagoon-700); color:#fff;}
   .sfl-v.on span{opacity:.85;}
   .sfl-none{margin:4px 0 16px;}
+
+  /* Themed drop-down (2026-12-15) */
+  .tdd{position:relative; min-width:0;}
+  .tdd-btn{display:flex; align-items:center; gap:8px; width:100%; height:42px; padding:0 12px; border:0; border-radius:14px; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); font:inherit; font-weight:700; color:var(--ink-900); cursor:pointer; text-align:left;}
+  .tdd-btn svg.li{width:18px; height:18px; flex-shrink:0; color:var(--lagoon-700);}
+  .tdd-btn > svg:last-child{width:14px; height:14px; margin-left:auto; flex-shrink:0; opacity:.7; transition:transform .2s;}
+  .tdd.open .tdd-btn > svg:last-child{transform:rotate(180deg);}
+  .tdd-cur{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tdd-cur small{font-weight:500; opacity:.65; font-size:.92em;}
+  .tdd.open .tdd-btn{box-shadow:0 0 0 2px var(--lagoon-500), 0 3px 10px rgba(58,42,12,.08);}
+  .tdd-menu{position:absolute; z-index:60; top:calc(100% + 6px); left:0; min-width:100%; width:max-content; max-width:min(320px, calc(100vw - 32px)); max-height:min(60vh, 380px); overflow:auto; padding:6px; border-radius:16px; background:#FFFDF8; border:1px solid rgba(201,150,46,.35); box-shadow:0 14px 36px rgba(58,42,12,.18), 0 2px 6px rgba(58,42,12,.08); animation:tddIn .16s ease-out;}
+  @keyframes tddIn{from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion: reduce){ .tdd-menu{animation:none;} .tdd-btn > svg:last-child{transition:none;} }
+  .tdd-opt{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:40px; padding:8px 12px; border:0; border-radius:10px; background:transparent; font:inherit; font-weight:600; color:var(--ink-900); text-align:left; cursor:pointer;}
+  .tdd-opt:hover, .tdd-opt:focus-visible{background:rgba(201,150,46,.12); outline:none;}
+  .tdd-opt.on{background:linear-gradient(135deg,#F1DA9C,#E2B85A); color:var(--on-gold, #2A1F0A);}
+  .tdd-opt svg.li{width:16px; height:16px;}
+  .store-tools .st-sort{flex:1;}
+  .auc-tdd .tdd-btn{height:36px; border-radius:999px; padding:0 12px 0 14px; font-size:.84em; border:1px solid rgba(138,101,18,.28); box-shadow:0 1px 4px rgba(42,31,10,.08); background:rgba(255,255,255,.85);}
+  .auc-tdd{max-width:56vw;}
+  .auc-tdd .tdd-menu{left:auto; right:0;}
+  .auc-tdd.on .tdd-btn{background:var(--tab-accent, var(--lagoon-700)); border-color:transparent; color:#fff;}
+
+  /* Install the app popup (2026-12-15) */
+  .ins-head{display:flex; gap:14px; align-items:center; margin-bottom:14px; padding-right:40px;}
+  .ins-head h2{margin:0 0 4px; font-size:1.25em; line-height:1.25;}
+  .ins-head p{margin:0; font-size:.92em; line-height:1.4;}
+  .ins-icon{flex:0 0 64px; width:64px; height:64px; border-radius:16px; box-shadow:0 6px 16px rgba(58,42,12,.22);}
+  .ins-go{width:100%; min-height:48px; font-size:1.05em; margin:4px 0 8px;}
+  .ins-steps{list-style:none; margin:0 0 6px; padding:0; display:flex; flex-direction:column; gap:10px;}
+  .ins-step{display:flex; gap:12px; align-items:center; padding:12px 14px; border-radius:14px; background:rgba(201,150,46,.1); line-height:1.45;}
+  .ins-n{flex:0 0 26px; height:26px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:.9em; background:linear-gradient(135deg,#E3B552,#C9962E); color:var(--on-gold,#2A1F0A);}
+  .ins-ic{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:8px; background:#fff; color:#007AFF; vertical-align:middle; margin:0 2px; box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .ins-ic svg{width:17px; height:17px;}
+  .ins-note{font-size:.86em; margin:8px 0 0;}
+  .ins-later{width:100%; margin-top:10px;}
 </style>
 </head>
 <body>
@@ -9419,6 +9451,7 @@ function drawerHTML(role){
       <button class="drawer-item" onclick="go('custStores')"><span class="ic">🏪</span> Browse stores</button>
       <div class="divider"></div>
       <button class="drawer-item" onclick="toggleDrawer(false); openSheet('custSettings')"><span class="ic">⚙️</span> Settings</button>
+      ${canOfferInstall() && window.innerWidth < 1024 ? `<button class="drawer-item" onclick="toggleDrawer(false); openInstallApp()"><span class="ic">📱</span> Install the app</button>` : ''}
       <button class="drawer-item" onclick="toggleDrawer(false); openSupport()"><span class="ic">🎧</span> Live support${supportUnreadBadge()}</button>
       <div class="divider"></div>
       <button class="drawer-item" onclick="toggleDrawer(false); startSellItem()"><span class="ic">🏷️</span> Sell an item</button>
@@ -9600,6 +9633,7 @@ function sheetHTML(){
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
+  else if(state.sheet==='installApp') body = sheetInstallApp();
   else if(state.sheet==='pickOptions') body = sheetPickOptions();
   else if(state.sheet==='auctionLapse') body = sheetAuctionLapse();
   else if(state.sheet==='auctionRelist') body = sheetAuctionRelist();
@@ -10219,6 +10253,109 @@ function showOpeningAd(preview){
   media.addEventListener('error', close, { once:true });
   setTimeout(start, 3000);   // slow network: start the clock anyway
   if(media.complete) start();
+}
+
+
+/* =================== INSTALL THE APP (2026-12-15) =================== */
+// On the first open on a phone or tablet the app offers to put itself on the
+// Home Screen: Android (Chrome / Edge / Samsung) gets an Install app button
+// that opens the browser's own install prompt (beforeinstallprompt), iPhone /
+// iPad get the Share → Add to Home Screen steps (Safari has no prompt).
+// Shown once per device (mx_install_seen, a convenience); later it's in the
+// menu (Install the app). Never in the installed app, on PC or on ?admin.
+let _installEvt = null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); _installEvt = e; });
+window.addEventListener('appinstalled', ()=>{ _installEvt = null; try{ localStorage.setItem('mx_install_seen','1'); }catch(_){} if(state.sheet==='installApp') closeSheet(); toast('Viyafaari is on your Home Screen'); });
+function installPlatform(){
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if(ios){
+    if(/FBAN|FBAV|Instagram|Line\/|Snapchat|WhatsApp|Viber|TikTok|musical_ly|GSA\//.test(ua)) return 'ios-inapp';
+    if(/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return 'ios-other';
+    return 'ios';
+  }
+  if(/Android/.test(ua)) return /FBAN|FBAV|Instagram|; wv\)|WhatsApp|Viber|Snapchat|TikTok/.test(ua) ? 'android-inapp' : 'android';
+  return 'other';
+}
+function canOfferInstall(){
+  if(state.adminMode || /[?&]admin\b/.test(location.search) || isStandaloneApp()) return false;
+  if(window.innerWidth >= 1024 && !_installEvt) return false;
+  return installPlatform() !== 'other' || !!_installEvt;
+}
+let _installAsked = false;
+function maybeShowInstallPrompt(){
+  if(_installAsked || !canOfferInstall()) return;
+  try{ if(localStorage.getItem('mx_install_seen') === '1') return; }catch(_){ return; }
+  _installAsked = true;
+  const t0 = Date.now();
+  const tryShow = ()=>{
+    if(!canOfferInstall()) return;
+    // wait for the opening screen, the opening ad and any other popup to be gone,
+    // and on Android give the browser a moment to say the app can be installed
+    const busy = !storageReady || state.sheet || state.drawerOpen || document.querySelector('.open-ad, .splash');
+    const waitEvt = installPlatform()==='android' && !_installEvt && Date.now()-t0 < 6000;
+    if((busy || waitEvt) && Date.now()-t0 < 90000){ setTimeout(tryShow, 800); return; }
+    if(busy) return;
+    try{ localStorage.setItem('mx_install_seen','1'); }catch(_){}
+    openSheet('installApp');
+  };
+  setTimeout(tryShow, 2500);
+}
+function openInstallApp(){ openSheet('installApp'); }
+async function installAppNow(){
+  if(!_installEvt){ render(); return; }
+  const e = _installEvt;
+  try{
+    e.prompt();
+    const r = await e.userChoice;
+    _installEvt = null;
+    if(r && r.outcome === 'accepted'){ closeSheet(); toast('Installing Viyafaari…'); }
+    else render();
+  }catch(_){ _installEvt = null; render(); }
+}
+function installStepHTML(n, html){ return `<li class="ins-step"><span class="ins-n">${n}</span><span>${html}</span></li>`; }
+function sheetInstallApp(){
+  const plat = installPlatform();
+  const shareIc = `<span class="ins-ic" aria-label="Share">${lineIcon('iosShare')}</span>`;
+  const plusIc = `<span class="ins-ic" aria-hidden="true">${lineIcon('plusSquare')}</span>`;
+  const dotsIc = `<span class="ins-ic" aria-label="menu">${lineIcon('dotsV')}</span>`;
+  let body;
+  if(_installEvt){
+    body = `<button class="btn btn-primary ins-go" onclick="installAppNow()">Install app</button>`;
+  } else if(plat==='ios'){
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${shareIc} <b>Share</b> in the bar at the bottom of Safari`)}
+      ${installStepHTML(2, `Scroll down and tap ${plusIc} <b>Add to Home Screen</b>`)}
+      ${installStepHTML(3, `Tap <b>Add</b> at the top right`)}
+    </ol>`;
+  } else if(plat==='ios-other'){
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${shareIc} <b>Share</b> next to the address bar`)}
+      ${installStepHTML(2, `Tap ${plusIc} <b>Add to Home Screen</b> (scroll down if you don't see it)`)}
+      ${installStepHTML(3, `Tap <b>Add</b>`)}
+    </ol>
+    <p class="muted ins-note">Don't see it? Open <b>viyafaari.app</b> in Safari and add it from there.</p>`;
+  } else if(plat==='ios-inapp' || plat==='android-inapp'){
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${dotsIc} or <b>…</b> at the top of this page`)}
+      ${installStepHTML(2, `Choose <b>Open in ${plat==='ios-inapp'?'Safari':'Chrome'}</b> (or Open in browser)`)}
+      ${installStepHTML(3, plat==='ios-inapp' ? `Then tap ${shareIc} <b>Share</b> → <b>Add to Home Screen</b>` : `Then tap ${dotsIc} → <b>Install app</b>`)}
+    </ol>`;
+  } else {
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${dotsIc} at the top right of your browser`)}
+      ${installStepHTML(2, `Tap <b>Install app</b> or <b>Add to Home screen</b>`)}
+      ${installStepHTML(3, `Tap <b>Install</b>`)}
+    </ol>`;
+  }
+  const ios = plat.startsWith('ios');
+  return `<div class="ins-head">
+    <img class="ins-icon" src="icons/icon-192.png?v=vf" alt="" width="64" height="64">
+    <div><h2>${ios ? 'Add Viyafaari to your Home Screen' : 'Install the Viyafaari app'}</h2>
+    <p class="muted">Opens full screen in one tap, and tells you about your orders${ios ? '' : ' and offers'}.</p></div>
+  </div>
+  ${body}
+  <button class="btn btn-ghost ins-later" onclick="closeSheet()">Not now</button>`;
 }
 
 
@@ -14513,6 +14650,9 @@ const LINE_ICON_PATHS = {
   search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
   mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  iosShare:'<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M8 11H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/>',
+  plusSquare:'<rect width="18" height="18" x="3" y="3" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  dotsV:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   trash:'<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
@@ -16058,17 +16198,37 @@ document.addEventListener('click', ()=>{ if(state.catDropOpen){ state.catDropOpe
 // the PC category menu) closes once the page itself is scrolled ~24px.
 // Scrolling inside the drop-down's own list doesn't count.
 let _ddScrollY = null;
-function openDropdown(){ return state.catDropOpen || state.homeSwitcherOpen || state.notifOpen; }
+function openDropdown(){ return state.catDropOpen || state.homeSwitcherOpen || state.notifOpen || state.ddOpen; }
+// Themed drop-down (2026-12-15, the owner's ask: "dropdown must show as
+// application themed"): a button and a gold-glass list instead of the
+// phone's own select picker. themedDropHTML(id, options [[value,label]],
+// current, pickFn name, {icon, cls, label}); one open at a time (state.ddOpen);
+// tapping outside, Esc or scrolling the page closes it.
+function themedDropHTML(id, options, cur, pick, o={}){
+  const open = state.ddOpen === id, curOpt = options.find(x=>x[0]===cur) || options[0];
+  return `<div class="tdd ${o.cls||''} ${open?'open':''}" data-noswipe>
+    <button class="tdd-btn" type="button" aria-haspopup="listbox" aria-expanded="${open}" onclick="ddToggle('${id}')">${o.icon?lineIcon(o.icon):''}<span class="tdd-cur">${o.label?`<small>${o.label}</small> `:''}${escapeAttr(curOpt[1])}</span>${ICON_CHEVRON_DOWN}</button>
+    ${open ? `<div class="tdd-menu" role="listbox" aria-label="${escapeAttr(o.label||'Choose')}">${options.map(([v,l])=>`<button type="button" role="option" aria-selected="${v===cur}" class="tdd-opt ${v===cur?'on':''}" onclick="ddPick('${id}', ${pick}, '${v}')"><span>${escapeAttr(l)}</span>${v===cur?lineIcon('check'):''}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function ddToggle(id){ state.ddOpen = state.ddOpen===id ? null : id; render(); }
+function ddPick(id, fn, v){ state.ddOpen = null; fn(v); }
+document.addEventListener('click', e=>{
+  if(!state.ddOpen) return;
+  if(e.target.closest && e.target.closest('.tdd')) return;
+  state.ddOpen = null; render();
+}, true);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && state.ddOpen){ state.ddOpen = null; render(); } });
 function pageScrollY(){ return document.body.scrollTop || document.documentElement.scrollTop || window.scrollY || 0; }
 function closeDropdownsOnScroll(e){
   if(!openDropdown()){ _ddScrollY = null; return; }
   const t = e && e.target;
-  if(t && t.nodeType === 1 && t !== document.body && t !== document.documentElement && t.closest && t.closest('.cat-drop, .switcher-dropdown, .notif-dropdown, .desk-cats-menu')) return;
+  if(t && t.nodeType === 1 && t !== document.body && t !== document.documentElement && t.closest && t.closest('.cat-drop, .switcher-dropdown, .notif-dropdown, .desk-cats-menu, .tdd-menu')) return;
   const y = pageScrollY();
   if(_ddScrollY === null){ _ddScrollY = y; return; }
   if(Math.abs(y - _ddScrollY) < 24) return;
   _ddScrollY = null;
-  state.catDropOpen = false; state.homeSwitcherOpen = false; state.notifOpen = false;
+  state.catDropOpen = false; state.homeSwitcherOpen = false; state.notifOpen = false; state.ddOpen = null;
   render();
 }
 document.addEventListener('scroll', closeDropdownsOnScroll, { passive:true, capture:true });
@@ -17039,7 +17199,7 @@ function setAucSort(v){
 }
 function aucSortHTML(){
   const cur = state.aucSort || 'rec';
-  return `<label class="auc-sort${cur!=='rec'?' on':''}"><select aria-label="Sort or filter auctions" onchange="setAucSort(this.value)">${AUC_SORTS.filter(([k])=>k!=='mine' || state.authed || !sb).map(([k,l])=>`<option value="${k}" ${cur===k?'selected':''}>${l}</option>`).join('')}</select>${ICON_CHEVRON_DOWN}</label>`;
+  return themedDropHTML('aucSort', AUC_SORTS.filter(([k])=>k!=='mine' || state.authed || !sb), cur, 'setAucSort', { cls:'auc-tdd'+(cur!=='rec'?' on':''), label:'Sort or filter auctions' });
 }
 function homeAllList(filtered, prof){
   return ((state.homeListingType==='auction' && aucSortedList(filtered)) || homeAllOrder(filtered, prof));
@@ -17432,9 +17592,7 @@ function storeToolsHTML(items, shown){
   if(state.storeOnSale) chips.push(`<button class="sf-act" onclick="state.storeOnSale=false; render();">On sale <span aria-hidden="true">✕</span></button>`);
   return `
   <div class="store-tools" data-noswipe>
-    <label class="st-sort">${lineIcon('sort')}
-      <select aria-label="Sort by" onchange="setStoreSort(this.value)">${STORE_SORTS.map(([k,l])=>`<option value="${k}" ${sort===k?'selected':''}>${k==='rec'?'Sort: Recommended':l}</option>`).join('')}</select>
-      ${ICON_CHEVRON_DOWN}</label>
+    ${themedDropHTML('storeSort', STORE_SORTS, sort, 'setStoreSort', { icon:'sort', cls:'st-sort', label:'Sort' })}
     <button class="st-filter ${n?'on':''}" onclick="openSheet('storeFilter')" aria-label="Filter${n?`, ${n} on`:''}">${lineIcon('filter')}<span>Filter</span>${n?`<b>${n}</b>`:''}</button>
   </div>
   ${chips.length || sort!=='rec' ? `<div class="st-active" data-noswipe><span class="muted">${shown} item${shown===1?'':'s'}</span>${chips.join('')}${chips.length?`<button class="link-btn" onclick="storeFilterReset(); render();">Clear all</button>`:''}</div>` : ''}`;
@@ -17480,7 +17638,8 @@ function setStoreCategoryFilter(cat){
   const el = document.getElementById('storeAll');
   if(el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });
 }
-const STORE_GRID_STEP = 40; let _storeShown = STORE_GRID_STEP, _storeGridKey = '', _storeMoreIO = null;
+// Store page: 50 at a time, more only with Show more (2026-12-15, the owner's ask).
+const STORE_GRID_STEP = 50; let _storeShown = STORE_GRID_STEP, _storeGridKey = '', _storeMoreIO = null;
 const BIZ_GRID_STEP = 60; let _bizShown = BIZ_GRID_STEP, _bizGridKey = '';
 function keepScroll(fn){ const y = pageScrollY(); fn(); render(); document.documentElement.scrollTop = y; document.body.scrollTop = y; }
 function storeShowMore(){ keepScroll(()=>{ _storeShown += STORE_GRID_STEP; }); }
@@ -17488,12 +17647,12 @@ function listShowMore(){ keepScroll(()=>{ _bizShown += BIZ_GRID_STEP; }); }   //
 // Loads the next batch on its own when Show more comes within ~800px
 // (the store page's All items and the owner's My items).
 function storeMoreObserve(){
-  const el = document.getElementById('storeMore') || document.getElementById('listMore');
+  const el = document.getElementById('listMore');   // the store page loads more only when Show more is tapped, so its footer can be reached
   if(!el || !('IntersectionObserver' in window)) return;
   if(!_storeMoreIO) _storeMoreIO = new IntersectionObserver(en=>{
     if(!en.some(e=>e.isIntersecting) || state.sheet) return;
     _storeMoreIO.disconnect();
-    if(state.screen==='custStore') storeShowMore(); else if(state.screen==='bizItems') listShowMore(); else if(state.screen==='custHome') homeShowMore();
+    if(state.screen==='bizItems') listShowMore();
   }, { rootMargin:'0px 0px 800px 0px' });
   _storeMoreIO.disconnect(); _storeMoreIO.observe(el);
 }
@@ -17527,7 +17686,7 @@ function renderCustStore(){
   const gridKey = [biz.id, state.storeTab, catFilter, state.storeSort||'rec', JSON.stringify(state.storeOpt||{}), state.storeInStock?1:0, state.storeOnSale?1:0].join('|');
   if(gridKey !== _storeGridKey){ _storeGridKey = gridKey; _storeShown = STORE_GRID_STEP; }
   const buyNowShown = filteredBuyNow.slice(0, _storeShown);
-  const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="store-more" id="storeMore"><button class="btn btn-ghost" onclick="storeShowMore()">Show more <span class="muted">(${filteredBuyNow.length - buyNowShown.length} more)</span></button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${storeFiltersOn()?'match these filters':catFilter==='All'?'listed yet':'in this category'}</div>`;
+  const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="home-more" id="storeMore"><button type="button" class="btn home-more-btn" onclick="storeShowMore()">Show more</button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${storeFiltersOn()?'match these filters':catFilter==='All'?'listed yet':'in this category'}</div>`;
   const auctionHTML = filteredAuction.map(i=>{
     const auction = auctionForItem(i.id);
     return auction ? auctionCard(i, auction) : '';
@@ -21367,6 +21526,7 @@ const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the
   try{ if(!/[?&](item|store|n)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
   try{ registerServiceWorker(); }catch(e){ console.warn('Service worker:', e); }
   try{ logAppVisit(); }catch(e){ console.warn('Visit:', e); }
+  try{ maybeShowInstallPrompt(); }catch(e){ console.warn('Install:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
   if(verifiedOnOpen){ try{ await finishVerifiedOnOpen(); }catch(e){ console.error(e); } }
   try{ showEmailActionResult(await _actionP); }catch(e){ console.error(e); }
