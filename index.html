@@ -2456,7 +2456,11 @@
     .sv-brm{font-size:.78em;}
     .sv-bpay{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold); white-space:normal; line-height:1.15; text-align:center;}
     .rp-qty button.at-max, .qty-ctrl button.at-max{opacity:.35;}
-    .sv-cartline .sv-big{flex-basis:81px;}
+    .sv-cartline .sv-big{flex-basis:70px; font-size:.72em; white-space:normal; line-height:1.15; text-align:center;}
+    .sv-bsave{background:#fff; color:#B3261E; border:1px solid rgba(179,38,30,.25) !important;}
+    .sv-bsave svg{width:18px; height:18px;}
+    .sv-cartline.open .sv-card :is(.rp-main, .item-info), .sv-cartline.sv-drag .sv-card :is(.rp-main, .item-info){display:none;}
+    .sv-cartline.open .sv-card, .sv-cartline.sv-drag .sv-card{justify-content:center;}
     .sv-cartline .sv-mini{max-width:140px;}
     .sv-swipe > .item-card{margin-bottom:0;}
     .sv-cartline .item-info{min-width:0;} .sv-cartline .item-info > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -14909,10 +14913,11 @@ function savedRemove(id){ _svOpen = null; toggleFavourite(id); }
 // Cart lines get the same swipe (2026-12-15, the owner's ask): Save for later / Remove.
 function cartSwipeHTML(l, cardHTML, small){
   const k = 'c:' + l.key, open = _svOpen===k, t = escapeAttr;
-  return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="168" data-noswipe style="--sv-w:${open?168:0}px">
+  return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="222" data-noswipe style="--sv-w:${open?222:0}px">
     ${cardHTML}
     <div class="sv-acts" aria-hidden="${open?'false':'true'}">
       <button class="sv-act sv-big sv-bpay" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartPayLine(this.dataset.k)">${lineIcon('cart')}<span>Pay this item</span></button>
+      <button class="sv-act sv-big sv-bsave" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartSaveLater(this.dataset.k)">${iconHeart(false)}<span>Save for later</span></button>
       <button class="sv-act sv-big sv-brm" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartRemoveLine(this.dataset.k)">✕<span>Remove</span></button>
     </div>
   </div>`;
@@ -14921,6 +14926,13 @@ function cartRemoveLine(key){ _svOpen = null; delete state.cart[key]; toast('Rem
 // Pay for one cart line on its own: checkout opens with only that line
 // (state.cartOnly, used by cartCheckoutLines() while the checkout popup is open);
 // the rest stays in the cart as it was.
+// Save for later: out of the cart, kept in Saved.
+function cartSaveLater(key){
+  _svOpen = null; const { itemId } = parseCartKey(key);
+  delete state.cart[key];
+  if(!(state.favourites||{})[itemId]) toggleFavourite(itemId); else render();
+  toast('Moved to Saved');
+}
 function cartPayLine(key){ _svOpen = null; state.deskPanel = null; goCheckout(key); }
 function svLive(d){ if(!d.row.isConnected){ const r = document.querySelector(`.sv-swipe[data-sv="${CSS.escape(d.row.dataset.sv)}"]`); if(r) d.row = r; } return d.row; }   // a redraw mid-swipe replaces the row
 function svSet(row, w, anim){
