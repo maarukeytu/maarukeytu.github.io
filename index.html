@@ -2444,6 +2444,11 @@
     .rp-selall .muted{font-size:.8em;}
     .desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .fav-selrow{-webkit-touch-callout:none;}
     .sv-cartline.rp-selecting .item-card{cursor:pointer;}
+    .ord-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
+    .ord-sel.on-mode{display:flex; align-items:center; gap:6px; cursor:pointer;}
+    .ord-sel.on-mode > .card, .ord-sel.on-mode > .glass{flex:1 1 auto; min-width:0; margin-bottom:0;}
+    .ord-sel.on-mode{margin-bottom:12px;}
+    .ord-sel.rp-on > .glass{background:rgba(243,210,124,.3) !important; box-shadow:inset 0 0 0 2px rgba(138,101,18,.45) !important;}
     .sv-swipe.sv-cartline.rp-on > .glass.item-card{background:rgba(243,210,124,.3) !important; box-shadow:inset 0 0 0 2px rgba(138,101,18,.45) !important;}
     .fav-tools .rp-selall{margin:0 2px 10px;}
     .desk-panel .sv-swipe.rp-selecting .sv-card{cursor:pointer;}
@@ -7245,6 +7250,7 @@ window.addEventListener('popstate', ()=>{
 function go(screen, extra={}){
   rememberHomeScroll();
   if(screen!=='custFavourites'){ state.favSelect = false; state.favSel = {}; }   // leaving Favourites ends Select
+  if(screen!=='custOrders'){ _ordSel = {}; _ordSelMode = false; }
   if(screen!=='custCart' && state.screen==='custCart' && _cartSelMode && cartLinesFromState().every(l=>isCartItemSelected(l.key))) _cartSelMode = false;
   if(state.screen && state.screen !== screen){
     try{ history.pushState({ mx:_histDepth + 1 }, ''); _histDepth++; }catch(e){}
@@ -15064,6 +15070,36 @@ function cartLongPress(key){
   cartLinesFromState().forEach(l=>state.cartSelected[l.key] = l.key===key);
   _cartRmArm = false; render();
 }
+let _ordSel = {}, _ordSelMode = false, _ordVisible = [];
+function ordSelExit(){ _ordSel = {}; _ordSelMode = false; render(); }
+function ordSelToggle(id){ if(_ordSel[id]) delete _ordSel[id]; else _ordSel[id] = true; if(!Object.keys(_ordSel).length) _ordSelMode = false; render(); }
+function ordLongPress(id){ if(_ordSelMode) return ordSelToggle(id); _ordSelMode = true; _ordSel = { [id]: true }; render(); }
+function ordSelAll(){
+  const all = _ordSelMode && _ordVisible.every(id=>_ordSel[id]);
+  if(all){ ordSelExit(); return; }
+  _ordSelMode = true; _ordSel = {}; _ordVisible.forEach(id=>_ordSel[id] = true); render();
+}
+// Buy again: every Buy now item of the ticked orders back in the cart, with the
+// same options and quantity, as far as stock allows.
+function ordBuyAgain(){
+  const by = itemsById(); let added = 0, gone = 0, needSize = 0, full = 0;
+  Object.keys(_ordSel).map(id=>DB.orders.find(o=>o.id===id)).filter(Boolean).forEach(o=>{
+    if(o.rentalItemId) return;
+    (Array.isArray(o.items) ? o.items : []).forEach(l=>{
+      const it = l && l.itemId && by.get(l.itemId);
+      if(!it || !isApprovedItem(it) || (it.listingType||'buy_now')!=='buy_now' || (it.stock!=null && it.stock<=0)){ gone++; return; }
+      const opts = {}; Object.entries(l.options||{}).forEach(([k,v])=>{ if(k[0]!=='@' && (itemOptions(it)[k]||[]).includes(v)) opts[k] = v; });
+      if(hasOptions(it) && Object.keys(itemOptions(it)).some(k=>!opts[k])){ needSize++; return; }
+      const room = it.stock==null ? 99 : it.stock - cartQtyForItem(it.id);
+      const q = Math.min(Math.max(1, +l.qty||1), room);
+      if(q<=0){ full++; return; }
+      const key = cartKey(it.id, opts); state.cart[key] = (state.cart[key]||0) + q; added += q;
+    });
+  });
+  _ordSel = {}; _ordSelMode = false;
+  toast([added ? `${added} item${added===1?'':'s'} added to cart` : '', gone ? `${gone} no longer available` : '', needSize ? `${needSize} need a size: open ${needSize===1?'it':'them'} to choose` : '', full ? `${full} already at the most in stock` : ''].filter(Boolean).join('. ') || 'Nothing to add', added ? 'good' : 'bad');
+  render();
+}
 function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = true; _rpRmArm = false; render(); }
 // Long press (~0.45 s, finger still) on a card in the side panels starts ticking;
 // while ticking, a tap anywhere on a card ticks / unticks it.
@@ -15071,6 +15107,11 @@ let _lp = null;
 function lpClear(){ if(_lp){ clearTimeout(_lp.t); _lp = null; } }
 document.addEventListener('pointerdown', e=>{
   lpClear();
+  const ord = e.target.closest && e.target.closest('.ord-sel');
+  if(ord && e.button <= 0 && !e.target.closest('.rp-check')){
+    _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{ _lp = null; try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} svSwallowClick(); ordLongPress(ord.dataset.ord); }, 450) };
+    return;
+  }
   const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline');
   if(!row || e.button > 0 || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check')) return;
   const page = !!row.closest('.fav-list');
@@ -15085,8 +15126,10 @@ document.addEventListener('pointerdown', e=>{
 document.addEventListener('pointermove', e=>{ if(_lp && Math.hypot(e.clientX-_lp.x, e.clientY-_lp.y) > 8) lpClear(); }, true);
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, lpClear, true));
 document.addEventListener('scroll', lpClear, true);
-document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline')) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel')) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
+  const ord = e.target.closest && e.target.closest('.ord-sel.on-mode');
+  if(ord && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); ordSelToggle(ord.dataset.ord); return; }
   const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting, .sv-cartline.rp-selecting');
   if(!row || e.target.closest('.rp-qty, .qty-ctrl, .rp-check')) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -21045,6 +21088,16 @@ function renderCustOrders(){
   // delivered order that isn't paid yet is still in progress. Newest first in both.
   const ongoing = tabFiltered.filter(o=>!custOrderFinished(o));
   const completed = tabFiltered.filter(o=>custOrderFinished(o));
+  // Long press / Select all to tick orders, then Buy again (2026-12-15, the owner's ask)
+  _ordVisible = tabFiltered.map(o=>o.id);
+  Object.keys(_ordSel).forEach(id=>{ if(!_ordVisible.includes(id)) delete _ordSel[id]; });
+  if(!Object.keys(_ordSel).length) _ordSelMode = false;
+  const osel = Object.keys(_ordSel).length, oall = _ordSelMode && osel===_ordVisible.length;
+  const ordCard = o=>`<div class="ord-sel${_ordSelMode?' on-mode':''}${_ordSel[o.id]?' rp-on':''}" data-ord="${o.id}">${_ordSelMode ? rpCheckHTML(!!_ordSel[o.id], `ordSelToggle('${o.id}')`, '#'+o.id.slice(-5).toUpperCase()) : ''}${custOrderCard(o)}</div>`;
+  const ordBar = _ordSelMode ? `<div class="glass cart-checkout-bar ord-selbar">
+      <div class="row between"><span class="muted">${osel} order${osel===1?'':'s'} selected</span><button class="link-btn" onclick="ordSelExit()">Done</button></div>
+      <button class="btn btn-primary" style="margin-top:10px;" onclick="ordBuyAgain()">${lineIcon('cart')} Buy again (${osel})</button>
+    </div>` : '';
   document.getElementById('app').innerHTML = wrapShell('customer','custOrders', `
     ${topbar('My orders')}
     <div style="padding:4px 0 0;">
@@ -21062,11 +21115,13 @@ function renderCustOrders(){
       ${sorted.length? `<div class="tabs">${ORDERS_TABS.map(t=>`<button class="tab ${activeTab===t.id?'active':''}" onclick="setOrdersTab('${t.id}')">${t.label}</button>`).join('')}</div>` : ''}
       ${state.ordersStatus ? `<div style="margin:-4px 0 12px;"><button class="cat-chip" onclick="state.ordersStatus=null; render();" aria-label="Show all orders">${ORDER_STAGES[state.ordersStatus].icon} ${ORDER_STAGES[state.ordersStatus].label} <span aria-hidden="true">✕</span></button></div>` : ''}
       ${tabFiltered.length ? `
-        ${ongoing.length?`<div class="section-head" style="margin-top:2px;"><h2>In progress</h2></div><div class="ord-grid">${ongoing.map(o=>custOrderCard(o)).join('')}</div>`:''}
-        ${completed.length?`<div class="section-head" style="margin-top:${ongoing.length?'18px':'2px'};"><h2>Completed and cancelled</h2></div><div class="ord-grid">${completed.map(o=>custOrderCard(o)).join('')}</div>`:''}
+        ${rpSelAllHTML(oall, osel, _ordVisible.length, 'ordSelAll()', _ordSelMode)}
+        ${ongoing.length?`<div class="section-head" style="margin-top:2px;"><h2>In progress</h2></div><div class="ord-grid">${ongoing.map(ordCard).join('')}</div>`:''}
+        ${completed.length?`<div class="section-head" style="margin-top:${ongoing.length?'18px':'2px'};"><h2>Completed and cancelled</h2></div><div class="ord-grid">${completed.map(ordCard).join('')}</div>`:''}
+        ${_ordSelMode ? '<div style="height:130px"></div>' : ''}
       ` : `<div class="empty"><span class="ic">🧾</span>${sorted.length?`No ${ORDERS_TABS.find(t=>t.id===activeTab).label.toLowerCase()} orders`:'No orders yet — go browse a store!'}</div>`}
     </div>
-  `);
+  `, ordBar);
   ensureCountdownTimer();
 }
 // A live-or-recently-ended auction the customer has placed at least one bid on
