@@ -2449,6 +2449,15 @@
     .ord-sel > *, .biz-lp > *{touch-action:pan-y;}
     .sv-card, .ord-sel > *, .biz-lp > *{transition:transform .26s cubic-bezier(.22,.9,.24,1), box-shadow .2s ease;}
     .rs-drag{transition:none !important;}
+    /* Slide right to select: the card stays where it is; what's inside it slides over and a
+       tick circle appears in the room it leaves (2026-12-16, the owner's ask) */
+    .rs-inner{position:relative; overflow:hidden; --rs-x:0px; --rs-p:0;}
+    .rs-inner > :not(.rs-ghost){transform:translateX(var(--rs-x)); transition:transform .26s cubic-bezier(.22,.9,.24,1);}
+    .rs-inner.rs-drag > :not(.rs-ghost){transition:none;}
+    .rs-ghost{position:absolute; left:10px; top:50%; width:30px; height:30px; margin-top:-15px; display:flex; align-items:center; justify-content:center;
+      color:rgba(110,80,14,.6); opacity:var(--rs-p); transform:scale(calc(.4 + .6 * var(--rs-p))); pointer-events:none; z-index:2; transition:opacity .2s ease, transform .2s ease, color .15s ease;}
+    .rs-inner.rs-drag .rs-ghost{transition:color .15s ease;}
+    .rs-armed .rs-ghost{color:var(--lagoon-500);}
     /* Selecting starts: the tick circles grow in and push the cards over smoothly (one-shot, selEnterFx()) */
     body.sel-enter .rp-check{animation:selIn .36s cubic-bezier(.22,.9,.24,1) both;}
     @keyframes selIn{ from{max-width:0; min-width:0; margin-right:-6px; opacity:0; transform:scale(.4);} 60%{opacity:1;} to{max-width:44px; opacity:1; transform:scale(1);} }
@@ -15122,6 +15131,7 @@ function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = tr
 // press). Works on the side panels, Favourites, the Cart page, My orders and My items;
 // while ticking, a tap anywhere on a card ticks / unticks it too.
 const RS_SEL = '.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp', RS_AT = 56;
+const rsPx = dx=>dx <= 44 ? dx : 44 + (dx - 44) * .2;   // contents follow the finger, then stretch
 let _rs = null, _rsJust = 0, _rsLand = null, _selHad = false, _selFxT = 0;
 // After a redraw: when tick circles have just appeared, let them grow in, and the card that was
 // slid right glides from where the finger let it go instead of jumping back.
@@ -15135,9 +15145,14 @@ function selEnterFx(){
       const w = [...document.querySelectorAll('[data-'+L.attr+']')].find(el=>el.dataset[L.attr]===L.val && el.matches(RS_SEL));
       const card = w && (w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card'));
       if(card){
-        card.style.transition = 'none'; card.style.transform = 'translateX('+Math.max(0, L.px - 34)+'px)';
-        card.offsetWidth; card.style.transition = 'transform .38s cubic-bezier(.22,.9,.24,1)'; card.style.transform = '';
-        setTimeout(()=>{ card.style.transition = ''; }, 420);
+        const chk = card.querySelector(':scope > .rp-check') || w.querySelector(':scope > .rp-check');
+        if(chk){ chk.style.animation = 'none'; const sv = chk.querySelector('svg'); if(sv) sv.style.animation = 'selPop .3s cubic-bezier(.3,1.6,.5,1) both'; }
+        const kids = [...card.children].filter(k=>!k.classList.contains('rp-check'));
+        const shift = chk && card.contains(chk) ? Math.max(0, L.px - 34) : L.px;
+        kids.forEach(k=>{ k.style.transition = 'none'; k.style.transform = 'translateX('+shift+'px)'; });
+        card.offsetWidth;
+        kids.forEach(k=>{ k.style.transition = 'transform .34s cubic-bezier(.22,.9,.24,1)'; k.style.transform = ''; });
+        setTimeout(()=>kids.forEach(k=>{ k.style.transition = ''; }), 400);
       }
     }
   }
@@ -15151,12 +15166,13 @@ function rsAction(w){
 }
 function rsEnd(e){
   const r = _rs; _rs = null; if(!r || r.lock!=='r') return;
-  const c = r.card; c.classList.remove('rs-drag'); c.style.transform = '';
-  setTimeout(()=>c.classList.remove('rs-armed'), 260);
+  const c = r.card; c.classList.remove('rs-drag');
+  c.style.setProperty('--rs-x', '0px'); c.style.setProperty('--rs-p', '0');   // glide back (if it stays on screen)
+  setTimeout(()=>{ c.classList.remove('rs-armed','rs-inner'); c.style.removeProperty('--rs-x'); c.style.removeProperty('--rs-p'); r.ghost && r.ghost.remove(); }, 280);
   svSwallowClick(); _rsJust = Date.now();   // the slide must not also open the item (or tick it twice)
   if(r.dx >= RS_AT){
     try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
-    const px = r.dx <= 72 ? r.dx : 72 + (r.dx - 72) * .25, w = r.w;
+    const px = rsPx(r.dx), w = r.w;
     _rsLand = { attr: w.dataset.sv!=null ? 'sv' : w.dataset.ord!=null ? 'ord' : 'bizitem', val: w.dataset.sv ?? w.dataset.ord ?? w.dataset.bizitem, px, t: Date.now() };
     _svOpen = null; r.act();
   }
@@ -15174,9 +15190,11 @@ document.addEventListener('pointermove', e=>{
   const dx = e.clientX - r.x, dy = e.clientY - r.y;
   if(!r.lock){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if(!(dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2)){ _rs = null; return; } r.lock = 'r'; r.card.classList.add('rs-drag'); }
   r.dx = Math.max(0, dx);
-  const px = r.dx <= 72 ? r.dx : 72 + (r.dx - 72) * .25;   // stretchy past the tick point
-  r.card.style.transform = `translateX(${px}px)`;
-  r.card.classList.toggle('rs-armed', r.dx >= RS_AT);
+  const px = rsPx(r.dx), armed = r.dx >= RS_AT;
+  if(!r.ghost){ r.card.classList.add('rs-inner'); r.ghost = document.createElement('span'); r.ghost.className = 'rs-ghost'; r.ghost.setAttribute('aria-hidden','true'); r.card.appendChild(r.ghost); }
+  if(r.ghost._on !== armed){ r.ghost._on = armed; r.ghost.innerHTML = iconCheckCircle(armed); }
+  r.card.style.setProperty('--rs-x', px + 'px'); r.card.style.setProperty('--rs-p', Math.min(1, r.dx / RS_AT).toFixed(3));
+  r.card.classList.toggle('rs-armed', armed);
 }, true);
 document.addEventListener('pointerup', rsEnd, true);
 document.addEventListener('dragstart', e=>{ if(e.target.closest && e.target.closest(RS_SEL)) e.preventDefault(); }, true);   // a mouse drag on a photo would cancel the slide
