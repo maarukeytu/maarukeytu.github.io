@@ -7717,7 +7717,11 @@ function adminOrderPill(o){ const [l,c] = ADMIN_ORDER_STATES[adminOrderState(o)]
 function orderKind(o){ return o.rentalItemId ? 'Rental' : (DB.auctions||[]).some(a=>a.orderId===o.id) ? 'Auction' : 'Buy now'; }
 function orderRef(o){ return '#'+String(o.id||'').slice(-5).toUpperCase(); }
 const PAY_STATUS_LABEL = { awaiting_approval:'Waiting for the store', pending_transfer:'Waiting for the bank transfer', awaiting_swipe:'Waiting for the Swipe payment', slip_uploaded:'Slip sent, store checking', paid:'Paid', settled:'Paid', pending_cash:'Cash due to the store', cash_collected:'Cash collected', awaiting_delivery_charge:'Waiting for the delivery charge', awaiting_completion:'Waiting for the customer', refund_due:'Refund due to the customer', refunded:'Refunded' };
-function isPaidOrder(o){ return ['paid','settled'].includes(o.paymentStatus) || !!o.slipConfirmedAt; }
+// A sale: paid, and not cancelled / declined / refunded (2026-12-15, the owner's ask).
+function isPaidOrder(o){
+  if(['declined','cancelled'].includes(o.status) || o.cancelledAt || ['refund_due','refunded'].includes(o.paymentStatus)) return false;
+  return ['paid','settled'].includes(o.paymentStatus) || !!o.slipConfirmedAt;
+}
 function startOfMonth(){ const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return d.getTime(); }
 
 function adminHomeTab(){
