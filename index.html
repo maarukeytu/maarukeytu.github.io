@@ -15288,6 +15288,19 @@ function svEnd(e){
 }
 document.addEventListener('pointerup', svEnd, true);
 document.addEventListener('pointercancel', svEnd, true);
+// Once a card slide goes sideways (left for buttons, right to select), the list holds still:
+// with touch-action pan-y an iPhone still scrolled it up / down along with the finger.
+let _slT = null;
+document.addEventListener('touchstart', e=>{ const t = e.touches[0]; _slT = (e.touches.length===1 && t) ? { x:t.clientX, y:t.clientY } : null; }, { capture:true, passive:true });
+document.addEventListener('touchmove', e=>{
+  if(!_slT || !e.cancelable) return;
+  const r = _rs, d = _svDrag; if(!r && !d) return;
+  if((r && r.lock==='r') || (d && d.lock==='x')){ e.preventDefault(); return; }
+  if((r && r.lock) || (d && d.lock)) return;
+  const t = e.touches[0]; if(!t) return;
+  const dx = t.clientX - _slT.x, dy = t.clientY - _slT.y;
+  if(Math.abs(dx) > 3 && Math.abs(dx) > Math.abs(dy) * 1.2 && (d || dx > 0)) e.preventDefault();
+}, { capture:true, passive:false });
 function savedTypeChipsHTML(total, by, present, cur){
   return `<div class="biz-types rp-types" role="tablist" aria-label="Saved items by type">
     <button class="bt ${cur==='all'?'on':''}" role="tab" aria-selected="${cur==='all'}" onclick="setSavedType('all')">All <b>${total}</b></button>
