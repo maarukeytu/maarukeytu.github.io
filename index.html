@@ -15345,6 +15345,7 @@ function appDeviceId(){
   catch(_){ return null; }
 }
 function logAppVisit(){
+  if(!/(^|\.)viyafaari\.app$/.test(location.hostname)) return;   // only the real site counts, not local tests
   if(!sb || state.adminMode || /[?&]admin\b/.test(location.search)) return;
   const dev = appDeviceId(); if(!dev) return;
   _visitAt = Date.now();
