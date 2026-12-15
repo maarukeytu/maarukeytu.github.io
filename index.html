@@ -2442,7 +2442,9 @@
     .rp-selall{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 2px 8px;}
     .rp-selallbtn{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:4px 0; font-weight:700; font-size:.9em; color:var(--ink-900); cursor:pointer;}
     .rp-selall .muted{font-size:.8em;}
-    .desk-panel .sv-swipe, .fav-list .sv-swipe, .fav-selrow{-webkit-touch-callout:none;}
+    .desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .fav-selrow{-webkit-touch-callout:none;}
+    .sv-cartline.rp-selecting .item-card{cursor:pointer;}
+    .sv-swipe.sv-cartline.rp-on > .glass.item-card{background:rgba(243,210,124,.3) !important; box-shadow:inset 0 0 0 2px rgba(138,101,18,.45) !important;}
     .fav-tools .rp-selall{margin:0 2px 10px;}
     .desk-panel .sv-swipe.rp-selecting .sv-card{cursor:pointer;}
     .rp-selacts{display:flex; gap:8px;}
@@ -7243,6 +7245,7 @@ window.addEventListener('popstate', ()=>{
 function go(screen, extra={}){
   rememberHomeScroll();
   if(screen!=='custFavourites'){ state.favSelect = false; state.favSel = {}; }   // leaving Favourites ends Select
+  if(screen!=='custCart' && state.screen==='custCart' && _cartSelMode && cartLinesFromState().every(l=>isCartItemSelected(l.key))) _cartSelMode = false;
   if(state.screen && state.screen !== screen){
     try{ history.pushState({ mx:_histDepth + 1 }, ''); _histDepth++; }catch(e){}
     _screenHistory.push({ role:state.role, screen:state.screen, activeBizId:state.activeBizId, activeDelId:state.activeDelId, browseBizId:state.browseBizId, storeTab:state.storeTab, homeListingType:state.homeListingType, homeCategory:state.homeCategory, homeSearch:state.homeSearch, viewItemId:state.viewItemId });
@@ -15046,6 +15049,8 @@ function rpSelAllHTML(all, n, total, onclick, on){
 // Cart panel selection mode: circles only after Select all or a long press on a card;
 // leaving it (nothing ticked, or Select all again) ticks the whole cart again.
 let _cartSelMode = false;
+// a cart with something unticked always shows its circles, so nothing is left out of checkout unseen
+function cartSelModeOn(lines){ if(lines.length && lines.some(l=>!isCartItemSelected(l.key))) _cartSelMode = true; if(!lines.length) _cartSelMode = false; return _cartSelMode; }
 function cartSelExit(){ _cartSelMode = false; state.cartSelected = {}; _cartRmArm = false; }
 function cartSelToggle(key){
   if(!state.cartSelected) state.cartSelected = {};
@@ -15066,8 +15071,8 @@ let _lp = null;
 function lpClear(){ if(_lp){ clearTimeout(_lp.t); _lp = null; } }
 document.addEventListener('pointerdown', e=>{
   lpClear();
-  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe');
-  if(!row || e.button > 0 || e.target.closest('.sv-acts, .rp-qty, .rp-check')) return;
+  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline');
+  if(!row || e.button > 0 || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check')) return;
   const page = !!row.closest('.fav-list');
   const key = row.dataset.sv;
   _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{
@@ -15080,10 +15085,10 @@ document.addEventListener('pointerdown', e=>{
 document.addEventListener('pointermove', e=>{ if(_lp && Math.hypot(e.clientX-_lp.x, e.clientY-_lp.y) > 8) lpClear(); }, true);
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, lpClear, true));
 document.addEventListener('scroll', lpClear, true);
-document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe')) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline')) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
-  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting');
-  if(!row || e.target.closest('.rp-qty, .rp-check')) return;
+  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting, .sv-cartline.rp-selecting');
+  if(!row || e.target.closest('.rp-qty, .qty-ctrl, .rp-check')) return;
   e.preventDefault(); e.stopImmediatePropagation();
   const key = row.dataset.sv;
   if(key.startsWith('c:')) cartSelToggle(key.slice(2)); else rpSelToggle(key);
@@ -15253,7 +15258,7 @@ function savedPanelBodyHTML(){
 }
 function deskPanelHTML(){
   const k = state.deskPanel;
-  if(_cartSelMode && k!=='cart'){ _cartSelMode = false; _cartRmArm = false; }   // keeps what's ticked (Checkout closes the panel)
+  if(_cartSelMode && k && k!=='cart' && cartLinesFromState().every(l=>isCartItemSelected(l.key))){ _cartSelMode = false; _cartRmArm = false; }
   if(!k) return '';
   const t = escapeAttr;
   setTimeout(()=>{ const el = document.getElementById('rpBody'); if(el) el.scrollTop = _rpScroll; }, 0);
@@ -15265,7 +15270,7 @@ function deskPanelHTML(){
     const lines = cartLinesFromState();
     const total = lines.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
     const selL = lines.filter(l=>isCartItemSelected(l.key)), allC = selL.length===lines.length;
-    const cm = _cartSelMode && lines.length > 0;
+    const cm = cartSelModeOn(lines);
     const selTotal = selL.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
     body = cartTypeChipsHTML(cartTypeData(), 'buy_now') + (lines.length ? `${rpSelAllHTML(cm && allC, selL.length, lines.length, 'cartSelAll()', cm)}<div class="rp-list">${lines.map(l=>`
       ${cartSwipeHTML(l, `<div class="rp-row sv-card">
@@ -18994,14 +18999,16 @@ function toggleStoreSelected(bizId){
   if(!state.cartSelected) state.cartSelected = {};
   const allSelected = storeLines.every(l=>isCartItemSelected(l.key));
   for(const l of storeLines) state.cartSelected[l.key] = !allSelected;
+  _cartRmArm = false;
+  if(!cartLinesFromState().some(l=>isCartItemSelected(l.key))) cartSelExit();
   render();
 }
 function cartItemRowHTML(l){
-  const selected = isCartItemSelected(l.key);
+  const selected = isCartItemSelected(l.key), cm = _cartSelMode;
   const atMax = l.it.stock!=null && cartQtyForItem(l.it.id)>=l.it.stock;
   return cartSwipeHTML(l, `
     <div class="glass item-card sv-card" onclick="openItemDetail('${l.it.id}')">
-      <button class="cart-check-circle" onclick="event.stopPropagation(); toggleCartSelected('${escapeAttr(l.key)}')" title="${selected?'Selected':'Not selected'}">${iconCheckCircle(selected)}</button>
+      ${cm ? `<button class="cart-check-circle rp-check${selected?' on':''}" role="checkbox" aria-checked="${selected}" data-k="${escapeAttr(l.key)}" onclick="event.stopPropagation(); cartSelToggle(this.dataset.k)" title="${selected?'Selected':'Not selected'}">${iconCheckCircle(selected)}</button>` : ''}
       <div class="item-thumb">${itemThumbHTML(l.it)}</div>
       <div class="item-info">
         <h3>${l.it.name}</h3>
@@ -19010,7 +19017,7 @@ function cartItemRowHTML(l){
         ${itemDeliveryNoteHTML(l.it)}
       </div>
       <div class="qty-ctrl sv-mini"><button onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',-1)">−</button><strong>${l.qty}</strong><button class="${atMax?'at-max':''}" aria-label="One more" onclick="event.stopPropagation(); changeQty('${escapeAttr(l.key)}',1)">+</button></div>
-    </div>`);
+    </div>`, false, cm ? 'rp-selecting' + (selected ? ' rp-on' : '') : '');
 }
 // Items total, delivery fee (broken out on its own line), and the grand total
 // that actually adds them together - same buyer-pays/zone/extra-fee math as
@@ -19117,6 +19124,7 @@ function renderCustCart(){
   const activeCheckoutLines = cartCheckoutLines(activeLines);
   const totals = cartGroupTotals(activeCheckoutLines);
   const allSelected = activeCheckoutLines.length === activeLines.length;
+  const cm = cartSelModeOn(lines), selAll = cartCheckoutLines(lines);
   // Total + Checkout live in a fixed bar (see .cart-checkout-bar) pinned just above
   // the bottom nav, rather than scrolling away with the item list below - so extra
   // bottom padding on the list keeps the last item from ever sitting under it.
@@ -19135,16 +19143,21 @@ function renderCustCart(){
       ${cartCheckoutLines(lines).length
         ? `<button class="btn btn-primary" style="margin-top:10px;" onclick="goCheckout()">Checkout</button>`
         : `<button class="btn btn-primary" style="margin-top:10px; opacity:.5;" disabled>Select an item to checkout</button>`}
+      ${cm && selAll.length ? `<div class="rp-selacts" style="margin-top:8px;">
+        <button class="btn rp-savebtn" onclick="cartSaveSelected()">${iconHeart(false)} Save for later (${selAll.length})</button>
+        <button class="btn fav-rm${_cartRmArm?' armed':''}" onclick="cartRemoveSelected()">${_cartRmArm ? `Yes, remove (${selAll.length})` : `Remove (${selAll.length})`}</button>
+      </div>` : ''}
     </div>` : '';
   document.getElementById('app').innerHTML = wrapShell('customer','custCart', `
     ${topbar('Cart')}
-    <div style="padding:4px 0 ${lines.length?'190px':'0'};">
+    <div style="padding:4px 0 ${lines.length?(cm?'250px':'190px'):'0'};">
       ${cartTypeChipsHTML(ctd, ctype)}
       ${lines.length ? unpaidBlockHTML(unpaidDeliveredOrder()) : ''}
+      ${lines.length ? rpSelAllHTML(cm && selAll.length===lines.length, selAll.length, lines.length, 'cartSelAll()', cm) : ''}
       ${lines.length? `
         ${groups.length>1?`<div class="tabs">${groups.map(g=>`<button class="tab ${g.biz&&g.biz.id===activeId?'active':''}" onclick="setCartActiveStore('${g.biz?g.biz.id:''}')">${g.biz?g.biz.name:'Store'} (${g.lines.length})</button>`).join('')}</div>`:''}
         ${groups.length>1?`<div class="row" style="align-items:center; gap:8px; margin:2px 4px 6px;">
-          <button class="cart-check-circle" onclick="toggleStoreSelected('${activeGroup&&activeGroup.biz?activeGroup.biz.id:''}')" title="${activeLines.every(l=>isCartItemSelected(l.key))?'Unmark all from this store':'Mark all from this store'}">${iconCheckCircle(activeLines.every(l=>isCartItemSelected(l.it.id)))}</button>
+          ${cm ? `<button class="cart-check-circle" onclick="toggleStoreSelected('${activeGroup&&activeGroup.biz?activeGroup.biz.id:''}')" title="${activeLines.every(l=>isCartItemSelected(l.key))?'Unmark all from this store':'Mark all from this store'}">${iconCheckCircle(activeLines.every(l=>isCartItemSelected(l.key)))}</button>` : ''}
           <p class="muted" style="font-size:.78em; text-transform:uppercase; letter-spacing:.03em; margin:0;">${activeGroup&&activeGroup.biz?activeGroup.biz.name:'Store'}</p>
         </div>`:''}
         ${activeLines.map(cartItemRowHTML).join('')}
