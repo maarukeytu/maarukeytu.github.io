@@ -9480,7 +9480,7 @@ function sheetSellerSignup(){
   <div class="field"><label>Island</label>${islandPickerHTML('ps_isl', 'Malé', null)}</div>
   <div class="field"><label>Bank account number</label><input id="ps_acc" inputmode="numeric" placeholder="77700001234567"></div>
   <div class="field"><label>Account holder name</label><input id="ps_accname" placeholder="As on your bank account"></div>
-  <p class="muted" style="font-size:.8em;">List up to ${PERSONAL_ITEM_LIMIT} items for free. Want to sell more? Register a store: ${STORE_ITEM_LIMIT} items free, and paid extensions after that. Buyers pay you by bank transfer; Maarukeytu keeps 1% of each paid sale, billed once a month.</p>
+  <p class="muted" style="font-size:.8em;">List up to ${PERSONAL_ITEM_LIMIT} items for free. Want to sell more? Register a store: ${STORE_ITEM_LIMIT} items free, and paid extensions after that. Buyers pay you by bank transfer${APP_FEE_ON ? `; Maarukeytu keeps ${Math.round(PLATFORM_FEE_RATE*100)}% of each paid sale, billed once a month` : ''}.</p>
   <button class="btn btn-primary" style="margin-top:14px;" onclick="submitSellerSignup()">Continue to add your item</button>`;
 }
 async function submitSellerSignup(){
@@ -19209,10 +19209,10 @@ function sheetSignUp(){
     {id:'buyer', ic:'🛍️', label:'Buyer'},
     {id:'seller', ic:'🏪', label:'Seller'},
     {id:'delivery', ic:'🛵', label:'Delivery partner'}
-  ];
+  ].filter(o=>o.id!=='delivery' || DELIVERY_ON);   // no rider sign-up while delivery is off
   return `
   <h2 id="authTitle" class="auth-title">Create your account</h2>
-  <p class="auth-lede">Shop, sell or deliver across the islands. It takes a minute.</p>
+  <p class="auth-lede">${DELIVERY_ON ? 'Shop, sell or deliver' : 'Shop or sell'} across the islands. It takes a minute.</p>
   <div class="field" style="margin-top:14px;"><label>Full name</label>
     <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_USER}</span><input id="su_name" placeholder="Your full name" value="${escapeAttr(d.name)}"></div>
   </div>
