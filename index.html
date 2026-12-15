@@ -3585,6 +3585,36 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .ts-store{font-size:.8em;}
   .ts-track{height:8px; border-radius:999px; background:rgba(201,150,46,.14); overflow:hidden; margin-top:2px;}
   .ts-bar{display:block; height:100%; border-radius:999px; background:linear-gradient(90deg, #C9962E, #8A6512);}
+
+  /* Store page: sort, filter, options on cards (2026-12-15) */
+  .store-tools{display:flex; gap:8px; margin:12px 0 4px; align-items:stretch;}
+  .st-sort{position:relative; flex:1; min-width:0; display:flex; align-items:center; gap:6px; height:42px; padding:0 34px 0 12px; border-radius:14px; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); color:var(--ink-900);}
+  .st-sort svg.li{width:18px; height:18px; flex-shrink:0; color:var(--lagoon-700);}
+  .st-sort select{appearance:none; -webkit-appearance:none; border:0; background:transparent; font:inherit; font-weight:700; color:inherit; flex:1; min-width:0; height:100%; padding:0; outline:none; box-shadow:none; font-size:max(13px, 1em);}
+  .st-sort > svg:last-child{position:absolute; right:12px; width:14px; height:14px; pointer-events:none; opacity:.7;}
+  .st-sort:focus-within{outline:2px solid var(--lagoon-500); outline-offset:1px;}
+  .st-filter{display:flex; align-items:center; gap:6px; height:42px; padding:0 14px; border-radius:14px; border:0; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); font:inherit; font-weight:700; color:var(--ink-900); cursor:pointer;}
+  .st-filter svg.li{width:18px; height:18px; color:var(--lagoon-700);}
+  .st-filter.on{background:linear-gradient(135deg,#E9C877,#C9962E); color:var(--on-gold, #2A1F0A);}
+  .st-filter.on svg.li{color:inherit;}
+  .st-filter b{min-width:20px; height:20px; border-radius:999px; background:var(--ink-900); color:#fff; font-size:.78em; display:inline-flex; align-items:center; justify-content:center; padding:0 6px;}
+  .st-active{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 4px; font-size:.88em;}
+  .sf-act{display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; border:1px solid rgba(138,101,18,.3); background:rgba(201,150,46,.1); font:inherit; font-weight:600; color:var(--ink-900); cursor:pointer;}
+  .sf-act span{opacity:.6;}
+  .sw{display:inline-block; width:12px; height:12px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); flex-shrink:0;}
+  .opt-line{display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:3px; font-size:.78em; color:var(--ink-600, #6b5a35); min-width:0;}
+  .opt-line > span{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+  .ol-sw{display:inline-flex; align-items:center; gap:3px;}
+  .ol-sw .sw{width:11px; height:11px;}
+  .ol-sw i{font-style:normal; margin-left:2px;}
+  .sfl-group{margin:0 0 16px;}
+  .sfl-group h3{font-size:.95em; margin:0 0 8px;}
+  .sfl-vals{display:flex; flex-wrap:wrap; gap:8px;}
+  .sfl-v{display:inline-flex; align-items:center; gap:6px; min-height:38px; padding:6px 12px; border-radius:12px; border:1px solid rgba(138,101,18,.25); background:var(--surface); font:inherit; font-weight:600; color:var(--ink-900); cursor:pointer;}
+  .sfl-v span{font-weight:500; opacity:.6; font-size:.88em;}
+  .sfl-v.on{background:var(--lagoon-700); border-color:var(--lagoon-700); color:#fff;}
+  .sfl-v.on span{opacity:.85;}
+  .sfl-none{margin:4px 0 16px;}
 </style>
 </head>
 <body>
@@ -7717,7 +7747,11 @@ function adminOrderPill(o){ const [l,c] = ADMIN_ORDER_STATES[adminOrderState(o)]
 function orderKind(o){ return o.rentalItemId ? 'Rental' : (DB.auctions||[]).some(a=>a.orderId===o.id) ? 'Auction' : 'Buy now'; }
 function orderRef(o){ return '#'+String(o.id||'').slice(-5).toUpperCase(); }
 const PAY_STATUS_LABEL = { awaiting_approval:'Waiting for the store', pending_transfer:'Waiting for the bank transfer', awaiting_swipe:'Waiting for the Swipe payment', slip_uploaded:'Slip sent, store checking', paid:'Paid', settled:'Paid', pending_cash:'Cash due to the store', cash_collected:'Cash collected', awaiting_delivery_charge:'Waiting for the delivery charge', awaiting_completion:'Waiting for the customer', refund_due:'Refund due to the customer', refunded:'Refunded' };
-function isPaidOrder(o){ return ['paid','settled'].includes(o.paymentStatus) || !!o.slipConfirmedAt; }
+// A sale: paid, and not cancelled / declined / refunded (2026-12-15, the owner's ask).
+function isPaidOrder(o){
+  if(['declined','cancelled'].includes(o.status) || o.cancelledAt || ['refund_due','refunded'].includes(o.paymentStatus)) return false;
+  return ['paid','settled'].includes(o.paymentStatus) || !!o.slipConfirmedAt;
+}
 function startOfMonth(){ const d = new Date(); d.setDate(1); d.setHours(0,0,0,0); return d.getTime(); }
 
 function adminHomeTab(){
@@ -9583,6 +9617,7 @@ function sheetHTML(){
   else if(state.sheet==='deliverUnpaid') body = sheetDeliverUnpaid();
   else if(state.sheet==='unpaidBlock') body = `<h2>Pay first</h2>${unpaidBlockHTML(DB.orders.find(x=>x.id===state.sheetData) || unpaidDeliveredOrder())}`;
   else if(state.sheet==='adminDeleteItems') body = sheetAdminDeleteItems();
+  else if(state.sheet==='storeFilter') body = sheetStoreFilter();
   else if(state.sheet==='markCash') body = sheetMarkCash();
   else if(state.sheet==='rentalReturn') body = sheetRentalReturn();
   else if(state.sheet==='checkout') body = sheetCheckout();
@@ -14418,6 +14453,8 @@ function renderCustStoresList(){
 // in them (which meant a brand-new category had nowhere to be discovered from).
 // Line icons, 24×24, drawn with stroke="currentColor". Paths follow the Lucide icon set (ISC licence).
 const LINE_ICON_PATHS = {
+  sort:'<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>',
+  filter:'<path d="M3 5h18"/><path d="M6 12h12"/><path d="M10 19h4"/>',
   monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
   tablet:'<rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
   chart:'<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
@@ -16463,6 +16500,7 @@ function storeItemCardHTML(item, qty){
         <div class="price">${itemPriceLine(item)}</div>
         ${saleOff(item)>0?`<span class="discount-badge">${saleOff(item)}% OFF</span>`:''}
       </div>
+      ${itemOptsLineHTML(item)}
       ${itemDeliveryNoteHTML(item)}
       ${qty>0?`
         <div class="qty-ctrl" style="margin-top:8px; justify-content:center;">
@@ -17309,7 +17347,134 @@ function storeCategoryDropdownHTML(categories, current){
 // Switching listing-type tab resets the category filter - Buy Now's
 // categories rarely mean anything for Rental/Auction's own items, so
 // whatever was picked under one tab shouldn't silently narrow another.
-function setStoreTab(tab){ state.storeTab = tab; state.storeCategoryFilter = 'All'; render(); }
+function setStoreTab(tab){ state.storeTab = tab; state.storeCategoryFilter = 'All'; storeFilterReset(); render(); }
+// Store page: sort and filter (2026-12-15, the owner's ask: "a sort
+// dropdown under Buy now … sort by size, colour or any option the items
+// have"). Sort applies to the items of the tab (and category); the Filter
+// popup lists every option value the store's items have (Size, Colour, …)
+// with counts, plus In stock / On sale. Options OR within one, AND across.
+// While a filter or sort is on, the page's sections hide and the results show.
+const STORE_SORTS = [
+  ['rec','Recommended'], ['best','Bestsellers'], ['new','Newest first'],
+  ['low','Price: low to high'], ['high','Price: high to low'], ['sale','Biggest discount'], ['az','Name: A to Z'],
+];
+function optKey(name){ return String(name||'').trim().toLowerCase().replace(/^colors?$/,'colour').replace(/^colours$/,'colour').replace(/^sizes$/,'size'); }
+function optValKey(v){ return String(v||'').trim().toLowerCase(); }
+function storeFilterReset(){ state.storeOpt = {}; state.storeInStock = false; state.storeOnSale = false; }
+function storeFiltersOn(){ return Object.values(state.storeOpt||{}).some(a=>a && a.length) || !!state.storeInStock || !!state.storeOnSale; }
+function storeFilterCount(){ return Object.values(state.storeOpt||{}).reduce((n,a)=>n+(a?a.length:0),0) + (state.storeInStock?1:0) + (state.storeOnSale?1:0); }
+function itemOptKeys(it){   // {size:Set('m','l'), colour:Set(...)}
+  const o = itemOptions(it), out = {};
+  Object.entries(o).forEach(([n,vals])=>{ const k = optKey(n); out[k] = out[k] || new Set(); (vals||[]).forEach(v=>out[k].add(optValKey(v))); });
+  return out;
+}
+function itemMatchesStoreFilter(it){
+  if(state.storeInStock && isOutOfStock(it)) return false;
+  if(state.storeOnSale && !(saleOff(it)>0)) return false;
+  const want = state.storeOpt || {};
+  const keys = Object.keys(want).filter(k=>want[k] && want[k].length);
+  if(!keys.length) return true;
+  const have = itemOptKeys(it);
+  return keys.every(k=>have[k] && want[k].some(v=>have[k].has(v)));
+}
+function storeSortFilter(list){
+  const out = list.filter(itemMatchesStoreFilter);
+  const price = i => { if(i.listingType==='auction'){ const a = auctionForItem(i.id); return a ? aucPrice(a) : Number(i.price)||0; } return effectivePrice(i); };
+  switch(state.storeSort||'rec'){
+    case 'best': return out.sort((a,b)=>unitsSold(b.id)-unitsSold(a.id) || itemAddedAt(b)-itemAddedAt(a));
+    case 'new':  return out.sort((a,b)=>itemAddedAt(b)-itemAddedAt(a));
+    case 'low':  return out.sort((a,b)=>price(a)-price(b));
+    case 'high': return out.sort((a,b)=>price(b)-price(a));
+    case 'sale': return out.sort((a,b)=>saleOff(b)-saleOff(a) || price(a)-price(b));
+    case 'az':   return out.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    default:     return out;
+  }
+}
+// Every option value among these items: [{key, name, values:[{v, label, n}]}], Size first, then Colour.
+function storeOptionGroups(items){
+  const groups = {};
+  items.forEach(it=>{
+    Object.entries(itemOptions(it)).forEach(([n,vals])=>{
+      const k = optKey(n); const g = groups[k] = groups[k] || { key:k, name:n, vals:{} };
+      new Set((vals||[]).map(v=>optValKey(v)).filter(optValueLooksReal)).forEach(v=>{ const orig = (vals||[]).find(x=>optValKey(x)===v); g.vals[v] = g.vals[v] || { v, label:String(orig).trim(), n:0 }; g.vals[v].n++; });
+    });
+  });
+  const rank = k => k==='size' ? 0 : k==='colour' ? 1 : 2;
+  return Object.values(groups).sort((a,b)=>rank(a.key)-rank(b.key) || a.name.localeCompare(b.name))
+    .map(g=>({ key:g.key, name:g.key==='colour'?'Colour':g.key==='size'?'Size':g.name, values:Object.values(g.vals).sort((a,b)=>sizeRank(a.label)-sizeRank(b.label) || a.label.localeCompare(b.label, undefined, {numeric:true})) }));
+}
+// Options read from descriptions sometimes hold phrases ("a button flap closure"): leave those out of the filter.
+function optValueLooksReal(v){ return v && v.length <= 22 && v.split(/\s+/).length <= 3 && !/^(a|an|the|with|and)\s/.test(v); }
+const SIZE_ORDER = ['xxs','xs','s','m','l','xl','xxl','2xl','xxxl','3xl','4xl','5xl'];
+function sizeRank(v){ const k = optValKey(v); const i = SIZE_ORDER.indexOf(k); if(i>=0) return i; const n = parseFloat(k); return isNaN(n) ? 999 : 100 + n; }
+const COLOUR_HEX = { black:'#1b1b1b', white:'#ffffff', red:'#d62f2f', blue:'#2563eb', navy:'#1e2a55', green:'#2f9e44', yellow:'#f5c518', orange:'#f08c00', pink:'#f06595', purple:'#7c3aed', violet:'#8b5cf6', brown:'#8b5a2b', beige:'#e8d9b5', cream:'#f4ecd6', grey:'#8d8d8d', gray:'#8d8d8d', silver:'#c0c0c0', gold:'#c9962e', maroon:'#7a1f2b', teal:'#0f8a8a', khaki:'#b5a36b', nude:'#e3bc9a', skin:'#e3bc9a', peach:'#ffcba4', mint:'#98e2c6', olive:'#6b7d2a', lavender:'#b9a7e8', burgundy:'#7d1935', tan:'#d2b48c', 'wine red':'#722f37', wine:'#722f37', camel:'#c19a6b', charcoal:'#36454f', rose:'#e8a0a8', ivory:'#fffff0', copper:'#b87333', denim:'#3b5b8c', multicolour:'linear-gradient(135deg,#f06595,#f5c518,#2f9e44,#2563eb)', turquoise:'#30c5c5', coral:'#ff7f6b', 'sky blue':'#7cc4f0', 'light blue':'#9cc9f5', 'dark blue':'#1d3a8a', 'dark green':'#1f5f33', 'light pink':'#f8c8d6', 'off white':'#f6f2e7' };
+function colourHex(v){ const k = optValKey(v); if(COLOUR_HEX[k]) return COLOUR_HEX[k]; const last = k.split(/\s+/).pop(); return COLOUR_HEX[last] || ''; }
+function swatchHTML(v){ const h = colourHex(v); return h ? `<span class="sw" style="background:${h}" aria-hidden="true"></span>` : ''; }
+// Under a card's name: "S · M · L" and colour dots, so options show without opening the item.
+function itemOptsLineHTML(item){
+  const o = itemOptions(item), ents = Object.entries(o); if(!ents.length) return '';
+  const parts = ents.slice(0,2).map(([n,vals])=>{
+    const k = optKey(n);
+    if(k==='colour'){ const dots = vals.filter(colourHex).slice(0,5); return dots.length ? `<span class="ol-sw" title="${escapeAttr(vals.join(', '))}">${dots.map(swatchHTML).join('')}${vals.length>dots.length?`<i>+${vals.length-dots.length}</i>`:''}</span>` : `<span>${vals.length} colour${vals.length===1?'':'s'}</span>`; }
+    const sorted = vals.slice().sort((a,b)=>sizeRank(a)-sizeRank(b));
+    return `<span>${escapeAttr(sorted.slice(0,4).join(' · '))}${sorted.length>4?` +${sorted.length-4}`:''}</span>`;
+  });
+  return `<div class="opt-line">${parts.join('')}</div>`;
+}
+function storeToolsHTML(items, shown){
+  const sort = state.storeSort || 'rec', n = storeFilterCount();
+  const groups = storeOptionGroups(items);
+  const chips = [];
+  Object.entries(state.storeOpt||{}).forEach(([k,vals])=>(vals||[]).forEach(v=>{
+    const g = groups.find(x=>x.key===k), lab = (g && (g.values.find(x=>x.v===v)||{}).label) || v;
+    chips.push(`<button class="sf-act" onclick="storeOptToggle('${escapeAttr(k)}', this.dataset.v)" data-v="${escapeAttr(v)}">${k==='colour'?swatchHTML(lab):''}${escapeAttr(g?g.name:k)}: ${escapeAttr(lab)} <span aria-hidden="true">✕</span></button>`); }));
+  if(state.storeInStock) chips.push(`<button class="sf-act" onclick="state.storeInStock=false; render();">In stock <span aria-hidden="true">✕</span></button>`);
+  if(state.storeOnSale) chips.push(`<button class="sf-act" onclick="state.storeOnSale=false; render();">On sale <span aria-hidden="true">✕</span></button>`);
+  return `
+  <div class="store-tools" data-noswipe>
+    <label class="st-sort">${lineIcon('sort')}
+      <select aria-label="Sort by" onchange="setStoreSort(this.value)">${STORE_SORTS.map(([k,l])=>`<option value="${k}" ${sort===k?'selected':''}>${k==='rec'?'Sort: Recommended':l}</option>`).join('')}</select>
+      ${ICON_CHEVRON_DOWN}</label>
+    <button class="st-filter ${n?'on':''}" onclick="openSheet('storeFilter')" aria-label="Filter${n?`, ${n} on`:''}">${lineIcon('filter')}<span>Filter</span>${n?`<b>${n}</b>`:''}</button>
+  </div>
+  ${chips.length || sort!=='rec' ? `<div class="st-active" data-noswipe><span class="muted">${shown} item${shown===1?'':'s'}</span>${chips.join('')}${chips.length?`<button class="link-btn" onclick="storeFilterReset(); render();">Clear all</button>`:''}</div>` : ''}`;
+}
+function setStoreSort(v){ state.storeSort = v; render(); }
+function storeOptToggle(k, v){
+  const o = state.storeOpt = Object.assign({}, state.storeOpt);
+  const a = (o[k]||[]).slice(); const i = a.indexOf(v);
+  if(i>=0) a.splice(i,1); else a.push(v);
+  if(a.length) o[k] = a; else delete o[k];
+  render();
+}
+function sheetStoreFilter(){
+  const biz = DB.businesses.find(b=>b.id===state.browseBizId);
+  if(!biz) return '';
+  const tabType = state.storeTab==='auction' ? 'auction' : state.storeTab==='rental' ? 'rental' : 'buy_now';
+  const cat = state.storeCategoryFilter || 'All';
+  const base = DB.items.filter(i=>i.businessId===biz.id && isApprovedItem(i) && (i.listingType||'buy_now')===tabType && (cat==='All' || (i.category||'General')===cat));
+  const groups = storeOptionGroups(base);
+  const matches = storeSortFilter(base).length;
+  const sel = state.storeOpt || {};
+  return `<h2>Filter</h2>
+  <p class="muted" style="margin:2px 0 12px;">${cat==='All' ? `All ${tabType==='buy_now'?'Buy now':tabType==='auction'?'auction':'rental'} items` : escapeAttr(cat)} in ${escapeAttr(biz.name)}</p>
+  ${groups.length ? groups.map(g=>`
+    <section class="sfl-group"><h3>${escapeAttr(g.name)}</h3>
+      <div class="sfl-vals">${g.values.map(x=>{ const on = (sel[g.key]||[]).includes(x.v);
+        return `<button class="sfl-v ${on?'on':''}" aria-pressed="${on}" data-v="${escapeAttr(x.v)}" onclick="storeOptToggle('${escapeAttr(g.key)}', this.dataset.v)">${g.key==='colour'?swatchHTML(x.label):''}${escapeAttr(x.label)} <span>${x.n}</span></button>`; }).join('')}</div>
+    </section>`).join('') : `<p class="muted sfl-none">These items have no sizes, colours or other options to filter by.</p>`}
+  <section class="sfl-group"><h3>More</h3>
+    <div class="sfl-vals">
+      <button class="sfl-v ${state.storeInStock?'on':''}" aria-pressed="${!!state.storeInStock}" onclick="state.storeInStock=!state.storeInStock; render();">In stock</button>
+      ${tabType==='buy_now' ? `<button class="sfl-v ${state.storeOnSale?'on':''}" aria-pressed="${!!state.storeOnSale}" onclick="state.storeOnSale=!state.storeOnSale; render();">On sale</button>` : ''}
+    </div>
+  </section>
+  <div class="sheet-cta row" style="gap:8px;">
+    <button class="btn btn-ghost" style="flex:1;" onclick="storeFilterReset(); render();" ${storeFiltersOn()?'':'disabled'}>Clear</button>
+    <button class="btn btn-primary" style="flex:2;" onclick="closeSheet(); storeJumpToResults();">Show ${matches} item${matches===1?'':'s'}</button>
+  </div>`;
+}
+function storeJumpToResults(){ setTimeout(()=>{ const el = document.querySelector('.store-tools'); if(el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' }); }, 40); }
 function setStoreCategoryFilter(cat){
   state.storeCategoryFilter = cat; render();
   const el = document.getElementById('storeAll');
@@ -17338,7 +17503,7 @@ function renderCustStore(){
   // A fresh store visit (or switching from browsing a different store)
   // starts the category filter over - it's scoped per-store, so a filter
   // picked while looking at one store's items has no meaning for another's.
-  if(state._lastStoreBizId !== biz.id){ state.storeCategoryFilter = 'All'; state._lastStoreBizId = biz.id; }
+  if(state._lastStoreBizId !== biz.id){ state.storeCategoryFilter = 'All'; state._lastStoreBizId = biz.id; storeFilterReset(); state.storeSort = 'rec'; }
   const items = DB.items.filter(i=>i.businessId===biz.id && isApprovedItem(i));
   settleExpiredAuctions(items);
   const buyNowItems = items.filter(i=>(i.listingType||'buy_now')==='buy_now');
@@ -17350,16 +17515,19 @@ function renderCustStore(){
   const activeItems = state.storeTab==='buyNow' ? buyNowItems : state.storeTab==='auction' ? auctionItems : rentalItems;
   const categoriesForTab = storeCategoriesForItems(activeItems);
   const catFilter = categoriesForTab.includes(state.storeCategoryFilter) ? state.storeCategoryFilter : 'All';
-  const filteredBuyNow = catFilter==='All' ? buyNowItems : buyNowItems.filter(i=>(i.category||'General')===catFilter);
-  const filteredAuction = catFilter==='All' ? auctionItems : auctionItems.filter(i=>(i.category||'General')===catFilter);
-  const filteredRental = catFilter==='All' ? rentalItems : rentalItems.filter(i=>(i.category||'General')===catFilter);
+  const inCat = list => catFilter==='All' ? list : list.filter(i=>(i.category||'General')===catFilter);
+  const narrowing = storeFiltersOn() || (state.storeSort||'rec')!=='rec';
+  const filteredBuyNow = storeSortFilter(inCat(buyNowItems));
+  const filteredAuction = storeSortFilter(inCat(auctionItems));
+  const filteredRental = storeSortFilter(inCat(rentalItems));
+  const tabFiltered = state.storeTab==='buyNow' ? filteredBuyNow : state.storeTab==='auction' ? filteredAuction : filteredRental;
   // All items is drawn STORE_GRID_STEP at a time (a 1,800-item store built
   // 22,000 elements and 1,600 photos at once and took ~4 s to show); more are
   // added as the end comes near (storeMoreObserve) or with Show more.
-  const gridKey = [biz.id, state.storeTab, catFilter].join('|');
+  const gridKey = [biz.id, state.storeTab, catFilter, state.storeSort||'rec', JSON.stringify(state.storeOpt||{}), state.storeInStock?1:0, state.storeOnSale?1:0].join('|');
   if(gridKey !== _storeGridKey){ _storeGridKey = gridKey; _storeShown = STORE_GRID_STEP; }
   const buyNowShown = filteredBuyNow.slice(0, _storeShown);
-  const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="store-more" id="storeMore"><button class="btn btn-ghost" onclick="storeShowMore()">Show more <span class="muted">(${filteredBuyNow.length - buyNowShown.length} more)</span></button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${catFilter==='All'?'listed yet':'in this category'}</div>`;
+  const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="store-more" id="storeMore"><button class="btn btn-ghost" onclick="storeShowMore()">Show more <span class="muted">(${filteredBuyNow.length - buyNowShown.length} more)</span></button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${storeFiltersOn()?'match these filters':catFilter==='All'?'listed yet':'in this category'}</div>`;
   const auctionHTML = filteredAuction.map(i=>{
     const auction = auctionForItem(i.id);
     return auction ? auctionCard(i, auction) : '';
@@ -17369,7 +17537,7 @@ function renderCustStore(){
   const sfSlides = sfSlidesOf(biz);
   const sfCover = storefrontOf(biz).find(x=>x.type==='cover' && x.image);
   const heroSlides = sfSlides.length ? sfSlides : sfCover ? [{ id:'cover', image:sfCover.image, link:'none' }] : [];
-  const sfBody = state.storeTab==='buyNow' ? sfBodyHTML(biz, buyNowItems, false, editing) : '';
+  const sfBody = state.storeTab==='buyNow' && (!narrowing || editing) ? sfBodyHTML(biz, buyNowItems, false, editing) : '';
   const rentalHTML = filteredRental.length ? rentalSectionsHTML(filteredRental) : `<div class="empty"><span class="ic">🔁</span>Nothing ${catFilter==='All'?'listed for rent yet':'in this category'}</div>`;
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     ${heroSlides.length ? sfSlidesHTML(biz, heroSlides, false, true) : topbar(`<span class="store-head">${storeLogoHTML(biz, 32)}<span>${escapeAttr(biz.name)}</span></span>`, '', { badge:`<button class="iconbtn" aria-label="Share this store" onclick="openShare('store','${biz.id}')">${ICON_SHARE}</button>` })}
@@ -17379,6 +17547,7 @@ function renderCustStore(){
       <div class="tabs biz-types" role="tablist" aria-label="Listing type">${[['buyNow','Buy now','bag',buyNowItems],['auction','Auction','gavel',auctionItems],['rental','Rental','repeat',rentalItems]].map(([k,l,ic,list])=>{ const on = state.storeTab===k;
         return `<button class="tab bt ${on?'active on':''}" role="tab" aria-selected="${on}" onclick="setStoreTab('${k}')">${lineIcon(ic)}<span>${l}</span><b>${list.length}</b></button>`; }).join('')}</div>
       ${editing && state.storeTab!=='buyNow' ? `<div class="card notice-info" style="margin:10px 0;"><p style="font-size:.88em;">Page sections (rows, grids, banners) show on the <strong>Buy now</strong> tab. Here customers see your ${state.storeTab==='auction'?'auctions':'rentals'} as listed.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="setStoreTab('buyNow')">Edit Buy now sections</button></div>` : ''}
+      ${storeToolsHTML(inCat(activeItems), tabFiltered.length)}
       ${sfBody ? sfBody + `<div class="section-head" id="storeAll" style="margin-top:8px;"><h2>All items</h2></div>` : '<div id="storeAll"></div>'}
       ${storeCategoryChipsHTML(categoriesForTab, catFilter, activeItems)}
       <div class="${catFilter!=='All'?'store-grid-expanded':''}">
