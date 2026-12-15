@@ -17515,7 +17515,8 @@ function setStoreCategoryFilter(cat){
   const el = document.getElementById('storeAll');
   if(el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });
 }
-const STORE_GRID_STEP = 40; let _storeShown = STORE_GRID_STEP, _storeGridKey = '', _storeMoreIO = null;
+// Store page: 50 at a time, more only with Show more (2026-12-15, the owner's ask).
+const STORE_GRID_STEP = 50; let _storeShown = STORE_GRID_STEP, _storeGridKey = '', _storeMoreIO = null;
 const BIZ_GRID_STEP = 60; let _bizShown = BIZ_GRID_STEP, _bizGridKey = '';
 function keepScroll(fn){ const y = pageScrollY(); fn(); render(); document.documentElement.scrollTop = y; document.body.scrollTop = y; }
 function storeShowMore(){ keepScroll(()=>{ _storeShown += STORE_GRID_STEP; }); }
@@ -17523,12 +17524,12 @@ function listShowMore(){ keepScroll(()=>{ _bizShown += BIZ_GRID_STEP; }); }   //
 // Loads the next batch on its own when Show more comes within ~800px
 // (the store page's All items and the owner's My items).
 function storeMoreObserve(){
-  const el = document.getElementById('storeMore') || document.getElementById('listMore');
+  const el = document.getElementById('listMore');   // the store page loads more only when Show more is tapped, so its footer can be reached
   if(!el || !('IntersectionObserver' in window)) return;
   if(!_storeMoreIO) _storeMoreIO = new IntersectionObserver(en=>{
     if(!en.some(e=>e.isIntersecting) || state.sheet) return;
     _storeMoreIO.disconnect();
-    if(state.screen==='custStore') storeShowMore(); else if(state.screen==='bizItems') listShowMore(); else if(state.screen==='custHome') homeShowMore();
+    if(state.screen==='bizItems') listShowMore();
   }, { rootMargin:'0px 0px 800px 0px' });
   _storeMoreIO.disconnect(); _storeMoreIO.observe(el);
 }
@@ -17562,7 +17563,7 @@ function renderCustStore(){
   const gridKey = [biz.id, state.storeTab, catFilter, state.storeSort||'rec', JSON.stringify(state.storeOpt||{}), state.storeInStock?1:0, state.storeOnSale?1:0].join('|');
   if(gridKey !== _storeGridKey){ _storeGridKey = gridKey; _storeShown = STORE_GRID_STEP; }
   const buyNowShown = filteredBuyNow.slice(0, _storeShown);
-  const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="store-more" id="storeMore"><button class="btn btn-ghost" onclick="storeShowMore()">Show more <span class="muted">(${filteredBuyNow.length - buyNowShown.length} more)</span></button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${storeFiltersOn()?'match these filters':catFilter==='All'?'listed yet':'in this category'}</div>`;
+  const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="home-more" id="storeMore"><button type="button" class="btn home-more-btn" onclick="storeShowMore()">Show more</button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${storeFiltersOn()?'match these filters':catFilter==='All'?'listed yet':'in this category'}</div>`;
   const auctionHTML = filteredAuction.map(i=>{
     const auction = auctionForItem(i.id);
     return auction ? auctionCard(i, auction) : '';
