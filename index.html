@@ -3588,11 +3588,6 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 
   /* Store page: sort, filter, options on cards (2026-12-15) */
   .store-tools{display:flex; gap:8px; margin:12px 0 4px; align-items:stretch;}
-  .st-sort{position:relative; flex:1; min-width:0; display:flex; align-items:center; gap:6px; height:42px; padding:0 34px 0 12px; border-radius:14px; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); color:var(--ink-900);}
-  .st-sort svg.li{width:18px; height:18px; flex-shrink:0; color:var(--lagoon-700);}
-  .st-sort select{appearance:none; -webkit-appearance:none; border:0; background:transparent; font:inherit; font-weight:700; color:inherit; flex:1; min-width:0; height:100%; padding:0; outline:none; box-shadow:none; font-size:max(13px, 1em);}
-  .st-sort > svg:last-child{position:absolute; right:12px; width:14px; height:14px; pointer-events:none; opacity:.7;}
-  .st-sort:focus-within{outline:2px solid var(--lagoon-500); outline-offset:1px;}
   .st-filter{display:flex; align-items:center; gap:6px; height:42px; padding:0 14px; border-radius:14px; border:0; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); font:inherit; font-weight:700; color:var(--ink-900); cursor:pointer;}
   .st-filter svg.li{width:18px; height:18px; color:var(--lagoon-700);}
   .st-filter.on{background:linear-gradient(135deg,#E9C877,#C9962E); color:var(--on-gold, #2A1F0A);}
@@ -3615,6 +3610,28 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .sfl-v.on{background:var(--lagoon-700); border-color:var(--lagoon-700); color:#fff;}
   .sfl-v.on span{opacity:.85;}
   .sfl-none{margin:4px 0 16px;}
+
+  /* Themed drop-down (2026-12-15) */
+  .tdd{position:relative; min-width:0;}
+  .tdd-btn{display:flex; align-items:center; gap:8px; width:100%; height:42px; padding:0 12px; border:0; border-radius:14px; background:var(--surface); box-shadow:0 1px 0 rgba(138,101,18,.14), 0 3px 10px rgba(58,42,12,.06); font:inherit; font-weight:700; color:var(--ink-900); cursor:pointer; text-align:left;}
+  .tdd-btn svg.li{width:18px; height:18px; flex-shrink:0; color:var(--lagoon-700);}
+  .tdd-btn > svg:last-child{width:14px; height:14px; margin-left:auto; flex-shrink:0; opacity:.7; transition:transform .2s;}
+  .tdd.open .tdd-btn > svg:last-child{transform:rotate(180deg);}
+  .tdd-cur{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tdd-cur small{font-weight:500; opacity:.65; font-size:.92em;}
+  .tdd.open .tdd-btn{box-shadow:0 0 0 2px var(--lagoon-500), 0 3px 10px rgba(58,42,12,.08);}
+  .tdd-menu{position:absolute; z-index:60; top:calc(100% + 6px); left:0; min-width:100%; width:max-content; max-width:min(320px, calc(100vw - 32px)); max-height:min(60vh, 380px); overflow:auto; padding:6px; border-radius:16px; background:#FFFDF8; border:1px solid rgba(201,150,46,.35); box-shadow:0 14px 36px rgba(58,42,12,.18), 0 2px 6px rgba(58,42,12,.08); animation:tddIn .16s ease-out;}
+  @keyframes tddIn{from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion: reduce){ .tdd-menu{animation:none;} .tdd-btn > svg:last-child{transition:none;} }
+  .tdd-opt{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; min-height:40px; padding:8px 12px; border:0; border-radius:10px; background:transparent; font:inherit; font-weight:600; color:var(--ink-900); text-align:left; cursor:pointer;}
+  .tdd-opt:hover, .tdd-opt:focus-visible{background:rgba(201,150,46,.12); outline:none;}
+  .tdd-opt.on{background:linear-gradient(135deg,#F1DA9C,#E2B85A); color:var(--on-gold, #2A1F0A);}
+  .tdd-opt svg.li{width:16px; height:16px;}
+  .store-tools .st-sort{flex:1;}
+  .auc-tdd .tdd-btn{height:36px; border-radius:999px; padding:0 12px 0 14px; font-size:.84em; border:1px solid rgba(138,101,18,.28); box-shadow:0 1px 4px rgba(42,31,10,.08); background:rgba(255,255,255,.85);}
+  .auc-tdd{max-width:56vw;}
+  .auc-tdd .tdd-menu{left:auto; right:0;}
+  .auc-tdd.on .tdd-btn{background:var(--tab-accent, var(--lagoon-700)); border-color:transparent; color:#fff;}
 </style>
 </head>
 <body>
@@ -16058,17 +16075,37 @@ document.addEventListener('click', ()=>{ if(state.catDropOpen){ state.catDropOpe
 // the PC category menu) closes once the page itself is scrolled ~24px.
 // Scrolling inside the drop-down's own list doesn't count.
 let _ddScrollY = null;
-function openDropdown(){ return state.catDropOpen || state.homeSwitcherOpen || state.notifOpen; }
+function openDropdown(){ return state.catDropOpen || state.homeSwitcherOpen || state.notifOpen || state.ddOpen; }
+// Themed drop-down (2026-12-15, the owner's ask: "dropdown must show as
+// application themed"): a button and a gold-glass list instead of the
+// phone's own select picker. themedDropHTML(id, options [[value,label]],
+// current, pickFn name, {icon, cls, label}); one open at a time (state.ddOpen);
+// tapping outside, Esc or scrolling the page closes it.
+function themedDropHTML(id, options, cur, pick, o={}){
+  const open = state.ddOpen === id, curOpt = options.find(x=>x[0]===cur) || options[0];
+  return `<div class="tdd ${o.cls||''} ${open?'open':''}" data-noswipe>
+    <button class="tdd-btn" type="button" aria-haspopup="listbox" aria-expanded="${open}" onclick="ddToggle('${id}')">${o.icon?lineIcon(o.icon):''}<span class="tdd-cur">${o.label?`<small>${o.label}</small> `:''}${escapeAttr(curOpt[1])}</span>${ICON_CHEVRON_DOWN}</button>
+    ${open ? `<div class="tdd-menu" role="listbox" aria-label="${escapeAttr(o.label||'Choose')}">${options.map(([v,l])=>`<button type="button" role="option" aria-selected="${v===cur}" class="tdd-opt ${v===cur?'on':''}" onclick="ddPick('${id}', ${pick}, '${v}')"><span>${escapeAttr(l)}</span>${v===cur?lineIcon('check'):''}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+function ddToggle(id){ state.ddOpen = state.ddOpen===id ? null : id; render(); }
+function ddPick(id, fn, v){ state.ddOpen = null; fn(v); }
+document.addEventListener('click', e=>{
+  if(!state.ddOpen) return;
+  if(e.target.closest && e.target.closest('.tdd')) return;
+  state.ddOpen = null; render();
+}, true);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && state.ddOpen){ state.ddOpen = null; render(); } });
 function pageScrollY(){ return document.body.scrollTop || document.documentElement.scrollTop || window.scrollY || 0; }
 function closeDropdownsOnScroll(e){
   if(!openDropdown()){ _ddScrollY = null; return; }
   const t = e && e.target;
-  if(t && t.nodeType === 1 && t !== document.body && t !== document.documentElement && t.closest && t.closest('.cat-drop, .switcher-dropdown, .notif-dropdown, .desk-cats-menu')) return;
+  if(t && t.nodeType === 1 && t !== document.body && t !== document.documentElement && t.closest && t.closest('.cat-drop, .switcher-dropdown, .notif-dropdown, .desk-cats-menu, .tdd-menu')) return;
   const y = pageScrollY();
   if(_ddScrollY === null){ _ddScrollY = y; return; }
   if(Math.abs(y - _ddScrollY) < 24) return;
   _ddScrollY = null;
-  state.catDropOpen = false; state.homeSwitcherOpen = false; state.notifOpen = false;
+  state.catDropOpen = false; state.homeSwitcherOpen = false; state.notifOpen = false; state.ddOpen = null;
   render();
 }
 document.addEventListener('scroll', closeDropdownsOnScroll, { passive:true, capture:true });
@@ -17039,7 +17076,7 @@ function setAucSort(v){
 }
 function aucSortHTML(){
   const cur = state.aucSort || 'rec';
-  return `<label class="auc-sort${cur!=='rec'?' on':''}"><select aria-label="Sort or filter auctions" onchange="setAucSort(this.value)">${AUC_SORTS.filter(([k])=>k!=='mine' || state.authed || !sb).map(([k,l])=>`<option value="${k}" ${cur===k?'selected':''}>${l}</option>`).join('')}</select>${ICON_CHEVRON_DOWN}</label>`;
+  return themedDropHTML('aucSort', AUC_SORTS.filter(([k])=>k!=='mine' || state.authed || !sb), cur, 'setAucSort', { cls:'auc-tdd'+(cur!=='rec'?' on':''), label:'Sort or filter auctions' });
 }
 function homeAllList(filtered, prof){
   return ((state.homeListingType==='auction' && aucSortedList(filtered)) || homeAllOrder(filtered, prof));
@@ -17432,9 +17469,7 @@ function storeToolsHTML(items, shown){
   if(state.storeOnSale) chips.push(`<button class="sf-act" onclick="state.storeOnSale=false; render();">On sale <span aria-hidden="true">✕</span></button>`);
   return `
   <div class="store-tools" data-noswipe>
-    <label class="st-sort">${lineIcon('sort')}
-      <select aria-label="Sort by" onchange="setStoreSort(this.value)">${STORE_SORTS.map(([k,l])=>`<option value="${k}" ${sort===k?'selected':''}>${k==='rec'?'Sort: Recommended':l}</option>`).join('')}</select>
-      ${ICON_CHEVRON_DOWN}</label>
+    ${themedDropHTML('storeSort', STORE_SORTS, sort, 'setStoreSort', { icon:'sort', cls:'st-sort', label:'Sort' })}
     <button class="st-filter ${n?'on':''}" onclick="openSheet('storeFilter')" aria-label="Filter${n?`, ${n} on`:''}">${lineIcon('filter')}<span>Filter</span>${n?`<b>${n}</b>`:''}</button>
   </div>
   ${chips.length || sort!=='rec' ? `<div class="st-active" data-noswipe><span class="muted">${shown} item${shown===1?'':'s'}</span>${chips.join('')}${chips.length?`<button class="link-btn" onclick="storeFilterReset(); render();">Clear all</button>`:''}</div>` : ''}`;
