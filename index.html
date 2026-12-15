@@ -21421,11 +21421,13 @@ function renderCustOrders(){
   const ongoing = tabFiltered.filter(o=>!custOrderFinished(o));
   const completed = tabFiltered.filter(o=>custOrderFinished(o));
   // Long press / Select all to tick orders, then Buy again (2026-12-15, the owner's ask)
-  _ordVisible = tabFiltered.map(o=>o.id);
+  // Only finished orders (fulfilled, cancelled, declined) can be bought again; rentals can't (2026-12-16, the owner's ask)
+  const ordPickable = o=>custOrderFinished(o) && !o.rentalItemId;
+  _ordVisible = completed.filter(ordPickable).map(o=>o.id);
   Object.keys(_ordSel).forEach(id=>{ if(!_ordVisible.includes(id)) delete _ordSel[id]; });
   if(!Object.keys(_ordSel).length) _ordSelMode = false;
   const osel = Object.keys(_ordSel).length, oall = _ordSelMode && osel===_ordVisible.length;
-  const ordCard = o=>`<div data-noswipe class="ord-sel${_ordSelMode?' on-mode':''}${_ordSel[o.id]?' rp-on':''}" data-ord="${o.id}">${_ordSelMode ? rpCheckHTML(!!_ordSel[o.id], `ordSelToggle('${o.id}')`, '#'+o.id.slice(-5).toUpperCase()) : ''}${custOrderCard(o)}</div>`;
+  const ordCard = o=>!ordPickable(o) ? custOrderCard(o) : `<div data-noswipe class="ord-sel${_ordSelMode?' on-mode':''}${_ordSel[o.id]?' rp-on':''}" data-ord="${o.id}">${_ordSelMode ? rpCheckHTML(!!_ordSel[o.id], `ordSelToggle('${o.id}')`, '#'+o.id.slice(-5).toUpperCase()) : ''}${custOrderCard(o)}</div>`;
   const ordBar = _ordSelMode ? `<div class="glass cart-checkout-bar ord-selbar">
       <div class="row between"><span class="muted">${osel} order${osel===1?'':'s'} selected</span><button class="link-btn" onclick="ordSelExit()">Done</button></div>
       <button class="btn btn-primary" style="margin-top:10px;" onclick="ordBuyAgain()">${lineIcon('cart')} Buy again (${osel})</button>
@@ -21447,9 +21449,8 @@ function renderCustOrders(){
       ${sorted.length? `<div class="tabs">${ORDERS_TABS.map(t=>`<button class="tab ${activeTab===t.id?'active':''}" onclick="setOrdersTab('${t.id}')">${t.label}</button>`).join('')}</div>` : ''}
       ${state.ordersStatus ? `<div style="margin:-4px 0 12px;"><button class="cat-chip" onclick="state.ordersStatus=null; render();" aria-label="Show all orders">${ORDER_STAGES[state.ordersStatus].icon} ${ORDER_STAGES[state.ordersStatus].label} <span aria-hidden="true">✕</span></button></div>` : ''}
       ${tabFiltered.length ? `
-        ${rpSelAllHTML(oall, osel, _ordVisible.length, 'ordSelAll()', _ordSelMode)}
         ${ongoing.length?`<div class="section-head" style="margin-top:2px;"><h2>In progress</h2></div><div class="ord-grid">${ongoing.map(ordCard).join('')}</div>`:''}
-        ${completed.length?`<div class="section-head" style="margin-top:${ongoing.length?'18px':'2px'};"><h2>Completed and cancelled</h2></div><div class="ord-grid">${completed.map(ordCard).join('')}</div>`:''}
+        ${completed.length?`<div class="section-head" style="margin-top:${ongoing.length?'18px':'2px'};"><h2>Completed and cancelled</h2></div>${_ordVisible.length ? rpSelAllHTML(oall, osel, _ordVisible.length, 'ordSelAll()', _ordSelMode, 'or slide an order right to buy again') : ''}<div class="ord-grid">${completed.map(ordCard).join('')}</div>`:''}
         ${_ordSelMode ? '<div style="height:130px"></div>' : ''}
       ` : `<div class="empty"><span class="ic">🧾</span>${sorted.length?`No ${ORDERS_TABS.find(t=>t.id===activeTab).label.toLowerCase()} orders`:'No orders yet — go browse a store!'}</div>`}
     </div>
