@@ -2467,6 +2467,12 @@
     .sv-swipe > .item-card{margin-bottom:0;}
     .sv-cartline .item-info{min-width:0;} .sv-cartline .item-info > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
     .sv-swipe:has(> .item-card){margin-bottom:10px;}
+    /* Favourites page uses the same swipe rows (2026-12-15) */
+    .fav-list{gap:10px;}
+    .fav-list .rp-row{padding:10px; border-radius:16px;}
+    .fav-list .rp-thumb{flex-basis:72px; width:72px; height:72px; border-radius:12px;}
+    .fav-list .rp-name{font-size:1em;}
+    @media (min-width:768px){ .fav-list{display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));} }
     @media (prefers-reduced-motion: reduce){ .sv-acts, .sv-mini{transition:none;} }
     .rp-menu .rp-out{color:var(--red);}
     body.cats-side.panel-side .site-logo-word{display:none;}
@@ -14569,9 +14575,7 @@ function renderCustFavourites(){
       ${groups.length ? groups.map(g=>`
         <div class="section" style="margin-bottom:22px;">
           <h2 style="margin-bottom:12px;">${g.label}</h2>
-          <div class="top-grid">
-            ${g.items.map(i=>topSellingCardHTML(i)).join('')}
-          </div>
+          <div class="rp-list fav-list">${g.items.map(savedRowHTML).join('')}</div>
         </div>`).join('') : `<div class="empty"><span class="ic" style="font-size:1.6em; color:#ff5c7a;">❤️</span>Tap the heart on any item to save it here</div>`}
     </div>
   `);
