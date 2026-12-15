@@ -2430,6 +2430,9 @@
     .rp-qty{display:flex; align-items:center; gap:6px;}
     .rp-qty button{width:28px; height:28px; border-radius:50%; border:1px solid var(--edge-2); background:#fff; color:var(--ink-900); cursor:pointer;}
     .rp-x{width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.8); color:var(--ink-600); cursor:pointer;}
+    .rp-body:has(> .rp-foot){display:flex; flex-direction:column;}   /* the cart's total and Checkout sit at the panel's bottom, not mid-screen */
+    .rp-body:has(> .rp-foot) > *{flex-shrink:0;}
+    .rp-body > .rp-foot{margin-top:auto !important;}
     .rp-foot{position:sticky; bottom:-12px; margin:12px -12px -12px; padding:12px; background:rgba(255,252,245,.92); border-top:1px solid rgba(255,255,255,.8); display:flex; flex-direction:column; gap:8px;}
     .rp-total{display:flex; justify-content:space-between; align-items:baseline;}
     .rp-more{align-self:center;}
@@ -2509,7 +2512,7 @@
     .desk-panel.enter{animation:rp-right .28s cubic-bezier(.2,.8,.2,1);}
     .rp-head{padding-top:calc(14px + env(safe-area-inset-top));}
     .rp-body{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
-    .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+    .rp-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom)); bottom:calc(-12px - env(safe-area-inset-bottom)); margin-bottom:calc(-12px - env(safe-area-inset-bottom));}
     @keyframes cs-left{from{transform:translateX(-100%);}}
     @keyframes rp-right{from{transform:translateX(100%);}}
     .cs-all, .cs-cat{padding:11px 10px;}
