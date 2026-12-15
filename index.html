@@ -1210,7 +1210,9 @@
   .sel-wrap{position:relative; display:flex; align-items:center; gap:8px;}
   .sel-wrap > .item-card{flex:1; min-width:0;}
   .sel-wrap.on > .item-card{border-color:var(--lagoon-500); box-shadow:0 0 0 2px var(--lagoon-500);}
-  .sel-dot{color:var(--lagoon-600); display:flex;}
+  .sel-dot{color:var(--lagoon-600); display:flex; align-items:center; justify-content:center; border:0; background:none; padding:6px; margin:-6px; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .sel-dot:active{transform:scale(.9);}
+  body.sel-enter .sel-dot{animation:selIn .36s cubic-bezier(.22,.9,.24,1) both;}
   .item-status.paused{color:var(--ink-dim);}
   .danger-txt{color:var(--red) !important;}
   .danger-bg{background:var(--red) !important; box-shadow:none !important;}
@@ -11316,7 +11318,7 @@ function bizItemCard(i){
   if(!card) return '';
   if(!state.bizSelect) return `<div class="biz-lp" data-noswipe data-bizitem="${i.id}">${card}</div>`;
   const on = !!(state.bizSel||{})[i.id];
-  return `<div class="sel-wrap biz-lp ${on?'on':''}" data-noswipe data-bizitem="${i.id}"><span class="sel-dot" aria-hidden="true">${iconCheckCircle(on)}</span>${card}</div>`;
+  return `<div class="sel-wrap biz-lp ${on?'on':''}" data-noswipe data-bizitem="${i.id}"><button class="sel-dot" role="checkbox" aria-checked="${on}" aria-label="Select ${escapeAttr(i.name||'')}" onclick="event.stopPropagation(); bizItemTap('${i.id}')">${iconCheckCircle(on)}</button>${card}</div>`;
 }
 function bizItemCardInner(i){
   const thumb = itemThumbHTML(i);
@@ -15136,7 +15138,7 @@ let _rs = null, _rsJust = 0, _rsLand = null, _selHad = false, _selFxT = 0;
 // After a redraw: when tick circles have just appeared, let them grow in, and the card that was
 // slid right glides from where the finger let it go instead of jumping back.
 function selEnterFx(){
-  const has = !!document.querySelector('.rp-check');
+  const has = !!document.querySelector('.rp-check, .biz-lp .sel-dot');
   if(has && !_selHad){
     document.body.classList.add('sel-enter'); clearTimeout(_selFxT);
     _selFxT = setTimeout(()=>document.body.classList.remove('sel-enter'), 520);
@@ -15180,7 +15182,7 @@ function rsEnd(e){
 document.addEventListener('pointerdown', e=>{
   _rs = null;
   const w = e.target.closest && e.target.closest(RS_SEL);
-  if(!w || e.button > 0 || w.classList.contains('open') || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check, input, textarea, select')) return;
+  if(!w || e.button > 0 || w.classList.contains('open') || e.target.closest('.sv-acts, .rp-qty, .qty-ctrl, .rp-check, .sel-dot, input, textarea, select')) return;
   const card = w.classList.contains('sv-swipe') ? w.querySelector(':scope > .sv-card') : w.querySelector(':scope > .glass, :scope > .card');
   if(!card) return;
   _rs = { x:e.clientX, y:e.clientY, w, card, act:rsAction(w), lock:null, dx:0 };
