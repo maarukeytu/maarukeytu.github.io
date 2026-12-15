@@ -3632,6 +3632,20 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .auc-tdd{max-width:56vw;}
   .auc-tdd .tdd-menu{left:auto; right:0;}
   .auc-tdd.on .tdd-btn{background:var(--tab-accent, var(--lagoon-700)); border-color:transparent; color:#fff;}
+
+  /* Install the app popup (2026-12-15) */
+  .ins-head{display:flex; gap:14px; align-items:center; margin-bottom:14px; padding-right:40px;}
+  .ins-head h2{margin:0 0 4px; font-size:1.25em; line-height:1.25;}
+  .ins-head p{margin:0; font-size:.92em; line-height:1.4;}
+  .ins-icon{flex:0 0 64px; width:64px; height:64px; border-radius:16px; box-shadow:0 6px 16px rgba(58,42,12,.22);}
+  .ins-go{width:100%; min-height:48px; font-size:1.05em; margin:4px 0 8px;}
+  .ins-steps{list-style:none; margin:0 0 6px; padding:0; display:flex; flex-direction:column; gap:10px;}
+  .ins-step{display:flex; gap:12px; align-items:center; padding:12px 14px; border-radius:14px; background:rgba(201,150,46,.1); line-height:1.45;}
+  .ins-n{flex:0 0 26px; height:26px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:.9em; background:linear-gradient(135deg,#E3B552,#C9962E); color:var(--on-gold,#2A1F0A);}
+  .ins-ic{display:inline-grid; place-items:center; width:26px; height:26px; border-radius:8px; background:#fff; color:#007AFF; vertical-align:middle; margin:0 2px; box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .ins-ic svg{width:17px; height:17px;}
+  .ins-note{font-size:.86em; margin:8px 0 0;}
+  .ins-later{width:100%; margin-top:10px;}
 </style>
 </head>
 <body>
@@ -9436,6 +9450,7 @@ function drawerHTML(role){
       <button class="drawer-item" onclick="go('custStores')"><span class="ic">🏪</span> Browse stores</button>
       <div class="divider"></div>
       <button class="drawer-item" onclick="toggleDrawer(false); openSheet('custSettings')"><span class="ic">⚙️</span> Settings</button>
+      ${canOfferInstall() && window.innerWidth < 1024 ? `<button class="drawer-item" onclick="toggleDrawer(false); openInstallApp()"><span class="ic">📱</span> Install the app</button>` : ''}
       <button class="drawer-item" onclick="toggleDrawer(false); openSupport()"><span class="ic">🎧</span> Live support${supportUnreadBadge()}</button>
       <div class="divider"></div>
       <button class="drawer-item" onclick="toggleDrawer(false); startSellItem()"><span class="ic">🏷️</span> Sell an item</button>
@@ -9617,6 +9632,7 @@ function sheetHTML(){
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
+  else if(state.sheet==='installApp') body = sheetInstallApp();
   else if(state.sheet==='pickOptions') body = sheetPickOptions();
   else if(state.sheet==='auctionLapse') body = sheetAuctionLapse();
   else if(state.sheet==='auctionRelist') body = sheetAuctionRelist();
@@ -10236,6 +10252,109 @@ function showOpeningAd(preview){
   media.addEventListener('error', close, { once:true });
   setTimeout(start, 3000);   // slow network: start the clock anyway
   if(media.complete) start();
+}
+
+
+/* =================== INSTALL THE APP (2026-12-15) =================== */
+// On the first open on a phone or tablet the app offers to put itself on the
+// Home Screen: Android (Chrome / Edge / Samsung) gets an Install app button
+// that opens the browser's own install prompt (beforeinstallprompt), iPhone /
+// iPad get the Share → Add to Home Screen steps (Safari has no prompt).
+// Shown once per device (mx_install_seen, a convenience); later it's in the
+// menu (Install the app). Never in the installed app, on PC or on ?admin.
+let _installEvt = null;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); _installEvt = e; });
+window.addEventListener('appinstalled', ()=>{ _installEvt = null; try{ localStorage.setItem('mx_install_seen','1'); }catch(_){} if(state.sheet==='installApp') closeSheet(); toast('Viyafaari is on your Home Screen'); });
+function installPlatform(){
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if(ios){
+    if(/FBAN|FBAV|Instagram|Line\/|Snapchat|WhatsApp|Viber|TikTok|musical_ly|GSA\//.test(ua)) return 'ios-inapp';
+    if(/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return 'ios-other';
+    return 'ios';
+  }
+  if(/Android/.test(ua)) return /FBAN|FBAV|Instagram|; wv\)|WhatsApp|Viber|Snapchat|TikTok/.test(ua) ? 'android-inapp' : 'android';
+  return 'other';
+}
+function canOfferInstall(){
+  if(state.adminMode || /[?&]admin\b/.test(location.search) || isStandaloneApp()) return false;
+  if(window.innerWidth >= 1024 && !_installEvt) return false;
+  return installPlatform() !== 'other' || !!_installEvt;
+}
+let _installAsked = false;
+function maybeShowInstallPrompt(){
+  if(_installAsked || !canOfferInstall()) return;
+  try{ if(localStorage.getItem('mx_install_seen') === '1') return; }catch(_){ return; }
+  _installAsked = true;
+  const t0 = Date.now();
+  const tryShow = ()=>{
+    if(!canOfferInstall()) return;
+    // wait for the opening screen, the opening ad and any other popup to be gone,
+    // and on Android give the browser a moment to say the app can be installed
+    const busy = !storageReady || state.sheet || state.drawerOpen || document.querySelector('.open-ad, .splash');
+    const waitEvt = installPlatform()==='android' && !_installEvt && Date.now()-t0 < 6000;
+    if((busy || waitEvt) && Date.now()-t0 < 90000){ setTimeout(tryShow, 800); return; }
+    if(busy) return;
+    try{ localStorage.setItem('mx_install_seen','1'); }catch(_){}
+    openSheet('installApp');
+  };
+  setTimeout(tryShow, 2500);
+}
+function openInstallApp(){ openSheet('installApp'); }
+async function installAppNow(){
+  if(!_installEvt){ render(); return; }
+  const e = _installEvt;
+  try{
+    e.prompt();
+    const r = await e.userChoice;
+    _installEvt = null;
+    if(r && r.outcome === 'accepted'){ closeSheet(); toast('Installing Viyafaari…'); }
+    else render();
+  }catch(_){ _installEvt = null; render(); }
+}
+function installStepHTML(n, html){ return `<li class="ins-step"><span class="ins-n">${n}</span><span>${html}</span></li>`; }
+function sheetInstallApp(){
+  const plat = installPlatform();
+  const shareIc = `<span class="ins-ic" aria-label="Share">${lineIcon('iosShare')}</span>`;
+  const plusIc = `<span class="ins-ic" aria-hidden="true">${lineIcon('plusSquare')}</span>`;
+  const dotsIc = `<span class="ins-ic" aria-label="menu">${lineIcon('dotsV')}</span>`;
+  let body;
+  if(_installEvt){
+    body = `<button class="btn btn-primary ins-go" onclick="installAppNow()">Install app</button>`;
+  } else if(plat==='ios'){
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${shareIc} <b>Share</b> in the bar at the bottom of Safari`)}
+      ${installStepHTML(2, `Scroll down and tap ${plusIc} <b>Add to Home Screen</b>`)}
+      ${installStepHTML(3, `Tap <b>Add</b> at the top right`)}
+    </ol>`;
+  } else if(plat==='ios-other'){
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${shareIc} <b>Share</b> next to the address bar`)}
+      ${installStepHTML(2, `Tap ${plusIc} <b>Add to Home Screen</b> (scroll down if you don't see it)`)}
+      ${installStepHTML(3, `Tap <b>Add</b>`)}
+    </ol>
+    <p class="muted ins-note">Don't see it? Open <b>viyafaari.app</b> in Safari and add it from there.</p>`;
+  } else if(plat==='ios-inapp' || plat==='android-inapp'){
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${dotsIc} or <b>…</b> at the top of this page`)}
+      ${installStepHTML(2, `Choose <b>Open in ${plat==='ios-inapp'?'Safari':'Chrome'}</b> (or Open in browser)`)}
+      ${installStepHTML(3, plat==='ios-inapp' ? `Then tap ${shareIc} <b>Share</b> → <b>Add to Home Screen</b>` : `Then tap ${dotsIc} → <b>Install app</b>`)}
+    </ol>`;
+  } else {
+    body = `<ol class="ins-steps">
+      ${installStepHTML(1, `Tap ${dotsIc} at the top right of your browser`)}
+      ${installStepHTML(2, `Tap <b>Install app</b> or <b>Add to Home screen</b>`)}
+      ${installStepHTML(3, `Tap <b>Install</b>`)}
+    </ol>`;
+  }
+  const ios = plat.startsWith('ios');
+  return `<div class="ins-head">
+    <img class="ins-icon" src="icons/icon-192.png?v=vf" alt="" width="64" height="64">
+    <div><h2>${ios ? 'Add Viyafaari to your Home Screen' : 'Install the Viyafaari app'}</h2>
+    <p class="muted">Opens full screen in one tap, and tells you about your orders${ios ? '' : ' and offers'}.</p></div>
+  </div>
+  ${body}
+  <button class="btn btn-ghost ins-later" onclick="closeSheet()">Not now</button>`;
 }
 
 
@@ -14530,6 +14649,9 @@ const LINE_ICON_PATHS = {
   search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
   mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  iosShare:'<path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M8 11H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2"/>',
+  plusSquare:'<rect width="18" height="18" x="3" y="3" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  dotsV:'<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   trash:'<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
@@ -21403,6 +21525,7 @@ const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the
   try{ if(!/[?&](item|store|n)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
   try{ registerServiceWorker(); }catch(e){ console.warn('Service worker:', e); }
   try{ logAppVisit(); }catch(e){ console.warn('Visit:', e); }
+  try{ maybeShowInstallPrompt(); }catch(e){ console.warn('Install:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
   if(verifiedOnOpen){ try{ await finishVerifiedOnOpen(); }catch(e){ console.error(e); } }
   try{ showEmailActionResult(await _actionP); }catch(e){ console.error(e); }
