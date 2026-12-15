@@ -2453,8 +2453,8 @@
     .sv-mini.qty-ctrl{padding:calc(3px * max(0, 1 - var(--sv-p)));}
     .sv-mcart{width:30px; height:30px; border-radius:50%; border:0; background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold); display:grid; place-items:center; cursor:pointer; padding:0;}
     .sv-mcart svg.li{width:16px; height:16px;}
-    .sv-acts{display:flex; gap:6px; flex-shrink:0; width:var(--sv-w); margin-left:calc(6px * min(1, var(--sv-p) * 3)); overflow:hidden;}
-    .sv-big{flex:1 1 0; min-width:0; overflow:hidden; border:0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:800; font-size:.78em; cursor:pointer; padding:0 4px; white-space:nowrap;}
+    .sv-acts{display:flex; gap:calc(6px * min(1, var(--sv-p) * 3)); flex-shrink:0; width:var(--sv-w); margin-left:calc(6px * min(1, var(--sv-p) * 3)); overflow:hidden; opacity:min(1, var(--sv-p) * 25); contain:paint;}
+    .sv-big{flex:1 1 0; min-width:0; overflow:hidden; border:0; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-weight:800; font-size:.78em; cursor:pointer; padding:0 calc(4px * min(1, var(--sv-p) * 3)); white-space:nowrap;}
     .sv-big > *{opacity:min(1, max(0, var(--sv-p) * 1.6 - .4)); transform:scale(calc(.7 + .3 * min(1, var(--sv-p))));}
     .sv-big svg.li{width:18px; height:18px;}
     .sv-bcart, .sv-bpay{background:linear-gradient(135deg,#E9C46A,#C9962E); color:var(--on-gold);}
