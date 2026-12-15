@@ -1677,7 +1677,7 @@
      lists become card grids from 768px; very wide PCs (1600px+) get a wider
      page instead of empty margins. */
   .card-list{display:grid; gap:12px; margin-bottom:12px;}
-  .card-list > *{margin:0 !important; min-width:0;}
+  .card-list > *, .card-list > .biz-lp > *{margin:0 !important; min-width:0;}
   .dash-2 > .section{min-width:0;}
   @media (min-width:640px) and (max-width:1023px){
     #app{max-width:none;}
@@ -2444,6 +2444,9 @@
     .rp-selall .muted{font-size:.8em;}
     .desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .fav-selrow{-webkit-touch-callout:none;}
     .sv-cartline.rp-selecting .item-card{cursor:pointer;}
+    .biz-lp{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none; min-width:0;}
+    .biz-lp:not(.sel-wrap){display:contents;}
+    .biz-selstart .rp-selall{margin:8px 2px 4px;}
     .ord-sel{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none;}
     .ord-sel.on-mode{display:flex; align-items:center; gap:6px; cursor:pointer;}
     .ord-sel.on-mode > .card, .ord-sel.on-mode > .glass{flex:1 1 auto; min-width:0; margin-bottom:0;}
@@ -11149,9 +11152,9 @@ function renderBizItems(biz,t){
         return `<button class="bt ${on?'on':''}" role="tab" aria-selected="${on}" onclick="setBizType('${t.key}')">${t.icon||''}<span>${t.label}</span><b>${n}</b></button>`; }).join('')}</div>
       <div class="items-head">
         <div class="tabs" style="margin-bottom:0;">${cats.map(c=>`<button class="tab ${state.filterCat===c?'active':''}" onclick="state.filterCat='${c}';render()">${c}</button>`).join('')}</div>
-        ${myItems.length ? `<button class="btn btn-ghost btn-sm sel-toggle" onclick="toggleBizSelect()">${state.bizSelect?'Done':'☑ Select'}</button>` : ''}
+        ${myItems.length && state.bizSelect ? `<button class="btn btn-ghost btn-sm sel-toggle" onclick="toggleBizSelect()">Done</button>` : ''}
       </div>
-      ${state.bizSelect ? bizSelectBarHTML(ofType.filter(i=> state.filterCat==='All' || (i.category||'General')===state.filterCat)) : ''}
+      ${state.bizSelect ? bizSelectBarHTML(ofType.filter(i=> state.filterCat==='All' || (i.category||'General')===state.filterCat)) : myItems.length ? `<div class="biz-selstart">${rpSelAllHTML(false, 0, 0, 'bizSelectAll()', false)}</div>` : ''}
       ${(()=>{ const all=ofType.filter(i=> state.filterCat==='All' || (i.category||'General')===state.filterCat);
         const key=[biz.id, state.bizType||'all', state.filterCat].join('|'); if(key!==_bizGridKey){ _bizGridKey=key; _bizShown=BIZ_GRID_STEP; }
         const more = all.length > _bizShown ? `<div class="store-more" id="listMore"><button class="btn btn-ghost" onclick="listShowMore()">Show more <span class="muted">(${all.length-_bizShown} more)</span></button></div>` : '';
@@ -11173,12 +11176,14 @@ function itemCatPendingNoteHTML(i){
 // ---------- Manage many listings at once ----------
 function toggleBizSelect(){ state.bizSelect = !state.bizSelect; state.bizSel = {}; render(); }
 function bizItemTap(id){
-  if(state.bizSelect){ state.bizSel = state.bizSel || {}; if(state.bizSel[id]) delete state.bizSel[id]; else state.bizSel[id] = true; render(); return; }
+  if(state.bizSelect){ state.bizSel = state.bizSel || {}; if(state.bizSel[id]) delete state.bizSel[id]; else state.bizSel[id] = true; if(!selectedBizIds().length) state.bizSelect = false; render(); return; }
   startEditItem(id);
 }
 function selectedBizIds(){ return Object.keys(state.bizSel||{}).filter(id=>DB.items.some(i=>i.id===id)); }
 function bizVisibleItems(){ const biz = currentBiz(); return DB.items.filter(i=>biz && i.businessId===biz.id && bizTypeMatch(i) && (state.filterCat==='All' || (i.category||'General')===state.filterCat)); }
-function bizSelectAll(){ const ids = bizVisibleItems().map(i=>i.id); const all = ids.length && ids.every(id=>(state.bizSel||{})[id]); state.bizSel = all ? {} : Object.fromEntries(ids.map(id=>[id,true])); render(); }
+function bizSelectAll(){ const ids = bizVisibleItems().map(i=>i.id); const all = state.bizSelect && ids.length && ids.every(id=>(state.bizSel||{})[id]); state.bizSel = all ? {} : Object.fromEntries(ids.map(id=>[id,true])); state.bizSelect = !all; render(); }
+// Long press on an item in My items starts selecting with it ticked (2026-12-15, the owner's ask)
+function bizLongPress(id){ if(state.bizSelect) return bizItemTap(id); state.bizSelect = true; state.bizSel = { [id]: true }; render(); }
 function bizSelectBarHTML(list){
   const n = selectedBizIds().length, all = list.length && list.every(i=>(state.bizSel||{})[i.id]);
   return `<div class="sel-bar">
@@ -11288,9 +11293,10 @@ async function bulkEditApply(outOfStock){
 }
 function bizItemCard(i){
   const card = bizItemCardInner(i);
-  if(!state.bizSelect) return card;
+  if(!card) return '';
+  if(!state.bizSelect) return `<div class="biz-lp" data-bizitem="${i.id}">${card}</div>`;
   const on = !!(state.bizSel||{})[i.id];
-  return `<div class="sel-wrap ${on?'on':''}"><span class="sel-dot" aria-hidden="true">${iconCheckCircle(on)}</span>${card}</div>`;
+  return `<div class="sel-wrap biz-lp ${on?'on':''}" data-bizitem="${i.id}"><span class="sel-dot" aria-hidden="true">${iconCheckCircle(on)}</span>${card}</div>`;
 }
 function bizItemCardInner(i){
   const thumb = itemThumbHTML(i);
@@ -15107,6 +15113,11 @@ let _lp = null;
 function lpClear(){ if(_lp){ clearTimeout(_lp.t); _lp = null; } }
 document.addEventListener('pointerdown', e=>{
   lpClear();
+  const bi = e.target.closest && e.target.closest('.biz-lp');
+  if(bi && e.button <= 0){
+    _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{ _lp = null; try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} svSwallowClick(); bizLongPress(bi.dataset.bizitem); }, 450) };
+    return;
+  }
   const ord = e.target.closest && e.target.closest('.ord-sel');
   if(ord && e.button <= 0 && !e.target.closest('.rp-check')){
     _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{ _lp = null; try{ navigator.vibrate && navigator.vibrate(15); }catch(_){} svSwallowClick(); ordLongPress(ord.dataset.ord); }, 450) };
@@ -15126,7 +15137,7 @@ document.addEventListener('pointerdown', e=>{
 document.addEventListener('pointermove', e=>{ if(_lp && Math.hypot(e.clientX-_lp.x, e.clientY-_lp.y) > 8) lpClear(); }, true);
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, lpClear, true));
 document.addEventListener('scroll', lpClear, true);
-document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel')) e.preventDefault(); }, true);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe, .fav-list .sv-swipe, .sv-cartline, .ord-sel, .biz-lp')) e.preventDefault(); }, true);
 window.addEventListener('click', e=>{
   const ord = e.target.closest && e.target.closest('.ord-sel.on-mode');
   if(ord && !e.target.closest('.rp-check')){ e.preventDefault(); e.stopImmediatePropagation(); ordSelToggle(ord.dataset.ord); return; }
