@@ -2467,6 +2467,30 @@
     .sv-swipe > .item-card{margin-bottom:0;}
     .sv-cartline .item-info{min-width:0;} .sv-cartline .item-info > *{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
     .sv-swipe:has(> .item-card){margin-bottom:10px;}
+    /* Favourites: Select mode (2026-12-15) */
+    .fav-tools{display:flex; justify-content:flex-end; margin:-4px 0 6px;}
+    .fav-selbtn{display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:var(--lagoon-700); font-weight:700; cursor:pointer; padding:6px 2px;}
+    .fav-selbtn svg{width:18px; height:18px;}
+    .fav-selbar{display:flex; flex-direction:column; gap:10px;}
+    .fav-selhead{display:flex; align-items:center; gap:10px;}
+    .fav-selhead .muted{flex:1; font-size:.88em;}
+    .fav-selall{display:inline-flex; align-items:center; gap:8px; border:0; background:none; font-weight:700; color:var(--ink-900); cursor:pointer; padding:0;}
+    .fav-selacts{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+    .fav-selacts .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:42px;}
+    .fav-selacts .btn svg.li{width:16px; height:16px;}
+    .fav-selacts .btn[disabled]{opacity:.45;}
+    .fav-rm{background:#fff; color:#B3261E; box-shadow:inset 0 0 0 1px rgba(179,38,30,.3);}
+    .fav-rm.armed{background:#B3261E; color:#fff;}
+    .fav-selrow{cursor:pointer; transition:box-shadow .2s ease, background .2s ease;}
+    .fav-selrow .rp-thumb{display:block;}
+    .fav-selrow .rp-name{display:block;}
+    .fav-selrow.on{background:rgba(243,210,124,.28); box-shadow:inset 0 0 0 2px var(--lagoon-500);}
+    /* Favourites page uses the same swipe rows (2026-12-15) */
+    .fav-list{gap:10px;}
+    .fav-list .rp-row{padding:10px; border-radius:16px;}
+    .fav-list .rp-thumb{flex-basis:72px; width:72px; height:72px; border-radius:12px;}
+    .fav-list .rp-name{font-size:1em;}
+    @media (min-width:768px){ .fav-list{display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr));} }
     @media (prefers-reduced-motion: reduce){ .sv-acts, .sv-mini{transition:none;} }
     .rp-menu .rp-out{color:var(--red);}
     body.cats-side.panel-side .site-logo-word{display:none;}
@@ -7201,6 +7225,7 @@ window.addEventListener('popstate', ()=>{
 });
 function go(screen, extra={}){
   rememberHomeScroll();
+  if(screen!=='custFavourites'){ state.favSelect = false; state.favSel = {}; }   // leaving Favourites ends Select
   if(state.screen && state.screen !== screen){
     try{ history.pushState({ mx:_histDepth + 1 }, ''); _histDepth++; }catch(e){}
     _screenHistory.push({ role:state.role, screen:state.screen, activeBizId:state.activeBizId, activeDelId:state.activeDelId, browseBizId:state.browseBizId, storeTab:state.storeTab, homeListingType:state.homeListingType, homeCategory:state.homeCategory, homeSearch:state.homeSearch, viewItemId:state.viewItemId });
@@ -14566,12 +14591,11 @@ function renderCustFavourites(){
     <div style="padding:4px 0 0;">
       ${drops.length ? `<div class="glass card drop-card"><h3>Price dropped</h3>${drops.map(i=>{ const d = likeDrop(i.id); return `<button class="drop-row" onclick="openItemDetail('${i.id}')"><strong>${escapeAttr(i.name)}</strong><span><s>${money(d.was)}</s> ${money(d.now)}</span></button>`; }).join('')}</div>` : ''}
       ${items.length ? savedTypeChipsHTML(items.length, by, present, cur).replace('rp-types','rp-types fav-types') : ''}
+      ${items.length ? favSelectBarHTML(groups.flatMap(g=>g.items)) : ''}
       ${groups.length ? groups.map(g=>`
         <div class="section" style="margin-bottom:22px;">
           <h2 style="margin-bottom:12px;">${g.label}</h2>
-          <div class="top-grid">
-            ${g.items.map(i=>topSellingCardHTML(i)).join('')}
-          </div>
+          <div class="rp-list fav-list">${g.items.map(i=>savedRowHTML(i, !!state.favSelect)).join('')}</div>
         </div>`).join('') : `<div class="empty"><span class="ic" style="font-size:1.6em; color:#ff5c7a;">❤️</span>Tap the heart on any item to save it here</div>`}
     </div>
   `);
@@ -14873,7 +14897,7 @@ function toggleDeskPanel(k){
 // are grouped under those headings.
 const SAVED_TYPES = ['buy_now','auction','rental'];
 function setSavedType(k){ state.savedType = k; _rpScroll = 0; render(); }
-function savedRowHTML(i){
+function savedRowHTML(i, selMode){
   const t = escapeAttr, type = i.listingType||'buy_now';
   const a = type==='auction' ? auctionForItem(i.id) : null;
   const price = type==='auction'
@@ -14883,6 +14907,14 @@ function savedRowHTML(i){
   // Small cart + ✕ buttons; sliding the card left makes room for written
   // Add to cart / Remove buttons and hides the small ones (2026-12-15, the owner's ask).
   const canCart = type==='buy_now' && !(i.stock!=null && i.stock<=0);
+  if(selMode===true){   // Favourites → Select: tap the row to mark it
+    const on = !!(state.favSel||{})[i.id];
+    return `<button class="rp-row fav-selrow${on?' on':''}" role="checkbox" aria-checked="${on}" onclick="favToggle('${i.id}')">
+      <span class="cart-check-circle">${iconCheckCircle(on)}</span>
+      <span class="rp-thumb">${itemThumbHTML(i)}</span>
+      <span class="rp-main"><span class="rp-name">${t(i.name)}</span><span class="rp-price">${price}</span></span>
+    </button>`;
+  }
   const open = _svOpen===i.id;
   return `<div class="sv-swipe${open?' open':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px; --sv-p:${open?1:0}">
     <div class="rp-row sv-card">
@@ -14911,6 +14943,58 @@ function savedAddToCart(id, btn){
   addToCart(id, 'card');
 }
 function savedRemove(id){ _svOpen = null; toggleFavourite(id); }
+// Favourites page: mark all or only the ones needed, then add them to the cart or
+// remove them together (2026-12-15, the owner's ask).
+let _favVisible = [], _favRmArm = false;
+function favSelectBarHTML(list){
+  _favVisible = list.map(i=>i.id);
+  if(!state.favSelect) return `<div class="fav-tools"><button class="fav-selbtn" onclick="favSelectMode(true)">${iconCheckCircle(true)}<span>Select</span></button></div>`;
+  const sel = favSelected(), all = list.length && sel.length===list.length;
+  const cartable = sel.filter(i=>(i.listingType||'buy_now')==='buy_now' && !(i.stock!=null && i.stock<=0));
+  return `<div class="sel-bar fav-selbar">
+    <div class="fav-selhead">
+      <button class="fav-selall" role="checkbox" aria-checked="${all}" onclick="favSelectAll()"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button>
+      <span class="muted">${sel.length} selected</span>
+      <button class="link-btn" onclick="favSelectMode(false)">Done</button>
+    </div>
+    <div class="fav-selacts">
+      <button class="btn btn-primary" ${cartable.length?'':'disabled'} onclick="favAddSelected()">${lineIcon('cart')} Add to cart${cartable.length?` (${cartable.length})`:''}</button>
+      <button class="btn fav-rm${_favRmArm?' armed':''}" ${sel.length?'':'disabled'} onclick="favRemoveSelected()">${_favRmArm ? `Yes, remove (${sel.length})` : `Remove${sel.length?` (${sel.length})`:''}`}</button>
+    </div>
+  </div>`;
+}
+function favSelected(){ const m = state.favSel||{}; return _favVisible.filter(id=>m[id]).map(id=>DB.items.find(x=>x.id===id)).filter(Boolean); }
+function favSelectMode(on){ state.favSelect = on; state.favSel = {}; _favRmArm = false; _svOpen = null; render(); }
+function favToggle(id){ state.favSel = state.favSel||{}; if(state.favSel[id]) delete state.favSel[id]; else state.favSel[id] = true; _favRmArm = false; render(); }
+function favSelectAll(){
+  const all = _favVisible.length && _favVisible.every(id=>(state.favSel||{})[id]);
+  state.favSel = {}; if(!all) _favVisible.forEach(id=>state.favSel[id] = true);
+  _favRmArm = false; render();
+}
+function favAddSelected(){
+  let added = 0, needSize = 0, full = 0;
+  favSelected().forEach(it=>{
+    if((it.listingType||'buy_now')!=='buy_now' || (it.stock!=null && it.stock<=0)) return;
+    if(hasOptions(it)){ needSize++; return; }
+    if(it.stock!=null && cartQtyForItem(it.id) >= it.stock){ full++; return; }
+    const key = cartKey(it.id, {}); state.cart[key] = (state.cart[key]||0) + 1; added++;
+  });
+  state.favSelect = false; state.favSel = {}; _favRmArm = false;
+  toast([added ? `${added} added to cart` : '', needSize ? `${needSize} need a size: open ${needSize===1?'it':'them'} to choose` : '', full ? `${full} already at the most in stock` : ''].filter(Boolean).join('. ') || 'Nothing to add', added ? 'good' : 'bad');
+  render();
+}
+async function favRemoveSelected(){
+  const ids = favSelected().map(i=>i.id); if(!ids.length) return;
+  if(!_favRmArm){ _favRmArm = true; render(); return; }
+  if(!DB.likeCounts) DB.likeCounts = {};
+  ids.forEach(id=>{ delete state.favourites[id]; delete _likePrice[id]; DB.likeCounts[id] = Math.max(0, likeCount(id) - 1); });
+  state.favSelect = false; state.favSel = {}; _favRmArm = false;
+  toast(`${ids.length} removed from Favourites`); render();
+  if(!sb) return;
+  _likeBusy++;
+  const { error } = await Promise.resolve(sb.from('item_likes').delete().eq('user_id', state.customerId).in('item_id', ids)).finally(()=>{ _likeBusy--; });
+  if(error){ console.error('unlike failed:', error); ids.forEach(id=>{ state.favourites[id] = true; DB.likeCounts[id] = likeCount(id) + 1; }); toast('Could not remove. Try again','bad'); render(); }
+}
 // Cart lines get the same swipe (2026-12-15, the owner's ask): Save for later / Remove.
 function cartSwipeHTML(l, cardHTML, small){
   const k = 'c:' + l.key, open = _svOpen===k, t = escapeAttr;
