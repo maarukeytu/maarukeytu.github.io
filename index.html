@@ -38,9 +38,9 @@
   })();
 </script>
 <noscript><link rel="manifest" href="manifest.webmanifest"></noscript>
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=vf">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=vf">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=vf">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -3523,7 +3523,7 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 <div id="app"><div class="splash" role="status" aria-label="Opening Viyafaari">
   <div class="sp-mid">
     <div class="sp-ripple" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="sp-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 80V52H76V80H69V64a8 8 0 0 0-16 0V80H47V64a8 8 0 0 0-16 0V80Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><span class="sp-shine"></span></div>
+    <div class="sp-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 52H38L50 76L62 52H76L56 81H44Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><span class="sp-shine"></span></div>
     <div class="sp-name">Viyafaari<span>.app</span></div>
     <div class="sp-tag">The market of every island</div>
   </div>
@@ -15410,12 +15410,12 @@ const HERO_SCENE_SVG = `<div class="hero-scene" aria-hidden="true"><svg viewBox=
 </svg></div>`;
 // Logo mark: a wave over a lagoon tile.
 // The Viyafaari mark (2026-12-04, the owner's pick): a market stall - a striped
-// awning over a shopfront whose two arched doorways form a lowercase m - on
+// awning over a shopfront whose two open shutters form a V (Viyafaari, 2026-12-15) - on
 // the lagoon.
 // Viyafaari is Dhivehi for market. Gold on a bronze tile (the tile is the
 // container's CSS background, so the SVG has no ids and works many times
 // on one page). icons/ hold the same design as PNGs.
-const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 80V52H76V80H69V64a8 8 0 0 0-16 0V80H47V64a8 8 0 0 0-16 0V80Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
+const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 52H38L50 76L62 52H76L56 81H44Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg>`;
 function homeHeaderHTML(){
   const notifs = customerNotifications();
   const hasUnread = notifs.some(n=>!notifIsSeen(n));
