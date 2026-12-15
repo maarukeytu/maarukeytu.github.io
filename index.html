@@ -2442,6 +2442,8 @@
     .rp-selall{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 2px 8px;}
     .rp-selallbtn{display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:4px 0; font-weight:700; font-size:.9em; color:var(--ink-900); cursor:pointer;}
     .rp-selall .muted{font-size:.8em;}
+    .desk-panel .sv-swipe{-webkit-touch-callout:none;}
+    .desk-panel .sv-swipe.rp-selecting .sv-card{cursor:pointer;}
     .rp-selacts{display:flex; gap:8px;}
     .rp-selacts .btn{flex:1 1 0; padding:11px 10px; font-size:.86em; min-width:0;}
     .rp-savebtn{background:#fff; color:var(--lagoon-700); box-shadow:inset 0 0 0 1px rgba(138,101,18,.4);}
@@ -14941,7 +14943,6 @@ function savedRowHTML(i, selMode){
     </div></div>`;
   return `<div class="sv-swipe${open?' open':''}${ck?' rp-on':''}" data-sv="${i.id}" data-svw="${svActsW(canCart)}" data-noswipe style="--sv-w:${open?svActsW(canCart):0}px; --sv-p:${open?1:0}">
     <div class="rp-row sv-card">
-    ${ck!==null ? rpCheckHTML(ck, `rpSelToggle('${i.id}')`, i.name) : ''}
     <button class="rp-thumb" onclick="openItemDetail('${i.id}')" aria-label="Open ${t(i.name)}">${itemThumbHTML(i)}</button>
     <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${i.id}')">${t(i.name)}</button><span class="rp-price">${price}</span>${type==='auction' ? auctionTimeBadgeHTML(i.id,'inline') : ''}</div>
     <div class="sv-mini">
@@ -15029,9 +15030,53 @@ let _rpSel = {}, _rpSelecting = false, _rpVisible = [], _rpRmArm = false, _cartR
 function rpCheckHTML(on, onclick, name, k){
   return `<button class="sv-act rp-check${on?' on':''}" role="checkbox" aria-checked="${on}" aria-label="Select ${escapeAttr(name||'')}"${k!=null?` data-k="${escapeAttr(k)}"`:''} onclick="event.stopPropagation(); ${onclick}">${iconCheckCircle(on)}</button>`;
 }
-function rpSelAllHTML(all, n, total, onclick){
-  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button><span class="muted">${n} of ${total}</span></div>`;
+function rpSelAllHTML(all, n, total, onclick, on){
+  return `<div class="rp-selall"><button class="sv-act rp-selallbtn${all?' on':''}" role="checkbox" aria-checked="${all}" onclick="${onclick}"><span class="cart-check-circle">${iconCheckCircle(all)}</span>${all ? 'All selected' : 'Select all'}</button>${on ? `<span class="muted">${n} of ${total}</span>` : `<span class="muted rp-lphint">or hold an item</span>`}</div>`;
 }
+// Cart panel selection mode: circles only after Select all or a long press on a card;
+// leaving it (nothing ticked, or Select all again) ticks the whole cart again.
+let _cartSelMode = false;
+function cartSelExit(){ _cartSelMode = false; state.cartSelected = {}; _cartRmArm = false; }
+function cartSelToggle(key){
+  if(!state.cartSelected) state.cartSelected = {};
+  state.cartSelected[key] = !isCartItemSelected(key); _cartRmArm = false;
+  if(!cartLinesFromState().some(l=>isCartItemSelected(l.key))) cartSelExit();
+  render();
+}
+function cartLongPress(key){
+  if(_cartSelMode) return cartSelToggle(key);
+  _cartSelMode = true; state.cartSelected = {};
+  cartLinesFromState().forEach(l=>state.cartSelected[l.key] = l.key===key);
+  _cartRmArm = false; render();
+}
+function rpLongPress(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = true; _rpRmArm = false; render(); }
+// Long press (~0.45 s, finger still) on a card in the side panels starts ticking;
+// while ticking, a tap anywhere on a card ticks / unticks it.
+let _lp = null;
+function lpClear(){ if(_lp){ clearTimeout(_lp.t); _lp = null; } }
+document.addEventListener('pointerdown', e=>{
+  lpClear();
+  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe');
+  if(!row || e.button > 0 || e.target.closest('.sv-acts, .rp-qty, .rp-check')) return;
+  const key = row.dataset.sv;
+  _lp = { x:e.clientX, y:e.clientY, t:setTimeout(()=>{
+    _lp = null; _svDrag = null; svCloseAll(); _svOpen = null;
+    try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
+    svSwallowClick();
+    if(key.startsWith('c:')) cartLongPress(key.slice(2)); else rpLongPress(key);
+  }, 450) };
+}, true);
+document.addEventListener('pointermove', e=>{ if(_lp && Math.hypot(e.clientX-_lp.x, e.clientY-_lp.y) > 8) lpClear(); }, true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev, lpClear, true));
+document.addEventListener('scroll', lpClear, true);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.desk-panel .sv-swipe')) e.preventDefault(); }, true);
+window.addEventListener('click', e=>{
+  const row = e.target.closest && e.target.closest('.desk-panel .sv-swipe.rp-selecting');
+  if(!row || e.target.closest('.rp-qty, .rp-check')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const key = row.dataset.sv;
+  if(key.startsWith('c:')) cartSelToggle(key.slice(2)); else rpSelToggle(key);
+}, true);
 function rpSelected(){ return _rpVisible.filter(id=>_rpSel[id]).map(id=>DB.items.find(x=>x.id===id)).filter(Boolean); }
 function rpSelToggle(id){ if(_rpSel[id]) delete _rpSel[id]; else _rpSel[id] = true; _rpRmArm = false; _svOpen = null; render(); }
 function rpSelAll(){ const all = _rpVisible.length && _rpVisible.every(id=>_rpSel[id]); _rpSel = {}; if(!all) _rpVisible.forEach(id=>_rpSel[id] = true); _rpRmArm = false; _svOpen = null; render(); }
@@ -15050,9 +15095,11 @@ async function rpRemoveSelected(){
 }
 function cartSelAll(){
   const lines = cartLinesFromState(), all = lines.every(l=>isCartItemSelected(l.key));
-  if(!state.cartSelected) state.cartSelected = {};
-  lines.forEach(l=>state.cartSelected[l.key] = !all);
-  _cartRmArm = false; _svOpen = null; render();
+  _svOpen = null; _cartRmArm = false;
+  if(_cartSelMode && all){ cartSelExit(); render(); return; }   // untick all: circles go away
+  _cartSelMode = true; state.cartSelected = {};
+  lines.forEach(l=>state.cartSelected[l.key] = true);
+  render();
 }
 function cartSelLines(){ return cartLinesFromState().filter(l=>isCartItemSelected(l.key)); }
 function cartRemoveSelected(){
@@ -15060,6 +15107,7 @@ function cartRemoveSelected(){
   if(!_cartRmArm){ _cartRmArm = true; render(); return; }
   _cartRmArm = false; _svOpen = null;
   ls.forEach(l=>{ delete state.cart[l.key]; if(state.cartSelected) delete state.cartSelected[l.key]; });
+  cartSelExit();
   toast(`${ls.length} removed from cart`); render();
 }
 async function cartSaveSelected(){
@@ -15068,6 +15116,7 @@ async function cartSaveSelected(){
   _cartRmArm = false; _svOpen = null;
   const ids = [...new Set(ls.map(l=>l.it.id))].filter(id=>!(state.favourites||{})[id]);
   ls.forEach(l=>{ delete state.cart[l.key]; if(state.cartSelected) delete state.cartSelected[l.key]; });
+  cartSelExit();
   if(!state.favourites) state.favourites = {}; if(!DB.likeCounts) DB.likeCounts = {};
   ids.forEach(id=>{ const it = DB.items.find(i=>i.id===id); state.favourites[id] = true; if(it) _likePrice[id] = effectivePrice(it); DB.likeCounts[id] = likeCount(id) + 1; });
   toast(`${ls.length} moved to Saved`, 'good'); render();
@@ -15077,9 +15126,9 @@ async function cartSaveSelected(){
   if(error){ console.error('save for later failed:', error); toast('Could not save to Saved. Try again','bad'); }
 }
 // Cart lines get the same swipe (2026-12-15, the owner's ask): Save for later / Remove.
-function cartSwipeHTML(l, cardHTML, small){
+function cartSwipeHTML(l, cardHTML, small, cls){
   const k = 'c:' + l.key, open = _svOpen===k, t = escapeAttr;
-  return `<div class="sv-swipe sv-cartline${open?' open':''}" data-sv="${t(k)}" data-svw="222" data-noswipe style="--sv-w:${open?222:0}px; --sv-p:${open?1:0}">
+  return `<div class="sv-swipe sv-cartline${open?' open':''}${cls?' '+cls:''}" data-sv="${t(k)}" data-svw="222" data-noswipe style="--sv-w:${open?222:0}px; --sv-p:${open?1:0}">
     ${cardHTML}
     <div class="sv-acts" aria-hidden="${open?'false':'true'}">
       <button class="sv-act sv-big sv-bpay" tabindex="${open?0:-1}" data-k="${t(l.key)}" onclick="event.stopPropagation(); cartPayLine(this.dataset.k)">${lineIcon('cart')}<span>Pay this item</span></button>
@@ -15192,7 +15241,9 @@ function savedPanelBodyHTML(){
   return chips + top + list + foot;
 }
 function deskPanelHTML(){
-  const k = state.deskPanel; if(!k) return '';
+  const k = state.deskPanel;
+  if(_cartSelMode && k!=='cart'){ _cartSelMode = false; _cartRmArm = false; }   // keeps what's ticked (Checkout closes the panel)
+  if(!k) return '';
   const t = escapeAttr;
   setTimeout(()=>{ const el = document.getElementById('rpBody'); if(el) el.scrollTop = _rpScroll; }, 0);
   let body = '';
@@ -15203,19 +15254,20 @@ function deskPanelHTML(){
     const lines = cartLinesFromState();
     const total = lines.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
     const selL = lines.filter(l=>isCartItemSelected(l.key)), allC = selL.length===lines.length;
+    const cm = _cartSelMode && lines.length > 0;
     const selTotal = selL.reduce((a,l)=>a + linePrice(l)*l.qty, 0);
-    body = cartTypeChipsHTML(cartTypeData(), 'buy_now') + (lines.length ? `${rpSelAllHTML(allC, selL.length, lines.length, 'cartSelAll()')}<div class="rp-list">${lines.map(l=>`
+    body = cartTypeChipsHTML(cartTypeData(), 'buy_now') + (lines.length ? `${rpSelAllHTML(cm && allC, selL.length, lines.length, 'cartSelAll()', cm)}<div class="rp-list">${lines.map(l=>`
       ${cartSwipeHTML(l, `<div class="rp-row sv-card">
-        ${rpCheckHTML(isCartItemSelected(l.key), `toggleCartSelected(this.dataset.k)`, l.it.name, l.key)}
+        ${cm ? rpCheckHTML(isCartItemSelected(l.key), `cartSelToggle(this.dataset.k)`, l.it.name, l.key) : ''}
         <button class="rp-thumb" onclick="openItemDetail('${l.it.id}')" aria-label="Open ${t(l.it.name)}">${itemThumbHTML(l.it)}</button>
         <div class="rp-main"><button class="rp-name" onclick="openItemDetail('${l.it.id}')">${t(l.it.name)}</button>
           ${Object.keys(l.opts).length?`<span class="rp-sub">${Object.entries(l.opts).map(([n,v])=>t(n)+' '+t(v)).join(', ')}</span>`:''}
           <span class="rp-price">${money(linePrice(l)*l.qty)}</span></div>
         <div class="rp-qty sv-mini"><button aria-label="One less" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,-1)">−</button><span>${l.qty}</span><button aria-label="One more" class="${l.it.stock!=null && cartQtyForItem(l.it.id)>=l.it.stock?'at-max':''}" data-k="${t(l.key)}" onclick="changeQty(this.dataset.k,1)">+</button></div>
-      </div>`)}`).join('')}</div>
+      </div>`, false, cm ? 'rp-selecting' + (isCartItemSelected(l.key) ? ' rp-on' : '') : '')}`).join('')}</div>
       <div class="rp-foot"><div class="rp-total"><span>${allC ? 'Items total' : `${selL.length} of ${lines.length} selected`}</span><strong>${money(selTotal)}</strong></div>
         <button class="btn btn-primary btn-block" ${selL.length?'':'disabled'} onclick="goCheckout()">${allC ? 'Checkout' : selL.length ? `Checkout ${selL.length} item${selL.length>1?'s':''}` : 'Tick the items to pay for'}</button>
-        ${selL.length ? `<div class="rp-selacts">
+        ${cm && selL.length ? `<div class="rp-selacts">
           <button class="btn rp-savebtn" onclick="cartSaveSelected()">${iconHeart(false)} Save for later (${selL.length})</button>
           <button class="btn fav-rm${_cartRmArm?' armed':''}" onclick="cartRemoveSelected()">${_cartRmArm ? `Yes, remove (${selL.length})` : `Remove (${selL.length})`}</button>
         </div>` : ''}
