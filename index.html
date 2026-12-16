@@ -45,8 +45,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#E3B552">
-<title>Viyafaari.app</title>
-<meta name="description" content="Shop stores across the Maldives and get it delivered to your door or your boat.">
+<title>Viyafaari.app: online shopping in the Maldives</title>
+<meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
+<link rel="canonical" href="https://viyafaari.app/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Viyafaari.app","alternateName":"Viyafaari","url":"https://viyafaari.app/"}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Viyafaari.app">
 <meta property="og:title" content="Viyafaari · Shop every island">
@@ -7501,6 +7503,22 @@ document.addEventListener('touchend', ()=>{
     try{ el.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, view:window, clientX:c.x, clientY:c.y, detail:1 })); }catch(e){ console.error('tap rescue', e); }
   }, 350);
 }, { passive:true, capture:true });
+// The page title follows what is on screen (an item, a store), so search
+// engines and browser tabs show its name (2026-12-16, the owner's ask: the
+// app didn't show up in Google search).
+const DOC_TITLE_HOME = 'Viyafaari.app: online shopping in the Maldives';
+function syncDocTitle(){
+  let t = DOC_TITLE_HOME;
+  if(state.adminMode) t = 'Viyafaari Admin';
+  else if(state.screen === 'custItem'){
+    const it = (DB.items || []).find(x=>x.id === state.viewItemId);
+    if(it && it.name) t = it.name + ' | Viyafaari';
+  } else if(state.screen === 'custStore'){
+    const b = (DB.businesses || []).find(x=>x.id === state.browseBizId);
+    if(b && b.name) t = b.name + ' | Viyafaari';
+  }
+  if(document.title !== t) document.title = t;
+}
 function render(){
   if(renderWaitsForTouch()) return;
   _renderPending = false;
@@ -7534,6 +7552,7 @@ function render(){
   render._last = _scrKey;
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
+  try{ syncDocTitle(); }catch(e){}   // the tab / search title follows the item or store on screen
   if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
   try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
   if(document.querySelector('[data-auction-end],[data-sale-end]')) ensureCountdownTimer();   // card timers tick on every screen

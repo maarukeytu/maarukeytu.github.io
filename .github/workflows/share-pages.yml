@@ -25,7 +25,7 @@ jobs:
       - run: node tools/build-share-pages.mjs
       - name: Commit changed pages
         run: |
-          git add -A i s
+          git add -A i s sitemap.xml
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git config user.name "maarukeytu-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
