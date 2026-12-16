@@ -142,3 +142,13 @@ await pool(stores, 8, async b => {
   storePages.set(b.id, page({ title: b.name, desc: `${n} item${n === 1 ? '' : 's'} on Viyafaari.app, the market of every island.`, ...pv, url: `${SITE}s/${b.id}/`, target: `../../?store=${encodeURIComponent(b.id)}`, type: 'website' }));
 });
 console.log('items', JSON.stringify(syncDir('i', itemPages)), 'stores', JSON.stringify(syncDir('s', storePages)));
+// sitemap.xml lists Home, every store and every item, so Google can find them
+// (2026-12-16, the owner's ask: the app didn't show up in Google search).
+{
+  const urls = [SITE, ...[...storePages.keys()].sort().map(id => `${SITE}s/${id}/`), ...[...itemPages.keys()].sort().map(id => `${SITE}i/${id}/`)];
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    + urls.map(u => `<url><loc>${u}</loc></url>`).join('\n') + '\n</urlset>\n';
+  const out = join(ROOT, 'sitemap.xml');
+  if (!existsSync(out) || readFileSync(out, 'utf8') !== xml) writeFileSync(out, xml);
+  console.log('sitemap', urls.length);
+}
