@@ -3308,6 +3308,15 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   @keyframes hdrAdIn{from{opacity:0;}to{opacity:1;}}
   @keyframes hdrAdOut{to{opacity:0;}}
   @media (prefers-reduced-motion: reduce){ .hdr-ad, .hdr-ad.out{animation:none;} .hdr-ad.out{display:none;} }
+  /* Wide banners (PC, tablets) show the whole ad, centred, instead of cutting its top and bottom
+     (2026-12-17, the owner's ask); a picture fills the sides with a blurred copy of itself. */
+  .hdr-ad-bg{display:none;}
+  body.site-desk .desk-banner .hdr-ad-img{object-fit:contain;}
+  body.site-desk .desk-banner .hdr-ad-bg{display:block; position:absolute; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); object-fit:cover; filter:blur(26px) brightness(.55) saturate(1.1);}
+  @media (min-width:640px) and (max-width:1023px){
+    .ph-banner .hdr-ad-img{object-fit:contain;}
+    .ph-banner .hdr-ad-bg{display:block; position:absolute; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); object-fit:cover; filter:blur(26px) brightness(.55) saturate(1.1);}
+  }
   body.site-desk .desk-banner .hdr-ad-copy{padding:40px 32px 26px;}
   body.site-desk .desk-banner .hdr-ad-copy strong{font-size:1.9em; max-width:60%;}
   body.site-desk .desk-banner .hdr-ad-tag{top:16px; left:18px; font-size:12px;}
@@ -8871,6 +8880,7 @@ function hdrAdLayerHTML(){
   const ms = hdrAdMs(), tap = a.linkType && a.linkType!=='none';
   const who = biz ? biz.name : '';
   return `<div class="hdr-ad${hdrAdPaused()?' paused':''}" data-ad="${a.id}" ${tap?`role="link" tabindex="0" onclick="hdrAdOpen('${a.id}')" onkeydown="if(event.key==='Enter')hdrAdOpen('${a.id}')"`:''} aria-label="Advertisement${who?': '+escapeAttr(who):''}${a.title?' · '+escapeAttr(a.title):''}">
+    ${hdrAdIsVideo(a.imageUrl) ? '' : `<img class="hdr-ad-bg" src="${escapeAttr(a.imageUrl||'')}" alt="" aria-hidden="true">`}
     ${hdrAdMediaHTML(a.imageUrl, 'hdr-ad-img', { at: Math.round(_hdrAd.shown)/1000 })}
     <span class="hdr-ad-tag">Ad${who?` · ${escapeAttr(who)}`:''}</span>
     ${a.title || tap ? `<div class="hdr-ad-copy">${a.title?`<strong>${escapeAttr(a.title)}</strong>`:''}${tap?`<span class="hdr-ad-go">${a.linkType==='store'?'Visit the store':a.linkType==='item'?'See the item':'Learn more'} ›</span>`:''}</div>` : ''}
