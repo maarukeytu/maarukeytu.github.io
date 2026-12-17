@@ -18215,7 +18215,7 @@ function siteHeaderHTML(active){
       <div class="site-util-left">
         ${state.authed
           ? `<span>Hi, <strong>${escapeAttr((state.customerEmail||'').split('@')[0])}</strong></span>`
-          : `<span>Hi! <button class="ulink" onclick="openSheet('signIn')">Sign in</button> or <button class="ulink" onclick="openSheet('signIn')">register</button></span>`}
+          : `<span>Hi! <button class="ulink" onclick="openSheet('signIn')">Sign in</button> or <button class="ulink" onclick="openSignUp()">register</button></span>`}
         <button class="utext" onclick="deskListing('auction')">Auctions</button>
         <button class="utext" onclick="deskListing('rental')">Rentals</button>
         ${myStores().length ? `<button class="utext strong mode-pc" onclick="switchToStoreMode()">🏪 My store${countBubbleHTML(myStoresAlertCount())}</button>` : `<button class="utext" onclick="enterRole('business')">Sell on Viyafaari</button>`}
@@ -18363,7 +18363,7 @@ function siteFooterHTML(){
       <div><h4>Shop</h4><button onclick="deskListing('buy_now')">Buy now</button><button onclick="deskListing('auction')">Auctions</button><button onclick="deskListing('rental')">Rentals</button><button onclick="go('custStores')">All stores</button><button onclick="go('custFavourites')">Saved items</button></div>
       <div><h4>Sell</h4><button onclick="startSellItem()">Sell an item</button><button onclick="enterRole('business')">Open a store</button><button onclick="enterRole('business')">List for free</button><button onclick="startHeaderAd()">Advertise in the header</button></div>
       ${DELIVERY_ON ? `<div><h4>Deliver</h4><button onclick="enterRole('delivery')">Become a rider</button><button onclick="enterRole('delivery')">Jobs on your island</button></div>` : ''}
-      <div><h4>Your account</h4>${state.authed?`<button onclick="go('custOrders')">My orders</button>`:`<button onclick="openSheet('signIn')">Sign in or register</button>`}<button onclick="go('custCart')">Cart</button><button onclick="openSheet('custSettings')">Settings</button></div>
+      <div><h4>Your account</h4>${state.authed?`<button onclick="go('custOrders')">My orders</button>`:`<button onclick="openSheet('signIn')">Sign in</button><button onclick="openSignUp()">Create an account</button>`}<button onclick="go('custCart')">Cart</button><button onclick="openSheet('custSettings')">Settings</button></div>
     </div>
     <div class="sf-base"><span class="site-logo-mark small">${BRAND_MARK_SVG}</span><span>© ${new Date().getFullYear()} Viyafaari · Malé, Maldives</span></div>
   </div></footer>`;
