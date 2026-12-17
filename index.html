@@ -3676,6 +3676,10 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 
 /* Invalid mobile number, under the box (2026-12-14). */
 .phone-err{margin:6px 2px 0; font-size:.82em; font-weight:600; color:#B3261E;}
+/* A box that needs fixing (2026-12-17): red outline, reason under it */
+.f-bad input, input.f-bad, select.f-bad, textarea.f-bad, .dt-clip.f-bad{border-color:#B3261E !important; box-shadow:0 0 0 3px rgba(179,38,30,.14) !important; background:#FFF8F7 !important;}
+.f-bad .ai-ic{color:#B3261E;}
+.policy-box.f-bad{border-color:#B3261E !important; box-shadow:0 0 0 3px rgba(179,38,30,.14) !important;} .policy-box.f-bad input{box-shadow:none !important;}
 [aria-invalid="true"]{border-color:#B3261E !important;}
 
 /* Store home, simpler (2026-12-14, the owner's ask: "make it much more easy in the dashboard,
@@ -3808,6 +3812,22 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .ins-ic svg{width:17px; height:17px;}
   .ins-note{font-size:.86em; margin:8px 0 0;}
   .ins-later{width:100%; margin-top:10px;}
+
+/* Sign-in / sign-up on PC and tablets: the whole form fits in its panel, no scrolling
+   (2026-12-17, the owner's ask: "fill up all the full form in the area"). */
+@media (min-width:640px){
+  .sheet.glass.auth-sheet{max-height:min(800px, calc(100vh - 32px));}
+  .auth-form{padding:34px 40px 26px !important; display:flex; flex-direction:column; justify-content:center;}
+  .auth-form .auth-title{font-size:1.7em; margin:0 0 4px;}
+  .auth-form .auth-lede{margin-bottom:14px;}
+  .auth-form .field{margin-bottom:10px;}
+  .auth-form .field label{margin-bottom:4px;}
+  .auth-form .field-icon-input input, .auth-form .auth-input input{height:44px;}
+  .auth-form .role-tiles{margin-bottom:10px;}
+  .auth-form .role-tile{flex-direction:row; justify-content:center; gap:8px; padding:10px 12px; min-height:0;}
+  .auth-form .policy-box{padding:10px 12px; margin:10px 0;}
+  .auth-form .btn.auth-go{height:48px; margin-top:4px;}
+}
 </style>
 </head>
 <body>
@@ -7573,6 +7593,7 @@ function render(){
   if(_scrKey !== render._last && !REDUCED_MOTION){ const first = app.querySelector('.shell, .admin, .landing, .wrap') || app.firstElementChild; if(first){ first.classList.remove('screen-in'); void first.offsetWidth; first.classList.add('screen-in'); } }
   render._last = _scrKey;
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
+  try{ reapplyFieldErrs(); }catch(e){ console.error(e); }
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
   try{ syncDocTitle(); }catch(e){}   // the tab / search title follows the item or store on screen
   if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
@@ -10139,8 +10160,8 @@ function sheetSellerSignup(){
 async function submitSellerSignup(){
   if(sb && !state.authed){ toast('Sign in first','bad'); return; }
   const name = val('ps_name'), phone = val('ps_phone'), acc = val('ps_acc'), accname = val('ps_accname');
-  if(!name){ toast('Enter your name','bad'); return; }
-  if(!phone){ toast('Enter your phone number','bad'); return; }
+  if(!name){ fieldErr('ps_name','Enter your name'); return; }
+  if(!phone){ fieldErr('ps_phone','Enter your phone number'); return; }
   if(!acc || !accname){ toast('Enter your bank account number and the name on it','bad'); return; }
   const island = pickedIsland('ps_isl');
   if(!island){ toast('Pick your island','bad'); return; }
@@ -10170,7 +10191,7 @@ async function submitUpgradeStore(){ if(personalListingBlocked(currentBiz())){ o
   if(!canOpenStore()){ toast('Each account can have one store. To open a new one, delete your current store in its Settings first','bad'); return; }
   const biz = currentBiz(); if(!biz) return;
   const name = val('us_name'), cat = getCatChecklistValue('us_cat');
-  if(!name){ toast('Enter a store name','bad'); return; }
+  if(!name){ fieldErr('us_name','Enter a store name'); return; }
   if(!cat){ toast('Mark at least one category','bad'); return; }
   const before = { ...biz };
   const catOtherName = cat.split(',').map(x=>x.trim()).includes('Other') ? getCatOtherName('us_cat') : '';
@@ -10407,8 +10428,8 @@ function sheetSupportNew(){
 async function submitTicket(){
   const topic = val('st_topic') || 'other', subject = val('st_subject').trim(), body = val('st_body').trim();
   const orderId = val('st_order') || null, bookingId = val('st_booking') || null;
-  if(!subject){ toast('Add a subject','bad'); return; }
-  if(!body){ toast('Write a message','bad'); return; }
+  if(!subject){ fieldErr('st_subject','Add a subject'); return; }
+  if(!body){ fieldErr('st_body','Write a message'); return; }
   const id = uid('tk');
   const row = { id, user_email: state.customerEmail||null, role: state.role==='business'?'business':state.role==='delivery'?'delivery':'customer',
     business_id: state.role==='business' ? (state.activeBizId||null) : null, order_id: orderId, booking_id: bookingId, topic, subject };
@@ -12105,7 +12126,7 @@ async function submitAddItem(){
   if(val('i_listing_type')==='auction' && personalAuctionUsed(biz)){ toast(`You've listed this month's auction. Your next one can go up from ${nextAuctionDate()}`,'bad'); return; }
   const name=val('i_name'), cat=val('i_cat')||'General';
   const catOtherName = cat==='Other' ? (val('i_cat_other')||'') : '';
-  if(!name){ toast('Enter an item name','bad'); return; }
+  if(!name){ fieldErr('i_name','Enter an item name'); return; }
   const cond = val('i_cond');
   if(isPersonal(biz) && !cond){ toast('Pick the condition of your item','bad'); return; }
   const listingType = val('i_listing_type') || 'buy_now';
@@ -12131,11 +12152,11 @@ async function submitAddItem(){
     // to deliver instead can still switch it in Edit item afterwards.
     rentalFulfillment = 'pickup';
     pickupLocation = val('i_rent_pickup_location');
-    if(!pickupLocation){ toast('Enter a pickup location','bad'); return; }
+    if(!pickupLocation){ fieldErr('i_rent_pickup_location','Enter a pickup location'); return; }
     rentalAvailability = val('i_rent_availability') || 'now';
     if(rentalAvailability==='soon'){
       availableFrom = val('i_available_from');
-      if(!availableFrom){ toast('Enter the date this item will be available from','bad'); return; }
+      if(!availableFrom){ fieldErr('i_available_from','Enter the date this item will be available from'); return; }
     }
   } else {
     price = Number(val('i_price')); stock = Number(val('i_stock')||0);
@@ -12814,7 +12835,7 @@ async function submitEditItem(itemId){
   const item = DB.items.find(i=>i.id===itemId);
   if(!item) return;
   const name = val('e_name');
-  if(!name){ toast('Enter an item name','bad'); return; }
+  if(!name){ fieldErr('e_name','Enter an item name'); return; }
   const dupE = storeItemByName(item.businessId, name, item.id);
   if(dupE){ toast(`You already have an item called “${dupE.name}”. Use a different name`,'bad'); return; }
   const printsE = await slotPrintsOrBlock(item.businessId, [item.id]);
@@ -12838,13 +12859,13 @@ async function submitEditItem(itemId){
     let pickupLocation = item.pickupLocation || '';
     if(rentalFulfillment==='pickup'){
       pickupLocation = val('e_rent_pickup_location');
-      if(!pickupLocation){ toast('Enter a pickup location','bad'); return; }
+      if(!pickupLocation){ fieldErr('e_rent_pickup_location','Enter a pickup location'); return; }
     }
     const rentalAvailability = val('e_rent_availability') || 'now';
     let availableFrom = item.availableFrom || '';
     if(rentalAvailability==='soon'){
       availableFrom = val('e_available_from');
-      if(!availableFrom){ toast('Enter the date this item will be available from','bad'); return; }
+      if(!availableFrom){ fieldErr('e_available_from','Enter the date this item will be available from'); return; }
     }
     item.price = price; item.stock = stock; item.rentalDeposit = Number(val('e_rent_deposit')||0);
     item.rentalRatePeriod = (item.category==='Home & Living' && val('e_rent_rate_period')==='month') ? 'month' : 'day';
@@ -14045,7 +14066,7 @@ function sheetDelSettings(){
 async function saveDelSettings(){
   const d = currentDel();
   const name = val('ds_name');
-  if(!name){ toast('Enter your name','bad'); return; }
+  if(!name){ fieldErr('ds_name','Enter your name'); return; }
   const bank = readBankFields('ds'); if(!bank) return;
   d.name = name; d.phone = val('ds_phone');
   if(await saveDB('delivery', [d]) === false) return;
@@ -14074,7 +14095,7 @@ function sheetCustSettings(){
 }
 function saveCustSettings(){
   const name = val('cs_name');
-  if(!name){ toast('Enter a name','bad'); return; }
+  if(!name){ fieldErr('cs_name','Enter a name'); return; }
   state.customerName = name;
   closeSheet(); toast('Settings saved'); render();
 }
@@ -20610,7 +20631,7 @@ async function sendPasswordReset(){
 async function signInWithIdentifierPassword(){
   if(!sb || !fbAuth){ toast("Can't reach the sign-in service. Check your connection and reload",'bad'); return; }
   const identifier = val('auth_identifier'), pass = val('auth_pass');
-  if(!identifier || !pass){ toast('Enter your mobile number or email, and your password','bad'); return; }
+  if(!identifier || !pass){ fieldErr(identifier ? 'auth_pass' : 'auth_identifier','Enter your mobile number or email, and your password'); return; }
   // Captured now, before closeSheet() wipes state.sheetData - onAuthStateChange's
   // handlePostAuth() resumes this once sign-in (and any forced setupMobile step) finishes.
   const intent = state.sheetData && state.sheetData.intent;
@@ -20622,7 +20643,7 @@ async function signInWithIdentifierPassword(){
     // The server checks the password before it says which email the number
     // belongs to (see supabase/functions/phone-login).
     const { data, error } = await sb.functions.invoke('phone-login', { body: { action:'signin', phone: identifier, password: pass } });
-    if(error || !data || !data.email){ let m = 'Incorrect mobile/email or password. New here? Sign up below'; try{ const b = error && await error.context.json(); if(b && b.error) m = b.error; }catch(_){} toast(m,'bad'); return; }
+    if(error || !data || !data.email){ let m = 'Incorrect mobile/email or password. New here? Sign up below'; try{ const b = error && await error.context.json(); if(b && b.error) m = b.error; }catch(_){} fieldErr(/account|number|email/i.test(m) && !/password/i.test(m) ? 'auth_identifier' : 'auth_pass', m, { clear:true }); return; }
     email = data.email;
   }
   await signInEmailPassword(email, pass, 'Signed in!');
@@ -20640,7 +20661,7 @@ async function fbKeep(){
 async function signInEmailPassword(email, pass, msg){
   let cred;
   try{ cred = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(email, pass)); }
-  catch(e){ toast(fbErrorText(e),'bad'); return; }
+  catch(e){ const c = (e && e.code) || ''; fieldErr(/user-not-found|invalid-email|user-disabled/.test(c) ? 'auth_identifier' : 'auth_pass', fbErrorText(e), { clear:true }); return; }
   const u = cred.user;
   if(!u.emailVerified){
     // Signed in to Firebase but not verified yet: the database treats this
@@ -20716,12 +20737,12 @@ async function submitSignUp(){
   if(!sb){ toast('Connect Supabase first — see the config note at the top of the script','bad'); return; }
   const name = val('su_name'), phone = val('su_phone'), email = val('su_email'), pass = val('su_password');
   const policyBox = document.getElementById('su_policy');
-  if(!name){ toast('Enter your full name','bad'); return; }
+  if(!name){ fieldErr('su_name','Enter your full name'); return; }
   const mob = otpLocalPhone(phone);
   if(!mob){ badPhone('su_phone'); return; }
-  if(!email || !email.includes('@')){ toast('Enter a valid email','bad'); return; }
-  if(!pass || pass.length<6){ toast('Password must be at least 6 characters','bad'); return; }
-  if(!policyBox || !policyBox.checked){ toast('Please agree to the policies to continue','bad'); return; }
+  if(!email || !email.includes('@')){ fieldErr('su_email','Enter a valid email', { clear: !!email }); return; }
+  if(!pass || pass.length<6){ fieldErr('su_password','Password must be at least 6 characters', { clear: !!pass }); return; }
+  if(!policyBox || !policyBox.checked){ fieldErr('su_policy','Please agree to the policies to continue'); return; }
   // Captured now, before openSheet('verifyEmail') below wipes state.sheetData (it opens
   // with no data) - without this, a business/delivery signup intent silently vanished
   // partway through signup -> verify-code -> mobile-number, leaving the user stranded
@@ -20739,13 +20760,13 @@ async function submitSignUp(){
     openSheet('verifyPhone');
     return;
   }
-  if(!otpFallback(sent)){ toast(sent.msg,'bad'); return; }
+  if(!otpFallback(sent)){ otpErrField(sent, { phone:'su_phone', email:'su_email', pass:'su_password' }); return; }
   _signupInFlight = true;
   if(!fbAuth){ _signupInFlight = false; toast("Can't reach the sign-in service. Check your connection and reload",'bad'); return; }
   let cred;
   try{
     cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
-  }catch(e){ _signupInFlight = false; toast(fbErrorText(e),'bad'); return; }
+  }catch(e){ _signupInFlight = false; const c = (e && e.code) || ''; const id = /email/.test(c) ? 'su_email' : /password/.test(c) ? 'su_password' : ''; if(id) fieldErr(id, fbErrorText(e), { clear:true }); else toast(fbErrorText(e),'bad'); return; }
   // The account exists from here on: a failed name/email step shouldn't
   // strand the user, they can resend from the next screen.
   try{ await cred.user.updateProfile({ displayName: name }); }catch(e){ console.warn(e); }
@@ -21095,7 +21116,7 @@ function phoneTyping(el){
   if(d.length > 7 && d.startsWith('960')) d = d.slice(3);
   d = d.slice(0, 7);
   if(el.value !== d) el.value = d;
-  phoneErr(el, '');
+  clearFieldErr(el);
 }
 function phoneErr(el, msg){
   if(!el) return;
@@ -21105,11 +21126,60 @@ function phoneErr(el, msg){
   if(!e){ e = document.createElement('p'); e.className = 'phone-err'; e.setAttribute('role','alert'); box.after(e); }
   e.textContent = msg; el.setAttribute('aria-invalid','true');
 }
-function badPhone(id){
+// A field that needs fixing (2026-12-17, the owner's ask): its box gets a red outline and
+// the reason shows under it, the cursor goes there, and with clear:true (a number or
+// email already used, a wrong code) what was typed is emptied. Typing in it clears the
+// mark. Kept across redraws (_fieldErrs, reapplyFieldErrs() after every render).
+const _fieldErrs = {};
+function fieldErr(id, msg, opts={}){
+  const el = typeof id==='string' ? document.getElementById(id) : id;
+  if(opts.toast !== false) toast(msg, 'bad');
+  if(!el) return;
+  if(opts.clear){ el.value = ''; el.dispatchEvent(new Event('input', { bubbles:true })); }
+  if(el.id) _fieldErrs[el.id] = msg;
+  markFieldErr(el, msg);
+  try{ el.focus({ preventScroll:false }); el.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(_){}
+}
+function fieldBox(el){ return el.closest('.field-icon-input, .auth-input, .dt-clip, .policy-box') || el; }
+function markFieldErr(el, msg){
+  fieldBox(el).classList.add('f-bad'); phoneErr(el, msg);
+  if(!el._feOff){ el._feOff = ()=>clearFieldErr(el); el.addEventListener('input', el._feOff); el.addEventListener('change', el._feOff); }
+}
+function clearFieldErr(el){
+  if(!el) return; fieldBox(el).classList.remove('f-bad'); phoneErr(el, '');
+  if(el.id) delete _fieldErrs[el.id];
+  if(el._feOff){ el.removeEventListener('input', el._feOff); el.removeEventListener('change', el._feOff); el._feOff = null; }
+}
+function reapplyFieldErrs(){
+  for(const id in _fieldErrs){ const el = document.getElementById(id); if(el){ if(!fieldBox(el).classList.contains('f-bad')) markFieldErr(el, _fieldErrs[id]); } else delete _fieldErrs[id]; }
+}
+// A phone-otp error goes to the box it is about (ids: {phone, email, code, pass}); an
+// error for a box that isn't on screen just shows as a message.
+function otpErrField(r, ids={}){
+  const c = r.code || '', m = r.msg || '';
+  const k = (c==='phone_taken' || c==='no_account' || c==='same_phone' || /mobile number/i.test(m)) ? 'phone'
+    : (c==='email_taken' || /email/i.test(m)) ? 'email'
+    : (c==='code_wrong' || c==='code_expired' || /6-digit code/i.test(m)) ? 'code'
+    : /password/i.test(m) ? 'pass' : '';
+  const id = k && ids[k];
+  if(id && document.getElementById(id)) fieldErr(id, m, { clear:true });
+  else toast(m, 'bad');
+  return k;
+}
+// On the code screen of sign-up: a number / email that turned out to be taken sends
+// the person back to the form with that box emptied and marked.
+function signupOtpErr(r){
+  const k = otpErrField(r, { code:'otp_code' });
+  if(k==='phone' || k==='email' || k==='pass'){
+    openSheet('signUp', { intent:_signupIntent||'' });
+    setTimeout(()=>fieldErr(k==='phone'?'su_phone':k==='email'?'su_email':'su_password', r.msg, { clear:true, toast:false }), 120);
+  }
+}
+// The first of these boxes that is empty (for checks like "name and phone").
+function firstEmpty(ids){ return ids.find(id=>!val(id)) || ids[0]; }
+function badPhone(id, msg){
   const el = document.getElementById(id);
-  phoneErr(el, 'Invalid mobile number');
-  if(el) el.focus();
-  toast('Invalid mobile number','bad');
+  fieldErr(el, msg || 'Invalid mobile number', { clear: !!(el && el.value) });
 }
 function otpLocalPhone(p){
   let d = String(p||'').replace(/\D/g,'');
@@ -21169,7 +21239,7 @@ function sheetVerifyPhone(){
 async function resendPhoneCode(){
   const f = _phoneFlow; if(!f || otpWaitLeft()>0) return;
   const r = await phoneOtp({ action:'send', phone: f.phone, purpose: f.purpose }, 'otpResend');
-  if(!r.ok){ toast(r.msg,'bad'); return; }
+  if(!r.ok){ otpErrField(r, {}); return; }
   f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code';
   toast('New code sent');
   otpTick();
@@ -21177,9 +21247,9 @@ async function resendPhoneCode(){
 async function submitPhoneSignup(){
   const f = _phoneFlow; if(!f || !requireOnline()) return;
   const code = val('otp_code');
-  if(!/^\d{6}$/.test(code||'')){ toast('Enter the 6-digit code from the text message','bad'); return; }
+  if(!/^\d{6}$/.test(code||'')){ fieldErr('otp_code','Enter the 6-digit code from the text message', { clear:true }); return; }
   const r = await phoneOtp({ action:'signup', phone: f.phone, code, name: f.name, email: f.email, password: f.pass }, 'otpGo');
-  if(!r.ok){ toast(r.msg,'bad'); return; }
+  if(!r.ok){ signupOtpErr(r); return; }
   const email = (r.data && r.data.email) || f.email, pass = f.pass;
   _signupInFlight = true;
   let cred;
@@ -21258,14 +21328,14 @@ async function sendChangeCode(){
   const r = await phoneOtp({ action:'send', phone, purpose:'change' }, 'otpSend');
   if(r.ok){ f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code'; render(); setTimeout(()=>{ const el = document.getElementById('otp_code'); if(el) el.focus(); }, 60); return; }
   if(otpFallback(r)){ f.step = 'off'; render(); return; }
-  toast(r.msg,'bad');
+  otpErrField(r, { phone:'otp_phone' });
 }
 async function submitChangePhone(){
   const f = _phoneFlow; if(!f || !requireOnline()) return;
   const code = val('otp_code');
-  if(!/^\d{6}$/.test(code||'')){ toast('Enter the 6-digit code from the text message','bad'); return; }
+  if(!/^\d{6}$/.test(code||'')){ fieldErr('otp_code','Enter the 6-digit code from the text message', { clear:true }); return; }
   const r = await phoneOtp({ action:'change', phone: f.phone, code }, 'otpGo');
-  if(!r.ok){ toast(r.msg,'bad'); return; }
+  if(!r.ok){ otpErrField(r, { code:'otp_code' }); return; }
   state.customerPhone = (r.data && r.data.phone) || f.phone;
   _phoneFlow = null;
   openSheet('custSettings');
@@ -21291,15 +21361,15 @@ async function sendResetCode(){
     toast((data && data.message) || 'If that number has an account, we sent a reset email');
     return;
   }
-  toast(r.msg,'bad');
+  otpErrField(r, { phone:'otp_phone' });
 }
 async function submitPhoneReset(){
   const f = _phoneFlow; if(!f || !requireOnline()) return;
   const code = val('otp_code'), pass = val('otp_pass');
-  if(!/^\d{6}$/.test(code||'')){ toast('Enter the 6-digit code from the text message','bad'); return; }
+  if(!/^\d{6}$/.test(code||'')){ fieldErr('otp_code','Enter the 6-digit code from the text message', { clear:true }); return; }
   if(!pass || pass.length < 6){ toast('Use a password with at least 6 characters','bad'); return; }
   const r = await phoneOtp({ action:'reset', phone: f.phone, code, password: pass }, 'otpGo');
-  if(!r.ok){ toast(r.msg,'bad'); return; }
+  if(!r.ok){ otpErrField(r, { code:'otp_code', pass:'otp_pass' }); return; }
   if(f.intent==='business' || f.intent==='delivery' || f.intent==='sell') state.pendingIntent = f.intent;
   let cred;
   try{ cred = (await fbKeep(), await fbAuth.signInWithEmailAndPassword(r.data.email, pass)); }
@@ -21385,7 +21455,7 @@ async function placeStoreOrder(bizId){
   const itemsTotal = lines.reduce((s,l)=>s+l.price*l.qty,0);
   const name = val('c_name')||state.customerName; const phone = val('c_phone');
   if(!lines.length){ toast('No items to place for this store','bad'); return; }
-  if(!name || !phone){ toast('Enter your name and phone','bad'); return; }
+  if(!name || !phone){ fieldErr(name ? 'c_phone' : 'c_name','Enter your name and phone'); return; }
   // The phone field is only ever editable when nothing's on file yet (see
   // sheetCheckout()) - save it now so it's there next time instead of asking
   // again on every order. Best-effort: a save failure (e.g. that number's
