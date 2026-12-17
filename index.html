@@ -3834,11 +3834,12 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .auth-form .btn.auth-go{height:48px; margin-top:4px;}
 }
 
-/* Main headers with contour line art (2026-12-17, the owner's ask: flowing gold
+/* Main headers: the Your stores look (2026-12-17, the owner's ask "use the same header art in
+   home screen header"): deep gold with light gold swirl lines. Was: contour line art ( the owner's ask: flowing gold
    contour lines like their sample, on the coloured header). img/header-topo.svg is
    drawn by us (cream lines), laid over the gold glass. */
 @media (max-width:1023px){
-  .ph-head{background:url(img/header-topo.svg) center top / 1100px auto no-repeat, linear-gradient(135deg, rgba(242,212,138,.9), rgba(227,181,82,.88) 55%, rgba(201,150,46,.88));}
+  .ph-head{background:url(img/stores-swirl.svg) center top / 1000px auto no-repeat, linear-gradient(160deg, #6E500E 0%, #8A6512 55%, #9C7418 100%);}
 }
 @media (min-width:1024px){
   .site-head{background:url(img/header-topo.svg) center / cover no-repeat, linear-gradient(135deg, rgba(242,212,138,.9), rgba(227,181,82,.88) 55%, rgba(201,150,46,.88)) !important;}
@@ -3849,6 +3850,22 @@ body .topbar.glass.tb-swirl, body:not(.site-desk) .topbar.glass.tb-swirl{backgro
 .topbar.glass.tb-swirl h1{color:#FFF6DC !important;}
 .topbar.glass.tb-swirl .sub{color:#E2BE62 !important;}
 .topbar.glass.tb-swirl .iconbtn{background:rgba(255,246,220,.14) !important; color:#FFF6DC !important; border-color:rgba(226,190,98,.4) !important;}
+
+/* Store home quick actions (2026-12-17, the owner's ask): a small bar fixed over the bottom
+   tabs with a small gap, scrolls sideways; icon with a short name under it. The page
+   (Needs your attention, …) scrolls behind it. */
+.qa-space{height:96px;}
+.qa-bar{position:fixed; left:0; right:0; bottom:calc(var(--bn-h, 0px) + 8px); z-index:29; display:flex; justify-content:center; padding:0 10px; pointer-events:none;}
+.qa-row{pointer-events:auto; display:flex; gap:4px; max-width:min(100%, 560px); overflow-x:auto; overflow-y:hidden; scrollbar-width:none; padding:6px; border-radius:20px; background:rgba(255,252,245,.92); -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%); border:1px solid rgba(255,255,255,.8); box-shadow:0 8px 24px -10px rgba(110,80,14,.35), 0 0 0 1px rgba(138,101,18,.08);}
+.qa-row::-webkit-scrollbar{display:none;}
+.qa{flex:0 0 auto; min-width:64px; display:flex; flex-direction:column; align-items:center; gap:3px; padding:5px 6px; border:none; background:none; border-radius:14px; color:var(--ink); cursor:pointer; transition:transform .15s ease, background .15s ease;}
+.qa:active{transform:scale(.92); background:rgba(227,181,82,.18);}
+.qa-ic{position:relative; width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:linear-gradient(150deg, #FBF0D8, #F3E3BE); color:var(--lagoon-700);}
+.qa-ic svg{width:17px; height:17px;}
+.qa-dot{position:absolute; top:3px; right:3px; width:8px; height:8px; border-radius:50%; background:#D93025; box-shadow:0 0 0 2px #FBF0D8;}
+.qa-t{font-size:10.5px; font-weight:600; line-height:1.1; white-space:nowrap;}
+@media (min-width:1024px){ .qa{min-width:76px;} .qa:hover{background:rgba(227,181,82,.14);} }
+body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
 </style>
 </head>
 <body>
@@ -7683,6 +7700,10 @@ function syncSelBarTop(){
   const pos = getComputedStyle(tb).position;
   const h = (pos==='sticky' || pos==='fixed') ? Math.round(tb.getBoundingClientRect().height / pageZoom()) : 0;   // screen px → CSS px (PC is zoomed)
   document.documentElement.style.setProperty('--tb-h', (h + 8) + 'px');
+  // Quick actions bar sits over the bottom tabs (2026-12-17): measure them
+  const bn = document.querySelector('.bottomnav');
+  const bh = bn && getComputedStyle(bn).bottom === '0px' ? Math.round(bn.getBoundingClientRect().height / pageZoom()) : 0;
+  document.documentElement.style.setProperty('--bn-h', bh + 'px');
 }
 window.addEventListener('resize', ()=>syncSelBarTop());
 function applyReveal(){
@@ -11370,16 +11391,16 @@ function renderBizHome(biz,t){
       </div>
       ${sellerQACardHTML(biz)}
       ${storeRentalsCardHTML(biz)}
-      <div class="section">
-        <div class="section-head"><h2>Quick actions</h2></div>
-        <div class="biz-actions">
-          <button class="bq" onclick="startAddItem()"><span class="bq-ic" aria-hidden="true">${lineIcon('plus')}</span><span class="bq-t"><strong>${isPersonal(biz) ? 'Sell an item' : 'Add an item'}</strong></span></button>
-          <button class="bq" onclick="openShare('store','${biz.id}')"><span class="bq-ic" aria-hidden="true">${ICON_SHARE}</span><span class="bq-t"><strong>${isPersonal(biz) ? 'Share your items' : 'Share your store'}</strong></span></button>
-          ${isPersonal(biz) ? '' : `<button class="bq" onclick="sfViewAsCustomer()"><span class="bq-ic" aria-hidden="true">${lineIcon('palette')}</span><span class="bq-t"><strong>Store page</strong></span></button>`}
-          <button class="bq" onclick="openSheet('headerAd')"><span class="bq-ic" aria-hidden="true">${lineIcon('megaphone')}</span><span class="bq-t"><strong>Advertise</strong></span></button>
-          <button class="bq" onclick="openSheet('bizSettings')"><span class="bq-ic" aria-hidden="true">${lineIcon('gear')}</span><span class="bq-t"><strong>Settings</strong>${biz.logoUrl ? '' : `<small>Add your logo</small>`}</span></button>
+      <div class="qa-space" aria-hidden="true"></div>
+      <nav class="qa-bar" aria-label="Quick actions">
+        <div class="qa-row" data-noswipe>
+          <button class="qa" onclick="startAddItem()"><span class="qa-ic" aria-hidden="true">${lineIcon('plus')}</span><span class="qa-t">${isPersonal(biz) ? 'Sell' : 'Item'}</span></button>
+          <button class="qa" onclick="openShare('store','${biz.id}')"><span class="qa-ic" aria-hidden="true">${ICON_SHARE}</span><span class="qa-t">Share</span></button>
+          ${isPersonal(biz) ? '' : `<button class="qa" onclick="sfViewAsCustomer()"><span class="qa-ic" aria-hidden="true">${lineIcon('palette')}</span><span class="qa-t">Page</span></button>`}
+          <button class="qa" onclick="openSheet('headerAd')"><span class="qa-ic" aria-hidden="true">${lineIcon('megaphone')}</span><span class="qa-t">Advertise</span></button>
+          <button class="qa" onclick="openSheet('bizSettings')"><span class="qa-ic" aria-hidden="true">${lineIcon('gear')}${biz.logoUrl ? '' : '<span class="qa-dot"></span>'}</span><span class="qa-t">Settings</span></button>
         </div>
-      </div>
+      </nav>
       ${isPersonal(biz) ? `<div class="card notice-info" style="margin-top:4px;"><p style="font-size:.88em;">${myItems.length} of ${storeItemLimit(biz)} items listed. Personal sellers can list up to ${PERSONAL_ITEM_LIMIT}; register a store to list up to ${STORE_ITEM_LIMIT} free.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="openSheet('upgradeStore')">Register a store</button></div>` : ''}
     </div>
   `);
