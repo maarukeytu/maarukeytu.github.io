@@ -9014,6 +9014,9 @@ function hdrAdTick(){
   hdrAdSync();
 }
 const HDR_AD_GAP_MS = 6000;
+// While ads are live, the ad loop changes the app's pictures (one after each ad);
+// the pictures' own timers wait, or they changed the picture under an ad.
+function hdrAdDrivesPictures(){ return !!_hdrAd.cur || _hdrAd.gap > 0 || (liveHeaderAds().length > 0 && !!hdrAdHost()); }
 function hdrAdNextAppPicture(){
   try{
     if(document.querySelector('.desk-banner')) deskBannerShow(_deskBanner + 1, true);
@@ -17220,7 +17223,7 @@ function ensureHeroSlideTimer(){
   if(_heroSlideTimer || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   _heroSlideTimer = setInterval(()=>{
     if(!document.querySelector('.hero-slides')){ clearInterval(_heroSlideTimer); _heroSlideTimer = null; return; }
-    if(document.hidden || state.sheet || state.drawerOpen) return;
+    if(document.hidden || state.sheet || state.drawerOpen || hdrAdDrivesPictures()) return;
     heroSlideShow(_heroSlide + 1);
   }, HERO_SLIDE_MS);
 }
@@ -18368,7 +18371,13 @@ function deskBannerShow(i, user){
   const el = document.querySelector('.desk-banner');
   if(!el){ render(); return; }
   const tmp = document.createElement('div'); tmp.innerHTML = deskBannerHTML().trim();
-  const nu = tmp.firstElementChild; nu.classList.add('db-swap'); el.replaceWith(nu); iconizeEmoji(nu);
+  const nu = tmp.firstElementChild;
+  // An ad on screen moves across as it is (its video keeps playing), and the banner
+  // doesn't fade in under it, so the app's picture never flashes in the middle of an ad.
+  const ad = el.querySelector('.hdr-ad:not(.out):not(.under)');
+  if(ad){ const fresh = nu.querySelector('.hdr-ad'); if(fresh) fresh.replaceWith(ad); else nu.appendChild(ad); ad.classList.remove('in'); }
+  else nu.classList.add('db-swap');
+  el.replaceWith(nu); iconizeEmoji(nu);
   if(user) ensureDeskBannerTimer(true);
 }
 function deskBannerStep(d){ deskBannerShow(_deskBanner + d, true); }
@@ -18380,7 +18389,7 @@ function ensureDeskBannerTimer(restart){
   _deskBannerTimer = setInterval(()=>{
     const el = document.querySelector('.desk-banner');
     if(!el){ clearInterval(_deskBannerTimer); _deskBannerTimer = null; return; }
-    if(_deskBannerHold || document.hidden || state.sheet) return;
+    if(_deskBannerHold || document.hidden || state.sheet || hdrAdDrivesPictures()) return;
     deskBannerShow(_deskBanner + 1);
   }, DESK_BANNER_MS);
 }
