@@ -3594,6 +3594,11 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .picker-head p{color:rgba(255,255,255,.86);}
   body:has(.picker-head):not(:has(.overlay.show)):not(:has(.sheet-wrap.show))::before{background:transparent;}
   @media (min-width:640px){ .picker-head{margin:24px 0 28px; border-radius:30px;} }
+  /* Your stores header: deep green with gold swirl lines, like the Stores list (2026-12-17, the owner's ask) */
+  .picker-head.swirl-head{background:url(img/stores-swirl.svg) center / cover no-repeat, linear-gradient(160deg, #1F5A3A 0%, #17492F 55%, #123F28 100%); box-shadow:0 10px 30px rgba(18,63,40,.28);}
+  .picker-head.swirl-head h1{color:#FFF6DC;}
+  .picker-head.swirl-head h1::after{background:linear-gradient(90deg, #C9962E, #E2BE62);}
+  .picker-head.swirl-head p{color:rgba(255,246,220,.88);}
   .picker-card{text-align:left; width:100%;}
   /* Store counts (2026-12-14): on the My store button while shopping and per store on Your stores */
   .mode-pill, .mode-pc{position:relative;}
@@ -3828,6 +3833,22 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .auth-form .policy-box{padding:10px 12px; margin:10px 0;}
   .auth-form .btn.auth-go{height:48px; margin-top:4px;}
 }
+
+/* Main headers with contour line art (2026-12-17, the owner's ask: flowing gold
+   contour lines like their sample, on the coloured header). img/header-topo.svg is
+   drawn by us (cream lines), laid over the gold glass. */
+@media (max-width:1023px){
+  .ph-head{background:url(img/header-topo.svg) center top / 1100px auto no-repeat, linear-gradient(135deg, rgba(242,212,138,.9), rgba(227,181,82,.88) 55%, rgba(201,150,46,.88));}
+}
+@media (min-width:1024px){
+  .site-head{background:url(img/header-topo.svg) center / cover no-repeat, linear-gradient(135deg, rgba(242,212,138,.9), rgba(227,181,82,.88) 55%, rgba(201,150,46,.88)) !important;}
+}
+/* Stores list header: deep green with gold swirl lines (2026-12-17, the owner's ask) */
+body .topbar.glass.tb-swirl, body:not(.site-desk) .topbar.glass.tb-swirl{background:url(img/stores-swirl.svg) center / 1000px auto no-repeat, linear-gradient(135deg,#1F5A3A,#123F28) !important; border-color:rgba(226,190,98,.35) !important; box-shadow:0 8px 22px rgba(18,63,40,.28) !important;}
+@media (min-width:1024px){ body .topbar.glass.tb-swirl{background-size:cover, auto !important;} }
+.topbar.glass.tb-swirl h1{color:#FFF6DC !important;}
+.topbar.glass.tb-swirl .sub{color:#E2BE62 !important;}
+.topbar.glass.tb-swirl .iconbtn{background:rgba(255,246,220,.14) !important; color:#FFF6DC !important; border-color:rgba(226,190,98,.4) !important;}
 </style>
 </head>
 <body>
@@ -9736,7 +9757,7 @@ function renderPicker(list, kind){
     </button>`).join('');
   app.innerHTML = `
     <div class="landing picker-page">
-      <div class="landing-mark picker-head"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
+      <div class="landing-mark picker-head${kind==='biz'?' swirl-head':''}"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
       ${items}
       ${kind==='biz' && !canOpenStore() ? '' : `<button class="btn btn-outline" style="margin-top:8px;" onclick="${kind==='biz'?"openBizSignup()":"openSheet('delSignup')"}">+ ${kind==='biz'?'Register another store':'Add delivery profile'}</button>`}
       <button class="link-btn" style="margin-top:16px;" onclick="confirmSwitchRole()">← Back to shopping</button>
@@ -9771,7 +9792,7 @@ function iconCheckCircle(checked){
 
 function topbar(title, sub, opts={}){
   return `
-  <div class="topbar glass">
+  <div class="topbar glass${opts.cls?' '+opts.cls:''}">
     ${backBtnHTML()}
     <button class="iconbtn" aria-label="Menu" onclick="toggleDrawer(true)">${ICON_HAMBURGER}</button>
     <div class="titles">
@@ -17892,7 +17913,11 @@ function deskFeatPerView(){ const w = window.innerWidth; return w >= 1600 ? 7 : 
 // is back at the front (scrolled back, or round through the copies) it turns
 // again. A mouse over the row only holds it. The cards are drawn twice
 // (featLoopCardsHTML), so a swipe can go round and round.
-const FEAT_STEP_MS = 5000, FEAT_WAVE_GAP = 150, FEAT_OUT_MS = 280, FEAT_RESUME_MS = 3000;
+const FEAT_STEP_MS = 3000, FEAT_WAVE_GAP = 150, FEAT_OUT_MS = 280, FEAT_RESUME_MS = 3000, FEAT_GLIDE_MS = 900;
+// Since 2026-12-17 (the owner's ask: "the sponsored items scroll must be smooth and
+// visible") the row glides sideways by one card every FEAT_STEP_MS instead of flipping
+// the cards in place (featGlide(); featWave() is kept but unused). After the last item
+// it carries on into the copies and jumps back to the same cards, so it never ends.
 function featCardLefts(el){
   const kids = [...el.children]; if(!kids.length) return [];
   const x0 = kids[0].offsetLeft; return kids.map(k=>k.offsetLeft - x0);
@@ -17912,6 +17937,7 @@ function featLoopBind(el){
   el.addEventListener('mousedown', byHand);
   el.addEventListener('keydown', byHand);
   el.addEventListener('scroll', ()=>{
+    if(el._featGliding) return;
     clearTimeout(el._featEnd);
     el._featEnd = setTimeout(()=>{
       const lefts = featCardLefts(el), n = featSetCount(el); if(!n) return;
@@ -17948,6 +17974,24 @@ function featWave(el, st){
   });
   el._fxDone = setTimeout(()=>{ if(Math.abs(el.scrollLeft - keep) > 1) featJump(el, keep); el.classList.remove('fx-wave'); }, shown * FEAT_WAVE_GAP + FEAT_OUT_MS + 1050);
 }
+function featGlide(el, st){
+  const lefts = featCardLefts(el), n = featSetCount(el); if(!n || lefts.length < 2) return;
+  if(st.idx >= n){ st.idx -= n; featJump(el, lefts[st.idx]); }
+  const from = el.scrollLeft, to = lefts[st.idx + 1]; if(to == null) return;
+  st.idx += 1;
+  el.classList.add('fx-wave'); el._featGliding = true;
+  const t0 = performance.now(), ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  const step = now=>{
+    if(!el.isConnected){ return; }
+    const t = Math.min(1, (now - t0) / FEAT_GLIDE_MS);
+    el.style.scrollBehavior = 'auto'; el.scrollLeft = from + (to - from) * ease(t);
+    if(t < 1){ requestAnimationFrame(step); return; }
+    el.style.scrollBehavior = ''; el._featGliding = false;
+    if(st.idx >= n){ st.idx -= n; featJump(el, lefts[st.idx]); }   // into the copies: same cards, back to the first set
+    el.classList.remove('fx-wave');
+  };
+  requestAnimationFrame(step);
+}
 function featLoopTick(){
   const els = document.querySelectorAll('.feat-loop');
   if(!els.length){ clearInterval(_featLoop.timer); _featLoop.timer = 0; return; }
@@ -17964,8 +18008,9 @@ function featLoopTick(){
     if(!st.auto && now >= (st.resume || 0)){ st.auto = true; st.due = now; }   // paused by a touch: carry on
     if(!st.auto || el._featHold || document.hidden){ st.due = Math.max(st.due, now + 1500); return; }
     if(now < st.due) return;
+    if(el._featGliding) return;
     st.due = now + FEAT_STEP_MS;
-    featWave(el, st);
+    featGlide(el, st);
   });
 }
 function ensureFeatLoop(){
