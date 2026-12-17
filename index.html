@@ -3838,6 +3838,12 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 @media (min-width:1024px){
   .site-head{background:url(img/header-topo.svg) center / cover no-repeat, linear-gradient(135deg, rgba(242,212,138,.9), rgba(227,181,82,.88) 55%, rgba(201,150,46,.88)) !important;}
 }
+/* Stores list header: deep green with gold swirl lines (2026-12-17, the owner's ask) */
+body .topbar.glass.tb-swirl, body:not(.site-desk) .topbar.glass.tb-swirl{background:url(img/stores-swirl.svg) center / 1000px auto no-repeat, linear-gradient(135deg,#1F5A3A,#123F28) !important; border-color:rgba(226,190,98,.35) !important; box-shadow:0 8px 22px rgba(18,63,40,.28) !important;}
+@media (min-width:1024px){ body .topbar.glass.tb-swirl{background-size:cover, auto !important;} }
+.topbar.glass.tb-swirl h1{color:#FFF6DC !important;}
+.topbar.glass.tb-swirl .sub{color:#E2BE62 !important;}
+.topbar.glass.tb-swirl .iconbtn{background:rgba(255,246,220,.14) !important; color:#FFF6DC !important; border-color:rgba(226,190,98,.4) !important;}
 </style>
 </head>
 <body>
@@ -9781,7 +9787,7 @@ function iconCheckCircle(checked){
 
 function topbar(title, sub, opts={}){
   return `
-  <div class="topbar glass">
+  <div class="topbar glass${opts.cls?' '+opts.cls:''}">
     ${backBtnHTML()}
     <button class="iconbtn" aria-label="Menu" onclick="toggleDrawer(true)">${ICON_HAMBURGER}</button>
     <div class="titles">
@@ -14949,7 +14955,7 @@ function renderCustStoresList(){
       </div>
     </div>` : '';
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
-    ${topbar('Stores', `${stores.length} store${stores.length===1?'':'s'} with ${typeWord}`)}
+    ${topbar('Stores', `${stores.length} store${stores.length===1?'':'s'} with ${typeWord}`, {cls:'tb-swirl'})}
     <div style="padding:4px 0 0;">
       <div class="tabs biz-types stores-types" role="tablist" aria-label="Listing type">${Object.keys(LISTING_TYPE_META).map(k=>`<button class="tab bt ${k===type?'active on':''}" role="tab" aria-selected="${k===type}" onclick="state.homeListingType='${k}'; state.homeCategory='All'; render()"><span aria-hidden="true">${LISTING_TYPE_META[k].icon}</span><span>${LISTING_TYPE_META[k].label}</span></button>`).join('')}</div>
       ${nFol ? `<div class="chips stores-chips"><button class="chip ${fol?'':'active'}" onclick="state.storesFilter='all'; render()">All stores</button><button class="chip ${fol?'active':''}" onclick="state.storesFilter='following'; render()">Following (${nFol})</button></div>` : ''}
