@@ -3312,9 +3312,11 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
      (2026-12-17, the owner's ask); a picture fills the sides with a blurred copy of itself. */
   .hdr-ad-bg{display:none;}
   body.site-desk .desk-banner .hdr-ad-img{object-fit:contain;}
+  body.site-desk .desk-banner .hdr-ad-img.pc-fit{object-fit:cover;}
   body.site-desk .desk-banner .hdr-ad-bg{display:block; position:absolute; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); object-fit:cover; filter:blur(26px) brightness(.55) saturate(1.1);}
   @media (min-width:640px) and (max-width:1023px){
     .ph-banner .hdr-ad-img{object-fit:contain;}
+    .ph-banner .hdr-ad-img.pc-fit{object-fit:cover;}
     .ph-banner .hdr-ad-bg{display:block; position:absolute; inset:-30px; width:calc(100% + 60px); height:calc(100% + 60px); object-fit:cover; filter:blur(26px) brightness(.55) saturate(1.1);}
   }
   body.site-desk .desk-banner .hdr-ad-copy{padding:40px 32px 26px;}
@@ -3338,6 +3340,7 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .had-prev img, .had-prev video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
   .had-admin-img{position:relative; aspect-ratio:2 / 1; border-radius:14px; overflow:hidden; background:#2A1F0A;}
   .had-admin-img img, .had-admin-img video{width:100%; height:100%; object-fit:cover; display:block;}
+  .had-admin-img.had-pc{aspect-ratio:33 / 10;}
   .had-admin-title{position:absolute; left:10px; right:10px; bottom:8px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.6);}
 
   /* PC at 90% (2026-12-10, the owner's ask: the 90% browser zoom is the default
@@ -8810,7 +8813,7 @@ async function submitFeaturedRequest(itemId){
 // convenience, in localStorage (mx_hdr_ads): losing it only means an ad shows
 // a little early. Ads are in header_ads (supabase/migrations/2026-12-10_header_ads.sql).
 if(!DB.headerAds) DB.headerAds = [];
-function hdrAdFromRow(r){ return { id:r.id, businessId:r.business_id||null, ownerId:r.owner_id||null, imageUrl:r.image_url||'', title:r.title||'', linkType:r.link_type||'none', linkValue:r.link_value||'', periods:r.periods||1, days:r.days||5, amount:Number(r.amount||0), slipUrl:r.slip_url||null, status:r.status, source:r.source||'paid', note:r.note||'', createdAt:new Date(r.created_at).getTime(), startsAt:r.starts_at?new Date(r.starts_at).getTime():null, endsAt:r.ends_at?new Date(r.ends_at).getTime():null }; }
+function hdrAdFromRow(r){ return { id:r.id, businessId:r.business_id||null, ownerId:r.owner_id||null, imageUrl:r.image_url||'', imageUrlPc:r.image_url_pc||'', title:r.title||'', linkType:r.link_type||'none', linkValue:r.link_value||'', periods:r.periods||1, days:r.days||5, amount:Number(r.amount||0), slipUrl:r.slip_url||null, status:r.status, source:r.source||'paid', note:r.note||'', createdAt:new Date(r.created_at).getTime(), startsAt:r.starts_at?new Date(r.starts_at).getTime():null, endsAt:r.ends_at?new Date(r.ends_at).getTime():null }; }
 function liveHeaderAds(){ const now = Date.now(); return (DB.headerAds||[]).filter(a=>a.status==='approved' && a.imageUrl && a.startsAt && a.startsAt<=now && a.endsAt>now); }
 function headerAdSpotsUsed(){ return liveHeaderAds().length; }
 const HDR_AD_KEY = 'mx_hdr_ads';
@@ -8869,6 +8872,9 @@ async function uploadAdMedia(f){
   const url = sb ? await uploadItemPhoto(f) : URL.createObjectURL(f);
   return url ? { url, type: isVideo ? 'video' : 'image' } : null;
 }
+// A wide (about 3.3 : 1) PC version of an ad, when the admin added one, is shown on
+// PC and tablets, filling the banner (2026-12-17, the owner's ask); phones keep the 2 : 1 one.
+function hdrAdUsePc(a){ return !!(a && a.imageUrlPc) && window.innerWidth >= 640; }
 function hdrAdMs(){ return Math.max(3, Number(DB.settings.headerAdSeconds)||20) * 1000; }
 function hdrAdHost(){ return document.querySelector('.ph-banner') || document.querySelector('.desk-banner'); }
 function hdrAdPaused(){ return document.hidden || !!state.sheet || !!state.drawerOpen || !!document.querySelector('.open-ad'); }
@@ -8880,8 +8886,9 @@ function hdrAdLayerHTML(){
   const ms = hdrAdMs(), tap = a.linkType && a.linkType!=='none';
   const who = biz ? biz.name : '';
   return `<div class="hdr-ad${hdrAdPaused()?' paused':''}" data-ad="${a.id}" ${tap?`role="link" tabindex="0" onclick="hdrAdOpen('${a.id}')" onkeydown="if(event.key==='Enter')hdrAdOpen('${a.id}')"`:''} aria-label="Advertisement${who?': '+escapeAttr(who):''}${a.title?' · '+escapeAttr(a.title):''}">
-    ${hdrAdIsVideo(a.imageUrl) ? '' : `<img class="hdr-ad-bg" src="${escapeAttr(a.imageUrl||'')}" alt="" aria-hidden="true">`}
-    ${hdrAdMediaHTML(a.imageUrl, 'hdr-ad-img', { at: Math.round(_hdrAd.shown)/1000 })}
+    ${(()=>{ const pc = hdrAdUsePc(a), u = pc ? a.imageUrlPc : a.imageUrl;
+      return (pc || hdrAdIsVideo(u) ? '' : `<img class="hdr-ad-bg" src="${escapeAttr(u||'')}" alt="" aria-hidden="true">`)
+        + hdrAdMediaHTML(u, 'hdr-ad-img' + (pc ? ' pc-fit' : ''), { at: Math.round(_hdrAd.shown)/1000 }); })()}
     <span class="hdr-ad-tag">Ad${who?` · ${escapeAttr(who)}`:''}</span>
     ${a.title || tap ? `<div class="hdr-ad-copy">${a.title?`<strong>${escapeAttr(a.title)}</strong>`:''}${tap?`<span class="hdr-ad-go">${a.linkType==='store'?'Visit the store':a.linkType==='item'?'See the item':'Learn more'} ›</span>`:''}</div>` : ''}
     <span class="hdr-ad-bar" aria-hidden="true"><span style="animation-duration:${ms}ms; animation-delay:-${Math.min(ms, _hdrAd.shown)}ms"></span></span>
@@ -9050,6 +9057,10 @@ function adminHeaderAdsTab(){
     <div class="glass card tight">
       <div class="had-admin-img">${hdrAdMediaHTML(a.imageUrl, '', { alt:'Ad' })}${a.title?`<strong class="had-admin-title">${escapeAttr(a.title)}</strong>`:''}</div>
       <p class="muted" style="font-size:.84em; margin-top:6px;">${escapeAttr(bizName(a))} · ${linkTxt(a)} · until ${fmtDateTime(a.endsAt)}</p>
+      ${a.imageUrlPc ? `<div class="had-admin-img had-pc" style="margin-top:8px;">${hdrAdMediaHTML(a.imageUrlPc, '', { alt:'PC version' })}<span class="hdr-ad-tag">PC version</span></div>` : ''}
+      <input type="file" id="admAdPc_${a.id}" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="onAdmAdPcFile(event, '${a.id}')">
+      <div class="row" style="gap:8px; margin-top:8px; flex-wrap:wrap;"><label for="admAdPc_${a.id}" class="btn btn-ghost btn-sm">${a.imageUrlPc?'Change the PC version':'Add a PC version'}</label>${a.imageUrlPc?`<button class="btn btn-ghost btn-sm" onclick="adminSetAdPc('${a.id}', '')">Remove PC version</button>`:''}</div>
+      ${a.imageUrlPc ? '' : `<p class="muted" style="font-size:.78em; margin-top:4px;">Optional: a wide picture or video for PC and tablets, about 3.3 : 1 (for example 1650 × 500). Phones keep the one above.</p>`}
       <div class="row" style="gap:8px; margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="adminExtendHeaderAd('${a.id}', ${st.headerAdDays})">+${st.headerAdDays} days</button><button class="btn btn-outline btn-sm" onclick="adminExtendHeaderAd('${a.id}', 0)">End now</button></div>
     </div>`).join('') : `<div class="empty" style="padding:22px;">No ads on now. Everyone sees the app's own header</div>`}
   <h3 style="grid-column:1/-1;">Add an ad yourself</h3>
@@ -9068,6 +9079,16 @@ async function onAdmAdFile(e){
   const f = (e.target.files||[])[0]; e.target.value = ''; if(!f) return;
   const m = await uploadAdMedia(f); if(!m) return;
   _admAdDraft.url = m.url; _admAdDraft.type = m.type; keepScroll(()=>{});
+}
+async function onAdmAdPcFile(e, id){
+  const f = (e.target.files||[])[0]; e.target.value = ''; if(!f) return;
+  const m = await uploadAdMedia(f); if(!m) return;
+  adminSetAdPc(id, m.url);
+}
+async function adminSetAdPc(id, url){
+  const { data, error } = await sb.from('header_ads').update({ image_url_pc: url || null }).eq('id', id).select().single();
+  if(error){ toast(/image_url_pc/.test(error.message||'') ? 'Run the 2026-12-17 header ads migration in Supabase first' : 'Could not save. Try again','bad'); return; }
+  adminApplyHeaderAds([data]); toast(url ? 'PC version saved. PC and tablets show it now' : 'PC version removed'); render();
 }
 function adminApplyHeaderAds(rows){ (rows||[]).forEach(r=>{ const a = hdrAdFromRow(r); const k = DB.headerAds.findIndex(x=>x.id===a.id); if(k>=0) DB.headerAds[k] = a; else DB.headerAds.unshift(a); }); }
 async function adminApproveHeaderAd(id){
