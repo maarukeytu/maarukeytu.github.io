@@ -40,7 +40,8 @@ async function previewFor(dir, id, src) {
     if (m && m[1] === esc(src)) return { img: url, w: +m[2], h: +m[3], src };
   }
   try {
-    const r = await fetch(src);
+    // through the photo CDN, so Supabase's storage downloads aren't used
+    const r = await fetch(String(src).replace(/^https:\/\/jbzyphtrcgrfnleocusp\.supabase\.co\/storage\/v1\/object\/public\//, 'https://img.viyafaari.app/'));
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const buf = Buffer.from(await r.arrayBuffer());
     const { data, info } = await sharp(buf, { animated: false }).rotate().flatten({ background: '#ffffff' })

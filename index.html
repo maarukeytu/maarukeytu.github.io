@@ -7765,7 +7765,7 @@ function heroFitInfo(url){
     fitHeroPhoto(); updateHomeMiniHeader();
   };
   im.onerror = ()=>{ _heroFit[url] = 'fail'; };
-  im.src = url;
+  im.src = cdnUrl(url);
   return 'loading';
 }
 // Size and place the photo in the phone header: it covers just the part you
@@ -11163,7 +11163,7 @@ function openPhotoViewer(url){
   const d = document.createElement('div'); d.className = 'photo-viewer'; d.id = 'photoViewer';
   d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Photo');
   d.innerHTML = `<img alt="Buyer's photo"><button aria-label="Close photo">✕</button>`;
-  d.querySelector('img').src = url;
+  d.querySelector('img').src = cdnUrl(url);
   d.onclick = closePhotoViewer;
   document.body.appendChild(d); d.querySelector('button').focus();
   document.addEventListener('keydown', _pvKey);
@@ -17256,7 +17256,7 @@ function alignMiniPhoto(el, row, lockAt){
   const url = phoneHeroPhoto(); if(!url || !el.classList.contains('has-photo')) return;
   const hero = document.querySelector('.home-hero.has-photo'); if(!hero) return;
   const nat = _heroImgSize[url];
-  if(!nat){ _heroImgSize[url] = 'loading'; const im = new Image(); im.onload = ()=>{ _heroImgSize[url] = { w:im.naturalWidth, h:im.naturalHeight }; updateHomeMiniHeader(); }; im.src = url; return; }
+  if(!nat){ _heroImgSize[url] = 'loading'; const im = new Image(); im.onload = ()=>{ _heroImgSize[url] = { w:im.naturalWidth, h:im.naturalHeight }; updateHomeMiniHeader(); }; im.src = cdnUrl(url); return; }
   if(nat==='loading' || !nat.w) return;
   const hr = hero.getBoundingClientRect(), W = hr.width, H = hr.height;
   let k = Math.max(W / nat.w, H / nat.h), sw = nat.w * k, sh = nat.h * k;
