@@ -8843,10 +8843,17 @@ function hdrAdMark(id){
   Object.keys(keep).forEach(k=>{ if(now - keep[k] > 864e5) delete keep[k]; });   // keep it small
   try{ localStorage.setItem(HDR_AD_KEY, JSON.stringify(keep)); }catch(e){}
 }
+// Viyafaari's own 4 how-to ads (hdad_intro_*) come back every 5 minutes, mixed in
+// between the other ads (2026-12-17, the owner's ask); every other ad waits headerAdEveryMin.
+const HDR_AD_INTRO_EVERY_MIN = 5;
+function hdrAdEveryMs(a){
+  const m = /^hdad_intro_/.test(a.id) ? HDR_AD_INTRO_EVERY_MIN : Math.max(1, Number(DB.settings.headerAdEveryMin)||30);
+  return m * 60000;
+}
 function hdrAdsDue(){
-  const every = Math.max(1, Number(DB.settings.headerAdEveryMin)||30) * 60000, s = hdrAdSeen(), p = hdrAdPrev(), now = Date.now();
-  const before = a => (p[a.id] && now - p[a.id] < every) ? 1 : 0;   // shown on an earlier visit lately
-  return liveHeaderAds().filter(a=>!(s[a.id] && now - s[a.id] < every))
+  const s = hdrAdSeen(), p = hdrAdPrev(), now = Date.now();
+  const before = a => (p[a.id] && now - p[a.id] < hdrAdEveryMs(a)) ? 1 : 0;   // shown on an earlier visit lately
+  return liveHeaderAds().filter(a=>!(s[a.id] && now - s[a.id] < hdrAdEveryMs(a)))
     .sort((a,b)=>(before(a) - before(b)) || (seededRank(a.id, _hdrAd.seed) - seededRank(b.id, _hdrAd.seed)));
 }
 // An ad can be a picture or a video of up to headerAdSeconds (20 s). Uploads
@@ -9113,7 +9120,9 @@ function adPcSet(id, st){ _adPcState[id] = st; render(); }
 function adminPickAdPc(id){
   pickFile('image/*,video/mp4,video/webm,video/quicktime', async f=>{
     adPcSet(id, { s:'up', name:f.name });
-    const m = await uploadAdMedia(f);
+    // Never spin for ever: after 90 s the card says it didn't go through.
+    const m = await Promise.race([ uploadAdMedia(f).catch(()=>null), new Promise(r=>setTimeout(()=>r('slow'), 90000)) ]);
+    if(m==='slow'){ adPcSet(id, { s:'fail', msg:'The upload took too long. Check the internet and try again' }); return; }
     if(!m){ adPcSet(id, { s:'fail', msg:'Upload failed. Try again' }); return; }
     adPcSet(id, { s:'save', name:f.name });
     adminSetAdPc(id, m.url, f.name);
