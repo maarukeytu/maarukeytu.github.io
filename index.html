@@ -9058,8 +9058,7 @@ function adminHeaderAdsTab(){
       <div class="had-admin-img">${hdrAdMediaHTML(a.imageUrl, '', { alt:'Ad' })}${a.title?`<strong class="had-admin-title">${escapeAttr(a.title)}</strong>`:''}</div>
       <p class="muted" style="font-size:.84em; margin-top:6px;">${escapeAttr(bizName(a))} · ${linkTxt(a)} · until ${fmtDateTime(a.endsAt)}</p>
       ${a.imageUrlPc ? `<div class="had-admin-img had-pc" style="margin-top:8px;">${hdrAdMediaHTML(a.imageUrlPc, '', { alt:'PC version' })}<span class="hdr-ad-tag">PC version</span></div>` : ''}
-      <input type="file" id="admAdPc_${a.id}" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="onAdmAdPcFile(event, '${a.id}')">
-      <div class="row" style="gap:8px; margin-top:8px; flex-wrap:wrap;"><label for="admAdPc_${a.id}" class="btn btn-ghost btn-sm">${a.imageUrlPc?'Change the PC version':'Add a PC version'}</label>${a.imageUrlPc?`<button class="btn btn-ghost btn-sm" onclick="adminSetAdPc('${a.id}', '')">Remove PC version</button>`:''}</div>
+      <div class="row" style="gap:8px; margin-top:8px; flex-wrap:wrap;"><button type="button" class="btn btn-ghost btn-sm" onclick="adminPickAdPc('${a.id}')">${a.imageUrlPc?'Change the PC version':'Add a PC version'}</button>${a.imageUrlPc?`<button class="btn btn-ghost btn-sm" onclick="adminSetAdPc('${a.id}', '')">Remove PC version</button>`:''}</div>
       ${a.imageUrlPc ? '' : `<p class="muted" style="font-size:.78em; margin-top:4px;">Optional: a wide picture or video for PC and tablets, about 3.3 : 1 (for example 1650 × 500). Phones keep the one above.</p>`}
       <div class="row" style="gap:8px; margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="adminExtendHeaderAd('${a.id}', ${st.headerAdDays})">+${st.headerAdDays} days</button><button class="btn btn-outline btn-sm" onclick="adminExtendHeaderAd('${a.id}', 0)">End now</button></div>
     </div>`).join('') : `<div class="empty" style="padding:22px;">No ads on now. Everyone sees the app's own header</div>`}
@@ -9067,8 +9066,7 @@ function adminHeaderAdsTab(){
   <div class="glass card" style="grid-column:1/-1; max-width:640px;">
     <p class="muted" style="font-size:.86em;">For an advertiser outside the app, or your own news. It goes on at once.</p>
     <div class="had-prev${_admAdDraft.url?' has':''}" style="margin-top:10px;">${_admAdDraft.url ? hdrAdMediaHTML(_admAdDraft.url, '', { type:_admAdDraft.type, alt:'Ad' }) : `<span>A wide picture or a video of up to ${st.headerAdSeconds} seconds, about 2 : 1 (for example 1600 × 800)</span>`}</div>
-    <input type="file" id="admAdFile" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="onAdmAdFile(event)">
-    <label for="admAdFile" class="filebtn" style="margin-top:8px;">${_admAdDraft.url?'Change the picture or video':'Choose a picture or video'}</label>
+    <button type="button" class="filebtn" style="margin-top:8px;" onclick="pickFile('image/*,video/mp4,video/webm,video/quicktime', f=>onAdmAdFile({ target:{ files:[f], value:'' } }))">${_admAdDraft.url?'Change the picture or video':'Choose a picture or video'}</button>
     <div class="field" style="margin-top:10px;"><label for="adm_ad_title">Words on the picture (optional)</label><input id="adm_ad_title" maxlength="60" value="${escapeAttr(_admAdDraft.title)}" oninput="_admAdDraft.title=this.value"></div>
     <div class="field"><label for="adm_ad_link">Website when tapped (optional)</label><input id="adm_ad_link" type="url" value="${escapeAttr(_admAdDraft.link)}" placeholder="https://…" oninput="_admAdDraft.link=this.value"></div>
     <div class="field"><label for="adm_ad_days">Days</label><select id="adm_ad_days" onchange="_admAdDraft.days=Number(this.value)">${[1,3,5,7,10,14,30].map(n=>`<option value="${n}" ${n===_admAdDraft.days?'selected':''}>${n} day${n===1?'':'s'}</option>`).join('')}</select></div>
@@ -9080,10 +9078,21 @@ async function onAdmAdFile(e){
   const m = await uploadAdMedia(f); if(!m) return;
   _admAdDraft.url = m.url; _admAdDraft.type = m.type; keepScroll(()=>{});
 }
-async function onAdmAdPcFile(e, id){
-  const f = (e.target.files||[])[0]; e.target.value = ''; if(!f) return;
-  const m = await uploadAdMedia(f); if(!m) return;
-  adminSetAdPc(id, m.url);
+// The file box lives outside #app: the admin page redraws itself every few
+// seconds, and a box inside it was replaced while the file window was open,
+// so the chosen file was lost (2026-12-17, the owner's report).
+function pickFile(accept, cb){
+  let inp = document.getElementById('mxPickFile');
+  if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.id = 'mxPickFile'; inp.style.display = 'none'; document.body.appendChild(inp); }
+  inp.accept = accept; inp.value = '';
+  inp.onchange = ()=>{ const f = (inp.files||[])[0]; inp.value = ''; if(f) cb(f); };
+  inp.click();
+}
+function adminPickAdPc(id){
+  pickFile('image/*,video/mp4,video/webm,video/quicktime', async f=>{
+    const m = await uploadAdMedia(f); if(!m){ return; }
+    toast('Saving the PC version…'); adminSetAdPc(id, m.url);
+  });
 }
 async function adminSetAdPc(id, url){
   const { data, error } = await sb.from('header_ads').update({ image_url_pc: url || null }).eq('id', id).select().single();
