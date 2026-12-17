@@ -20754,6 +20754,17 @@ async function submitSignUp(){
   // The phone code is the check (2026-12-12): text a code, then the server
   // creates the account. Only if SMS isn't set up does the email link flow run.
   captureSignupDraft();
+  // The number and the email are checked together, so both boxes are marked at once
+  // (signup_taken(), 2026-12-17; without that function the later checks still catch them).
+  try{
+    const { data: tk, error: tkErr } = await sb.rpc('signup_taken', { p_phone: mob, p_email: email });
+    if(!tkErr && tk && (tk.phone || tk.email)){
+      if(tk.email) fieldErr('su_email', 'This email already has an account. Sign in, or use another email', { clear:true, toast:false });
+      if(tk.phone) fieldErr('su_phone', 'This number already has an account. Sign in, or use Forgot password', { clear:true, toast:false });
+      toast(tk.phone && tk.email ? 'This number and this email already have an account' : tk.phone ? 'This number already has an account' : 'This email already has an account', 'bad');
+      return;
+    }
+  }catch(_){}
   const sent = await phoneOtp({ action:'send', phone: mob, purpose:'signup' }, 'su_go');
   if(sent.ok){
     _phoneFlow = { purpose:'signup', phone: mob, name, email, pass, sentAt: Date.now(), wait: (sent.data && sent.data.seconds) || 60 };
