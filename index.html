@@ -17892,7 +17892,11 @@ function deskFeatPerView(){ const w = window.innerWidth; return w >= 1600 ? 7 : 
 // is back at the front (scrolled back, or round through the copies) it turns
 // again. A mouse over the row only holds it. The cards are drawn twice
 // (featLoopCardsHTML), so a swipe can go round and round.
-const FEAT_STEP_MS = 5000, FEAT_WAVE_GAP = 150, FEAT_OUT_MS = 280, FEAT_RESUME_MS = 3000;
+const FEAT_STEP_MS = 3000, FEAT_WAVE_GAP = 150, FEAT_OUT_MS = 280, FEAT_RESUME_MS = 3000, FEAT_GLIDE_MS = 900;
+// Since 2026-12-17 (the owner's ask: "the sponsored items scroll must be smooth and
+// visible") the row glides sideways by one card every FEAT_STEP_MS instead of flipping
+// the cards in place (featGlide(); featWave() is kept but unused). After the last item
+// it carries on into the copies and jumps back to the same cards, so it never ends.
 function featCardLefts(el){
   const kids = [...el.children]; if(!kids.length) return [];
   const x0 = kids[0].offsetLeft; return kids.map(k=>k.offsetLeft - x0);
@@ -17912,6 +17916,7 @@ function featLoopBind(el){
   el.addEventListener('mousedown', byHand);
   el.addEventListener('keydown', byHand);
   el.addEventListener('scroll', ()=>{
+    if(el._featGliding) return;
     clearTimeout(el._featEnd);
     el._featEnd = setTimeout(()=>{
       const lefts = featCardLefts(el), n = featSetCount(el); if(!n) return;
@@ -17948,6 +17953,24 @@ function featWave(el, st){
   });
   el._fxDone = setTimeout(()=>{ if(Math.abs(el.scrollLeft - keep) > 1) featJump(el, keep); el.classList.remove('fx-wave'); }, shown * FEAT_WAVE_GAP + FEAT_OUT_MS + 1050);
 }
+function featGlide(el, st){
+  const lefts = featCardLefts(el), n = featSetCount(el); if(!n || lefts.length < 2) return;
+  if(st.idx >= n){ st.idx -= n; featJump(el, lefts[st.idx]); }
+  const from = el.scrollLeft, to = lefts[st.idx + 1]; if(to == null) return;
+  st.idx += 1;
+  el.classList.add('fx-wave'); el._featGliding = true;
+  const t0 = performance.now(), ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+  const step = now=>{
+    if(!el.isConnected){ return; }
+    const t = Math.min(1, (now - t0) / FEAT_GLIDE_MS);
+    el.style.scrollBehavior = 'auto'; el.scrollLeft = from + (to - from) * ease(t);
+    if(t < 1){ requestAnimationFrame(step); return; }
+    el.style.scrollBehavior = ''; el._featGliding = false;
+    if(st.idx >= n){ st.idx -= n; featJump(el, lefts[st.idx]); }   // into the copies: same cards, back to the first set
+    el.classList.remove('fx-wave');
+  };
+  requestAnimationFrame(step);
+}
 function featLoopTick(){
   const els = document.querySelectorAll('.feat-loop');
   if(!els.length){ clearInterval(_featLoop.timer); _featLoop.timer = 0; return; }
@@ -17964,8 +17987,9 @@ function featLoopTick(){
     if(!st.auto && now >= (st.resume || 0)){ st.auto = true; st.due = now; }   // paused by a touch: carry on
     if(!st.auto || el._featHold || document.hidden){ st.due = Math.max(st.due, now + 1500); return; }
     if(now < st.due) return;
+    if(el._featGliding) return;
     st.due = now + FEAT_STEP_MS;
-    featWave(el, st);
+    featGlide(el, st);
   });
 }
 function ensureFeatLoop(){
