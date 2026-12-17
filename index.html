@@ -15058,6 +15058,7 @@ const LINE_ICON_PATHS = {
   shirt:'<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
   phone:'<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
   lipstick:'<path d="M9 21h6a1 1 0 0 0 1-1v-7H8v7a1 1 0 0 0 1 1z"/><path d="M8 13V11a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M10 10V5.5L14 3v7"/>',
+  building:'<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
   home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   pill:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
   ball:'<circle cx="12" cy="12" r="10"/><path d="m12 7 4.5 3.3-1.7 5.2H9.2l-1.7-5.2z"/><path d="M12 2v5M21.5 9l-5 1.3M17.9 20l-3.1-4.5M6.1 20l3.1-4.5M2.5 9l5 1.3"/>',
@@ -15158,9 +15159,9 @@ function iconizeEmoji(root){
     n.parentNode.replaceChild(frag, n);
   });
 }
-const MARKETPLACE_CATEGORIES = ['Grocery','Bakery','Café','Fashion','Electronics','Beauty & Personal Care','Home & Living','Health & Wellness','Sports & Outdoors','Toys & Games','Books & Stationery','Automotive','Pet Supplies','Hardware','Collectibles','Other'];
+const MARKETPLACE_CATEGORIES = ['Grocery','Bakery','Café','Fashion','Electronics','Beauty & Personal Care','Home & Living','Apartments & Houses','Health & Wellness','Sports & Outdoors','Toys & Games','Books & Stationery','Automotive','Pet Supplies','Hardware','Collectibles','Other'];
 // Category icons are line drawings (LINE_ICON_PATHS names).
-const CATEGORY_ICONS = { Grocery:'cart', Bakery:'bread', 'Café':'coffee', Fashion:'shirt', Electronics:'phone', 'Beauty & Personal Care':'lipstick', 'Home & Living':'home', 'Health & Wellness':'pill', 'Sports & Outdoors':'ball', 'Toys & Games':'puzzle', 'Books & Stationery':'book', Automotive:'car', 'Pet Supplies':'paw', Hardware:'wrench', Collectibles:'gem', Other:'tag', General:'tag' };
+const CATEGORY_ICONS = { Grocery:'cart', Bakery:'bread', 'Café':'coffee', Fashion:'shirt', Electronics:'phone', 'Beauty & Personal Care':'lipstick', 'Home & Living':'home', 'Apartments & Houses':'building', 'Health & Wellness':'pill', 'Sports & Outdoors':'ball', 'Toys & Games':'puzzle', 'Books & Stationery':'book', Automotive:'car', 'Pet Supplies':'paw', Hardware:'wrench', Collectibles:'gem', Other:'tag', General:'tag' };
 function categoryIcon(cat){ return lineIcon(cat==='All' ? 'sparkles' : (CATEGORY_ICONS[cat] || 'tag'), 'cat-li'); }
 // Approved "Other" category suggestions (see category_requests /
 // adminResolveCategoryRequest()) are stored in their own table so they
@@ -15926,6 +15927,7 @@ const SUBCATS = {
   'Toys & Games': [['Toys',['toy','doll','lego','block','plush','teddy','car']],['Games & puzzles',['game','board','card','puzzle','playstation','console','xbox','nintendo','controller']],['Arts & crafts',['craft','paint','engraving','engraver','wood burning','kit','art','clay','bead']]],
   'Books & Stationery': [['Books',['book','novel','quran','dictionary']],['School',['pen','pencil','notebook','eraser','ruler','school','sharpener','crayon']],['Office',['paper','file','stapler','printer','ink','folder','envelope','tape']],['Art supplies',['paint','brush','canvas','colour','color','marker','sketch']]],
   'Automotive': [['Parts',['filter','brake','spark','battery','tyre','tire','bulb','belt','engine']],['Accessories',['cover','mat','holder','charger','seat','mirror']],['Car care',['wax','polish','cleaner','shampoo','oil']],['Bikes & scooters',['motorbike','scooter','helmet','bike']]],
+  'Apartments & Houses': [['Apartments & flats',['apartment','flat','studio','penthouse','condo','bhk']],['Houses & villas',['house','villa','bungalow','home','townhouse']],['Rooms',['room','bedspace','bed space','sharing','hostel']],['Offices & shops',['office','shop','commercial','warehouse','showroom','space']],['Land',['land','plot']]],
   'Pet Supplies': [['Food & treats',['food','treat','kibble']],['Accessories',['collar','leash','bed','toy','cage','bowl','carrier','litter']],['Grooming & care',['shampoo','groom','flea','brush','comb']]],
   'Hardware': [['Power tools',['drill','grinder','saw','sander','engraving','engraver','rotary','cordless','impact','heat gun','blower','polisher','router','planer','jigsaw']],['Hand tools',['hammer','screwdriver','wrench','spanner','plier','tape measure','chisel','cutter','knife','file','clamp','level']],['Plumbing',['pipe','tap','valve','pump','hose','fitting','faucet','pvc','elbow','tee','shower']],['Electrical',['wire','cable','switch','socket','bulb','breaker','extension','plug','tester','multimeter']],['Paint & finishing',['paint','brush','roller','primer','putty','spray','sandpaper','varnish']],['Fasteners',['screw','bolt','nut','nail','anchor','rivet','washer']],['Safety',['glove','goggle','helmet','safety','boot','vest','ear muff']],['Garden',['garden','sprinkler','mower','shovel','rake','trimmer']]],
   'Collectibles': [['Coins & notes',['coin','note','currency','banknote']],['Cards',['card','trading']],['Figures & models',['figure','statue','model','figurine']],['Antiques',['antique','vintage','old']]]
@@ -19320,7 +19322,7 @@ function sortGroupsByRecency(groups){
 // stock is shared by all of them.
 const CATEGORY_OPTIONS = {
   'Grocery':['Weight','Pack size'], 'Bakery':['Size','Flavour'], 'Café':['Size','Flavour'], 'Fashion':['Size','Colour'],
-  'Electronics':['Storage','Colour'], 'Beauty & Personal Care':['Shade','Volume'], 'Home & Living':['Colour','Size'],
+  'Electronics':['Storage','Colour'], 'Beauty & Personal Care':['Shade','Volume'], 'Home & Living':['Colour','Size'], 'Apartments & Houses':['Bedrooms','Bathrooms','Furnishing'],
   'Health & Wellness':['Strength','Pack size'], 'Sports & Outdoors':['Size','Colour'], 'Toys & Games':['Age','Colour'],
   'Books & Stationery':['Format','Language'], 'Automotive':['Fits','Colour'], 'Pet Supplies':['Size','Flavour'],
   'Hardware':['Size','Material'], 'Collectibles':['Edition','Condition'], 'Other':['Option'],
@@ -19328,7 +19330,8 @@ const CATEGORY_OPTIONS = {
 const OPTION_HINTS = { 'Size':'S, M, L, XL  or  36, 38, 40', 'Colour':'Black, White, Red', 'Weight':'500g, 1kg, 5kg', 'Pack size':'1, 6, 12',
   'Flavour':'Vanilla, Chocolate', 'Storage':'64GB, 128GB, 256GB', 'Shade':'Ivory, Beige, Tan', 'Volume':'50ml, 100ml', 'Strength':'250mg, 500mg',
   'Age':'3+, 6+, 12+', 'Format':'Paperback, Hardcover', 'Language':'English, Dhivehi', 'Fits':'Honda, Yamaha', 'Material':'Steel, Wood',
-  'Edition':'Standard, Limited', 'Condition':'New, Used', 'Option':'Small, Large' };
+  'Edition':'Standard, Limited', 'Condition':'New, Used', 'Option':'Small, Large',
+  'Bedrooms':'Studio, 1, 2, 3', 'Bathrooms':'1, 2, 3', 'Furnishing':'Furnished, Unfurnished' };
 // Words that mean the same option (template headers, "Colour: red" in text).
 const OPTION_ALIASES = { size:'Size', sizes:'Size', size_options:'Size', colour:'Colour', colours:'Colour', color:'Colour', colors:'Colour',
   weight:'Weight', pack_size:'Pack size', pack:'Pack size', flavour:'Flavour', flavours:'Flavour', flavor:'Flavour', flavors:'Flavour',
@@ -19412,7 +19415,7 @@ const OPTION_PRESETS = { 'Size':['XS','S','M','L','XL','XXL','3XL'], 'Colour':['
   'Weight':['250g','500g','1kg','2kg','5kg','10kg'], 'Pack size':['1','2','3','6','12','24'], 'Flavour':['Plain','Vanilla','Chocolate','Strawberry','Coconut','Mango'],
   'Storage':['32GB','64GB','128GB','256GB','512GB','1TB'], 'Shade':['Fair','Light','Medium','Tan','Deep'], 'Volume':['30ml','50ml','100ml','250ml','500ml','1L'],
   'Strength':['250mg','500mg','1000mg'], 'Age':['0+','3+','6+','9+','12+'], 'Format':['Paperback','Hardcover','eBook'], 'Language':['English','Dhivehi','Arabic'],
-  'Material':['Steel','Wood','Plastic','Aluminium','Glass'], 'Edition':['Standard','Limited','Signed'], 'Condition':['New','Like new','Used'] };
+  'Material':['Steel','Wood','Plastic','Aluminium','Glass'], 'Bedrooms':['Studio','1','2','3','4','5+'], 'Bathrooms':['1','2','3','4+'], 'Furnishing':['Furnished','Semi-furnished','Unfurnished'], 'Edition':['Standard','Limited','Signed'], 'Condition':['New','Like new','Used'] };
 // Seller taps ready-made values on / off (and can add their own); the
 // chosen values live in a hidden input per option, read by readOptionsEditor().
 function optChipsHTML(name, chosen){
