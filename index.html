@@ -9120,7 +9120,9 @@ function adPcSet(id, st){ _adPcState[id] = st; render(); }
 function adminPickAdPc(id){
   pickFile('image/*,video/mp4,video/webm,video/quicktime', async f=>{
     adPcSet(id, { s:'up', name:f.name });
-    const m = await uploadAdMedia(f);
+    // Never spin for ever: after 90 s the card says it didn't go through.
+    const m = await Promise.race([ uploadAdMedia(f).catch(()=>null), new Promise(r=>setTimeout(()=>r('slow'), 90000)) ]);
+    if(m==='slow'){ adPcSet(id, { s:'fail', msg:'The upload took too long. Check the internet and try again' }); return; }
     if(!m){ adPcSet(id, { s:'fail', msg:'Upload failed. Try again' }); return; }
     adPcSet(id, { s:'save', name:f.name });
     adminSetAdPc(id, m.url, f.name);
