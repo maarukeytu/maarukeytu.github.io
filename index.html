@@ -3296,6 +3296,7 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .hdr-ad{position:absolute; inset:0; z-index:5; overflow:hidden; border-radius:inherit; background:#2A1F0A; cursor:default; animation:hdrAdIn .45s ease both;}
   .hdr-ad[role=link]{cursor:pointer;}
   .hdr-ad.out{animation:hdrAdOut .4s ease both; pointer-events:none;}
+  .hdr-ad.under{z-index:4; animation:none; pointer-events:none;}
   .hdr-ad-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;}
   .hdr-ad-tag{position:absolute; top:10px; left:10px; z-index:2; max-width:calc(100% - 20px); padding:3px 9px; border-radius:999px; background:rgba(20,14,4,.62); color:#fff; font-size:11px; font-weight:700; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
   .hdr-ad-copy{position:absolute; left:0; right:0; bottom:0; z-index:1; display:flex; align-items:flex-end; justify-content:space-between; gap:10px; padding:28px 14px 14px; background:linear-gradient(transparent, rgba(20,14,4,.7)); color:#fff;}
@@ -8890,7 +8891,7 @@ function hdrAdFromRow(r){ return { id:r.id, businessId:r.business_id||null, owne
 function liveHeaderAds(){ const now = Date.now(); return (DB.headerAds||[]).filter(a=>a.status==='approved' && a.imageUrl && a.startsAt && a.startsAt<=now && a.endsAt>now); }
 function headerAdSpotsUsed(){ return liveHeaderAds().length; }
 const HDR_AD_KEY = 'mx_hdr_ads';
-let _hdrAd = { cur:null, shown:0, seen:null, prev:null, timer:null, last:0, seed:(Math.random()*1e9)|0 };
+let _hdrAd = { cur:null, shown:0, gap:0, seen:null, prev:null, timer:null, last:0, seed:(Math.random()*1e9)|0 };
 // Each time the app is opened every live ad is due again, in a new shuffled
 // order. Ads this viewer hasn't seen recently (prev, from localStorage) go
 // first; ones shown on an earlier visit follow, so even with few new ads the
@@ -8979,7 +8980,9 @@ function hdrAdSync(){
   const el = host.querySelector('.hdr-ad');
   const want = _hdrAd.cur ? _hdrAd.cur.id : null;
   if(el && el.dataset.ad === want){ const p = hdrAdPaused(); el.classList.toggle('paused', p); const v = el.querySelector('video'); if(v){ if(p && !v.paused) v.pause(); else if(!p && v.paused) v.play().catch(()=>{}); } return; }
-  if(el){ el.classList.add('out'); setTimeout(()=>el.remove(), 400); }
+  // Ad to ad: the old one stays fully under the new one until it has faded in,
+  // so the app's own header never shows through between two ads.
+  if(el){ if(want){ el.classList.add('under'); setTimeout(()=>el.remove(), 500); } else { el.classList.add('out'); setTimeout(()=>el.remove(), 400); } }
   if(want){ const t = document.createElement('div'); t.innerHTML = hdrAdLayerHTML().trim(); const nu = t.firstElementChild; nu.classList.add('in'); host.appendChild(nu); }
 }
 function hdrAdTick(){
@@ -8990,12 +8993,32 @@ function hdrAdTick(){
     _hdrAd.shown += dt;
     if(_hdrAd.shown < hdrAdMs()) return;
     hdrAdMark(_hdrAd.cur.id); _hdrAd.cur = null;
+    // After each ad one of the app's own pictures shows (the next one each time),
+    // then the next ad (2026-12-17, the owner's ask).
+    _hdrAd.gap = HDR_AD_GAP_MS; hdrAdNextAppPicture(); hdrAdSync(); return;
   }
-  const due = hdrAdsDue();
+  if(_hdrAd.gap > 0){ _hdrAd.gap -= dt; if(_hdrAd.gap > 0) return; }
+  const due = hdrAdsDue(), justShown = _hdrAd.lastId;
   if(due.length){
     _hdrAd.cur = due[0]; _hdrAd.shown = 0;
-  } else _hdrAd.seed = (Math.random()*1e9)|0;   // a new shuffle for the next round
+  } else {
+    _hdrAd.seed = (Math.random()*1e9)|0;   // a new shuffle for the next round
+    // While any ad is live the header keeps showing ads (2026-12-17, the owner's ask:
+    // the app's own pictures showed in between): the one shown longest ago comes next.
+    const live = liveHeaderAds(), s = hdrAdSeen(), p = hdrAdPrev();
+    const at = a => s[a.id] || p[a.id] || 0;
+    const pick = (live.length > 1 ? live.filter(a=>a.id!==justShown) : live).sort((a,b)=>at(a)-at(b))[0];
+    if(pick){ _hdrAd.cur = pick; _hdrAd.shown = 0; }
+  }
+  if(_hdrAd.cur) _hdrAd.lastId = _hdrAd.cur.id;
   hdrAdSync();
+}
+const HDR_AD_GAP_MS = 6000;
+function hdrAdNextAppPicture(){
+  try{
+    if(document.querySelector('.desk-banner')) deskBannerShow(_deskBanner + 1, true);
+    else if(document.querySelector('.hero-slides .hs-slide')) heroSlideGo(_heroSlide + 1);
+  }catch(e){}
 }
 function ensureHdrAdTimer(){ if(!_hdrAd.timer){ _hdrAd.last = Date.now(); _hdrAd.timer = setInterval(hdrAdTick, 250); } }
 function hdrAdOpen(id){
