@@ -3341,6 +3341,16 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .had-admin-img{position:relative; aspect-ratio:2 / 1; border-radius:14px; overflow:hidden; background:#2A1F0A;}
   .had-admin-img img, .had-admin-img video{width:100%; height:100%; object-fit:cover; display:block;}
   .had-admin-img.had-pc{aspect-ratio:33 / 10;}
+.adpc-st{display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; font-size:.84em; font-weight:600; padding:8px 10px; border-radius:10px;}
+.adpc-st.up{background:rgba(201,150,46,.14); color:var(--ink-900);}
+.adpc-st.ok{background:rgba(31,140,80,.12); color:#17663b;}
+.adpc-st.bad{background:rgba(200,50,40,.1); color:#a3261c;}
+.adpc-spin{width:14px; height:14px; border-radius:50%; border:2px solid rgba(138,101,18,.25); border-top-color:var(--lagoon-500); animation:adpcSpin .8s linear infinite; flex:none;}
+.adpc-bar{flex-basis:100%; height:4px; border-radius:4px; background:rgba(138,101,18,.15); overflow:hidden;}
+.adpc-bar i{display:block; width:35%; height:100%; border-radius:4px; background:linear-gradient(90deg,#C9962E,#8A6512); animation:adpcSlide 1.2s ease-in-out infinite;}
+@keyframes adpcSpin{to{transform:rotate(360deg)}}
+@keyframes adpcSlide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+@media (prefers-reduced-motion:reduce){ .adpc-spin,.adpc-bar i{animation:none;} }
   .had-admin-title{position:absolute; left:10px; right:10px; bottom:8px; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.6);}
 
   /* PC at 90% (2026-12-10, the owner's ask: the 90% browser zoom is the default
@@ -9058,7 +9068,7 @@ function adminHeaderAdsTab(){
       <div class="had-admin-img">${hdrAdMediaHTML(a.imageUrl, '', { alt:'Ad' })}${a.title?`<strong class="had-admin-title">${escapeAttr(a.title)}</strong>`:''}</div>
       <p class="muted" style="font-size:.84em; margin-top:6px;">${escapeAttr(bizName(a))} · ${linkTxt(a)} · until ${fmtDateTime(a.endsAt)}</p>
       ${a.imageUrlPc ? `<div class="had-admin-img had-pc" style="margin-top:8px;">${hdrAdMediaHTML(a.imageUrlPc, '', { alt:'PC version' })}<span class="hdr-ad-tag">PC version</span></div>` : ''}
-      <div class="row" style="gap:8px; margin-top:8px; flex-wrap:wrap;"><button type="button" class="btn btn-ghost btn-sm" onclick="adminPickAdPc('${a.id}')">${a.imageUrlPc?'Change the PC version':'Add a PC version'}</button>${a.imageUrlPc?`<button class="btn btn-ghost btn-sm" onclick="adminSetAdPc('${a.id}', '')">Remove PC version</button>`:''}</div>
+      <div class="row" style="gap:8px; margin-top:8px; flex-wrap:wrap;">${adPcStatusHTML(a)}</div>
       ${a.imageUrlPc ? '' : `<p class="muted" style="font-size:.78em; margin-top:4px;">Optional: a wide picture or video for PC and tablets, about 3.3 : 1 (for example 1650 × 500). Phones keep the one above.</p>`}
       <div class="row" style="gap:8px; margin-top:8px;"><button class="btn btn-ghost btn-sm" onclick="adminExtendHeaderAd('${a.id}', ${st.headerAdDays})">+${st.headerAdDays} days</button><button class="btn btn-outline btn-sm" onclick="adminExtendHeaderAd('${a.id}', 0)">End now</button></div>
     </div>`).join('') : `<div class="empty" style="padding:22px;">No ads on now. Everyone sees the app's own header</div>`}
@@ -9088,16 +9098,33 @@ function pickFile(accept, cb){
   inp.onchange = ()=>{ const f = (inp.files||[])[0]; inp.value = ''; if(f) cb(f); };
   inp.click();
 }
+// What the PC version upload of each ad is doing, shown on its card (2026-12-17, the
+// owner's ask: show it uploading and when it's done): {s:'up'|'save'|'done'|'fail', name, msg}.
+const _adPcState = {};
+function adPcStatusHTML(a){
+  const st = _adPcState[a.id] || {}, busy = st.s==='up' || st.s==='save';
+  const btns = busy ? '' : `<button type="button" class="btn btn-ghost btn-sm" onclick="adminPickAdPc('${a.id}')">${a.imageUrlPc?'Change the PC version':'Add a PC version'}</button>${a.imageUrlPc?`<button class="btn btn-ghost btn-sm" onclick="adminSetAdPc('${a.id}', '')">Remove PC version</button>`:''}`;
+  const line = busy ? `<div class="adpc-st up" role="status"><span class="adpc-spin" aria-hidden="true"></span><span>${st.s==='up'?'Uploading':'Saving'} ${escapeAttr(st.name||'')}…</span><span class="adpc-bar"><i></i></span></div>`
+    : st.s==='done' ? `<div class="adpc-st ok" role="status">✓ ${escapeAttr(st.msg||'Uploaded')}</div>`
+    : st.s==='fail' ? `<div class="adpc-st bad" role="alert">${escapeAttr(st.msg||'Upload failed. Try again')}</div>` : '';
+  return btns + line;
+}
+function adPcSet(id, st){ _adPcState[id] = st; render(); }
 function adminPickAdPc(id){
   pickFile('image/*,video/mp4,video/webm,video/quicktime', async f=>{
-    const m = await uploadAdMedia(f); if(!m){ return; }
-    toast('Saving the PC version…'); adminSetAdPc(id, m.url);
+    adPcSet(id, { s:'up', name:f.name });
+    const m = await uploadAdMedia(f);
+    if(!m){ adPcSet(id, { s:'fail', msg:'Upload failed. Try again' }); return; }
+    adPcSet(id, { s:'save', name:f.name });
+    adminSetAdPc(id, m.url, f.name);
   });
 }
-async function adminSetAdPc(id, url){
+async function adminSetAdPc(id, url, name){
   const { data, error } = await sb.from('header_ads').update({ image_url_pc: url || null }).eq('id', id).select().single();
-  if(error){ toast(/image_url_pc/.test(error.message||'') ? 'Run the 2026-12-17 header ads migration in Supabase first' : 'Could not save. Try again','bad'); return; }
-  adminApplyHeaderAds([data]); toast(url ? 'PC version saved. PC and tablets show it now' : 'PC version removed'); render();
+  if(error){ const msg = /image_url_pc/.test(error.message||'') ? 'Run the 2026-12-17 header ads migration in Supabase first' : 'Could not save. Try again';
+    toast(msg,'bad'); adPcSet(id, { s:'fail', msg }); return; }
+  adminApplyHeaderAds([data]); toast(url ? 'PC version saved. PC and tablets show it now' : 'PC version removed');
+  adPcSet(id, url ? { s:'done', msg:`Uploaded${name?' '+name:''}. PC and tablets show it now` } : {});
 }
 function adminApplyHeaderAds(rows){ (rows||[]).forEach(r=>{ const a = hdrAdFromRow(r); const k = DB.headerAds.findIndex(x=>x.id===a.id); if(k>=0) DB.headerAds[k] = a; else DB.headerAds.unshift(a); }); }
 async function adminApproveHeaderAd(id){
