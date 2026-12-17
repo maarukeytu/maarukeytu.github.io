@@ -3594,6 +3594,11 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .picker-head p{color:rgba(255,255,255,.86);}
   body:has(.picker-head):not(:has(.overlay.show)):not(:has(.sheet-wrap.show))::before{background:transparent;}
   @media (min-width:640px){ .picker-head{margin:24px 0 28px; border-radius:30px;} }
+  /* Your stores header: deep green with gold swirl lines, like the Stores list (2026-12-17, the owner's ask) */
+  .picker-head.swirl-head{background:url(img/stores-swirl.svg) center / cover no-repeat, linear-gradient(160deg, #1F5A3A 0%, #17492F 55%, #123F28 100%); box-shadow:0 10px 30px rgba(18,63,40,.28);}
+  .picker-head.swirl-head h1{color:#FFF6DC;}
+  .picker-head.swirl-head h1::after{background:linear-gradient(90deg, #C9962E, #E2BE62);}
+  .picker-head.swirl-head p{color:rgba(255,246,220,.88);}
   .picker-card{text-align:left; width:100%;}
   /* Store counts (2026-12-14): on the My store button while shopping and per store on Your stores */
   .mode-pill, .mode-pc{position:relative;}
@@ -9752,7 +9757,7 @@ function renderPicker(list, kind){
     </button>`).join('');
   app.innerHTML = `
     <div class="landing picker-page">
-      <div class="landing-mark picker-head"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
+      <div class="landing-mark picker-head${kind==='biz'?' swirl-head':''}"><h1>${kind==='biz'?'Your stores':'Your delivery profile'}</h1><p>${state.customerEmail ? `Signed in as ${escapeAttr(state.customerEmail)}` : 'Demo mode: sample stores, nothing is saved'}</p></div>
       ${items}
       ${kind==='biz' && !canOpenStore() ? '' : `<button class="btn btn-outline" style="margin-top:8px;" onclick="${kind==='biz'?"openBizSignup()":"openSheet('delSignup')"}">+ ${kind==='biz'?'Register another store':'Add delivery profile'}</button>`}
       <button class="link-btn" style="margin-top:16px;" onclick="confirmSwitchRole()">← Back to shopping</button>
