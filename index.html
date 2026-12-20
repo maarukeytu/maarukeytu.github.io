@@ -2842,6 +2842,32 @@
   .av-kpis{grid-template-columns:repeat(2, minmax(0,1fr));}
   @media (min-width:640px){ .av-kpis{grid-template-columns:repeat(3, minmax(0,1fr));} }
   .av-kpi{cursor:default;}
+  .av-kpi.av-tap{cursor:pointer; text-align:left; font:inherit; color:inherit; border:1.5px solid rgba(138,101,18,.35); background:linear-gradient(135deg,rgba(242,212,138,.35),rgba(255,255,255,.75));}
+  .av-kpi.av-tap .ak-s{color:var(--lagoon-700); font-weight:700;}
+  .vp-link-row{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+  @media (min-width:640px){ .vp-link-row{grid-template-columns:repeat(4,minmax(0,1fr));} }
+  .vp-link-row .btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; margin:0;}
+  .vp-link-row .btn svg.li{width:16px; height:16px;}
+  .vp-head{margin:-4px 0 6px;}
+  .vp-tabs{margin:10px 0 4px;}
+  .vp-search{margin:10px 0 4px; width:100%;}
+  .vp-list{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+  .vp-row{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.8); border:1px solid rgba(138,101,18,.14);}
+  .vp-row.guest{opacity:.85;}
+  .vp-av{flex:none; width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; font-family:var(--display); color:var(--on-gold); background:linear-gradient(135deg,#F2D48A,#C9962E);}
+  .vp-row.guest .vp-av{background:#ECE6D8; color:#6E5A30;}
+  .vp-av svg.li{width:18px; height:18px;}
+  .vp-main{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;}
+  .vp-main strong{font-size:1.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .vp-main small{color:var(--ink-500,#6b5a3a); font-size:.86em;}
+  .vp-tags{display:flex; flex-wrap:wrap; gap:4px;}
+  .vp-tag{font-size:.78em; font-weight:700; padding:2px 8px; border-radius:999px;}
+  .vp-tag.sell{background:rgba(201,150,46,.18); color:#6E500E;}
+  .vp-tag.buy{background:rgba(29,109,237,.1); color:#1D4FA8;}
+  .vp-mail{font-size:.88em; color:var(--lagoon-700); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .vp-main .contact-row{margin-top:4px; padding:8px 10px;}
+  .vp-main .contact-btns{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;}
+  .vp-main .contact-btns > .contact-btn{min-width:0; min-height:34px; padding:7px 4px; font-size:.86em; box-sizing:border-box; display:flex; align-items:center; justify-content:center;}
   .av-kpi:hover{border-color:var(--edge);}
   .av-chart-sec{margin-top:14px;}
   .av-chart .ac-bars{height:170px;}
@@ -7258,6 +7284,20 @@ async function checkAdminStatus(){
   return _adminCheckP;
 }
 
+// Saves the person's name on their profile row (user_profiles.name, 2026-12-20) so the
+// admin's user lists can show it; the name was only in Firebase. Once per name per device
+// (mx_pname_<uid> is only that convenience); fails quietly before the migration.
+async function syncProfileName(){
+  try{
+    const n = String(state.customerName||'').trim().slice(0,80), uid = state.customerId;
+    if(!sb || !state.authed || !uid || !n || n==='Guest') return;
+    const k = 'mx_pname_'+uid; let had = null; try{ had = localStorage.getItem(k); }catch(e){}
+    if(had === n) return;
+    const { error } = await sb.from('user_profiles').update({ name:n }).eq('user_id', uid);
+    if(!error){ try{ localStorage.setItem(k, n); }catch(e){} }
+  }catch(e){}
+}
+
 // Catches a user who verified/signed in but never finished (or skipped, or had their
 // browser closed during) the mobile-number step - without this there was no way to
 // ever be re-prompted, since submitVerifyCode() only opens setupMobile once, inline,
@@ -7273,6 +7313,7 @@ async function checkMobileProfile(){
     return;
   }
   if(data) state.customerPhone = data.phone || '';
+  if(data) syncProfileName();
   if(!data && state.sheet!=='verifyEmail' && state.sheet!=='setupMobile'){ openSheet('setupMobile'); }
 }
 
@@ -8150,7 +8191,7 @@ function adminSalesChartHTML(orders){
 // pressed show a popup chart of the application statistics"). Each device
 // sends one ping per opening (logAppVisit); admin_app_stats() counts them per
 // Maldives day. The device id is random and kept on the device (a convenience).
-let _visits = { days:30, data:null, loading:false, err:'' };
+let _visits = { days:30, data:null, loading:false, err:'', view:'stats', tab:'new', q:'', newList:null, newErr:'', users:null, usersErr:'', peopleLoading:false };
 async function openAppVisits(days){
   if(days) _visits.days = days;
   if(state.sheet !== 'adminVisits') openSheet('adminVisits');
@@ -8166,8 +8207,85 @@ async function openAppVisits(days){
   _visits.loading = false;
   if(state.sheet === 'adminVisits') render();
 }
+// New visitors and all users / sellers / buyers (2026-12-20, the owner's ask): tapping
+// New visitors in App visits opens a list with tabs. admin_new_visitors() gives the new
+// visitors of the period (with the account's name / phone / email when they signed in);
+// the users come from user_profiles (admins may read them), sellers = an account with a
+// live store or personal seller profile, buyers = every other account.
+async function openVisitorPeople(tab){
+  _visits.view = 'people'; if(tab) _visits.tab = tab;
+  if(state.sheet !== 'adminVisits') openSheet('adminVisits');
+  _visits.peopleLoading = true; render();
+  const jobs = [];
+  jobs.push((async()=>{ try{
+      const { data, error } = await sb.rpc('admin_new_visitors', { p_days:_visits.days });
+      if(error) throw error; _visits.newList = data || []; _visits.newErr = '';
+    }catch(e){ console.error('New visitors:', e); _visits.newList = null;
+      _visits.newErr = /admin_new_visitors|function|schema cache/i.test(e?.message||'') ? 'The visitor list isn\'t switched on in the database yet.' : 'Couldn\'t load the new visitors. Try again.'; } })());
+  if(!_visits.users) jobs.push((async()=>{ try{
+      let r = await sb.from('user_profiles').select('user_id, phone, email, created_at, name').order('created_at', { ascending:false }).limit(5000);
+      if(r.error && /name/.test(r.error.message||'')) r = await sb.from('user_profiles').select('user_id, phone, email, created_at').order('created_at', { ascending:false }).limit(5000);
+      if(r.error) throw r.error; _visits.users = r.data || []; _visits.usersErr = '';
+    }catch(e){ console.error('Users:', e); _visits.usersErr = 'Couldn\'t load the accounts. Try again.'; } })());
+  await Promise.all(jobs);
+  _visits.peopleLoading = false;
+  if(state.sheet === 'adminVisits') render();
+}
+function visitorsBack(){ _visits.view = 'stats'; render(); }
+function visitorSellerStores(uid){ return uid ? DB.businesses.filter(b=>b.ownerId===uid && !b.deletedAt) : []; }
+function visitorName(uid, p){
+  if(p && p.name) return p.name;
+  const b = visitorSellerStores(uid)[0]; if(b && b.ownerName && b.ownerName!=='Demo') return b.ownerName;
+  const o = uid ? DB.orders.filter(x=>x.customerId===uid && x.customerName).sort((a,b)=>b.createdAt-a.createdAt)[0] : null;
+  if(o) return o.customerName;
+  const em = p && p.email; return em ? em.split('@')[0] : 'No name yet';
+}
+function visitorPersonHTML(r){
+  const uid = r.uid || r.user_id || null;
+  const stores = visitorSellerStores(uid);
+  const orders = uid ? DB.orders.filter(o=>o.customerId===uid).length : 0;
+  const PLAT = { phone:'Phone', tablet:'Tablet', pc:'Computer' };
+  if(!uid) return `<div class="vp-row guest"><span class="vp-av" aria-hidden="true">${lineIcon(r.platform==='pc'?'monitor':r.platform==='tablet'?'tablet':'phone')}</span>
+    <span class="vp-main"><strong>Guest</strong><small>Not signed in · ${PLAT[r.platform]||'Phone'}${r.installed?' · Home Screen app':''}</small>
+    <small>First visit ${fmtDateShort(r.day)} · opened ${Number(r.opens||1)} time${Number(r.opens||1)===1?'':'s'}</small></span></div>`;
+  const name = visitorName(uid, r);
+  const tag = stores.length ? stores.map(b=>`<span class="vp-tag sell">${isPersonal(b)?'Personal seller':'Store'} · ${escapeAttr(b.name)}</span>`).join('') : `<span class="vp-tag buy">Buyer</span>`;
+  const when = r.day ? `First visit ${fmtDateShort(r.day)} · ${PLAT[r.platform]||'Phone'}` : (r.created_at || r.joined ? `Joined ${fmtDateShort(isoDateStr(new Date(r.created_at || r.joined)))}` : '');
+  const phone = r.phone || '';
+  return `<div class="vp-row"><span class="vp-av" aria-hidden="true">${escapeAttr((name[0]||'?').toUpperCase())}</span>
+    <span class="vp-main"><strong>${escapeAttr(name)}</strong><span class="vp-tags">${tag}</span>
+    <small>${when}${orders?` · ${orders} order${orders===1?'':'s'}`:''}</small>
+    ${r.email ? `<a class="vp-mail" href="mailto:${escapeAttr(r.email)}">${escapeAttr(r.email)}</a>` : ''}
+    ${phone ? contactHTML(phone, 'Mobile') : '<small class="muted">No mobile number</small>'}</span></div>`;
+}
+function visitorPeopleHTML(){
+  const v = _visits;
+  const users = v.users || [];
+  const isSeller = u => visitorSellerStores(u.user_id).length > 0;
+  const sellers = users.filter(isSeller), buyers = users.filter(u=>!isSeller(u));
+  const nl = v.newList || [];
+  const tabs = [['new','New', v.newList ? nl.length : null],['all','All users', v.users ? users.length : null],['sellers','Sellers', v.users ? sellers.length : null],['buyers','Buyers', v.users ? buyers.length : null]];
+  const q = (v.q||'').trim().toLowerCase();
+  const match = r => !q || [visitorName(r.uid||r.user_id, r), r.phone, r.email, ...visitorSellerStores(r.uid||r.user_id).map(b=>b.name)].some(x=>String(x||'').toLowerCase().includes(q));
+  let list, err = '', empty = '';
+  if(v.tab === 'new'){ list = nl.filter(r=> !q || (r.uid && match(r))); err = v.newErr; empty = `No new visitors in the last ${v.days} days`; }
+  else { list = v.tab==='sellers' ? sellers : v.tab==='buyers' ? buyers : users; list = list.filter(match); err = v.usersErr; empty = q ? 'Nobody matches' : 'No accounts yet'; }
+  const signedNew = nl.filter(r=>r.uid).length;
+  const shown = v.shown || 60;
+  return `<div class="vp-head"><button class="link-btn" onclick="visitorsBack()">‹ App visits</button></div>
+    <h2>${v.tab==='new' ? 'New visitors' : v.tab==='sellers' ? 'Sellers' : v.tab==='buyers' ? 'Buyers' : 'All users'}</h2>
+    <p class="muted av-lede">${v.tab==='new' ? `First time on Viyafaari in the last ${v.days} days${v.newList ? ` · ${signedNew} signed in, ${nl.length-signedNew} guest${nl.length-signedNew===1?'':'s'}` : ''}.` : v.tab==='sellers' ? 'Accounts with a store or a personal seller profile.' : v.tab==='buyers' ? 'Accounts without a store.' : 'Every account on Viyafaari, newest first.'}</p>
+    <div class="chips-row vp-tabs" role="tablist">${tabs.map(([k,l,n])=>`<button class="chip${v.tab===k?' active':''}" role="tab" aria-selected="${v.tab===k}" onclick="_visits.tab='${k}'; _visits.shown=60; render();">${l}${n!=null?` <span class="chip-n">${n}</span>`:''}</button>`).join('')}</div>
+    ${v.tab==='new' ? `<div class="chips-row av-range" role="group" aria-label="Period">${[7,30,90].map(n=>`<button class="chip${v.days===n?' active':''}" aria-pressed="${v.days===n}" onclick="_visits.days=${n}; openVisitorPeople(); openAppVisits(${n});">${n} days</button>`).join('')}</div>` : ''}
+    <input type="search" class="adm-search vp-search" id="vpQ" aria-label="Search people" placeholder="Search name, phone, email or store…" value="${escapeAttr(v.q||'')}" oninput="_visits.q=this.value; _visits.shown=60; render();">
+    ${err ? `<div class="card card-warn" style="margin-top:12px;"><p>${err}</p></div>` : (v.peopleLoading && !list.length) ? '<p class="muted" style="margin:24px 0;">Loading…</p>' :
+      `<div class="vp-list">${list.length ? list.slice(0,shown).map(visitorPersonHTML).join('') : `<div class="empty"><span class="ic">${lineIcon('user')}</span>${empty}</div>`}</div>
+      ${list.length>shown ? `<button class="btn btn-outline" style="margin-top:12px;" onclick="_visits.shown=${shown+60}; render();">Show more</button>` : ''}`}
+    ${v.peopleLoading ? '<p class="muted av-note">Updating…</p>' : ''}`;
+}
 function sheetAdminVisits(){
   const v = _visits, d = v.data;
+  if(v.view === 'people') return visitorPeopleHTML();
   const chips = `<div class="chips-row av-range" role="group" aria-label="Period">${[7,30,90].map(n=>`<button class="chip${v.days===n?' active':''}" aria-pressed="${v.days===n}" onclick="openAppVisits(${n})">${n} days</button>`).join('')}</div>`;
   const head = `<h2>App visits</h2><p class="muted av-lede">How many people opened Viyafaari${d?.since ? `, counted since ${fmtDateShort(d.since)}` : ''}.</p>${chips}`;
   if(v.err) return head + `<div class="card card-warn" style="margin-top:12px;"><p>${v.err}</p></div>`;
@@ -8186,7 +8304,7 @@ function sheetAdminVisits(){
       ${tile(nf(d.today), 'Visitors today', '')}
       ${tile(nf(d.unique_visitors), 'Visitors', `in the last ${d.days} days`)}
       ${tile(nf(d.visits), 'Times opened', `${d.unique_visitors ? (d.visits/d.unique_visitors).toFixed(1) : '0'} per visitor`)}
-      ${tile(nf(d.new_visitors), 'New visitors', 'first time on this device')}
+      <button class="adm-kpi av-kpi av-tap" onclick="openVisitorPeople('new')"><span class="ak-l">New visitors</span><strong>${nf(d.new_visitors)}</strong><span class="ak-s">See who ›</span></button>
       ${tile(nf(d.unique_people), 'Signed-in people', 'with an account')}
       ${tile(nf(d.new_accounts), 'New accounts', `in the last ${d.days} days`)}
     </div>
@@ -8197,6 +8315,13 @@ function sheetAdminVisits(){
           return `<button class="ac-col" aria-label="${lbl(x.day)}: ${x.visitors} visitors, ${x.new} new"><span class="ac-bar av-bar" style="height:${h}%"><span class="av-new" style="height:${h?Math.round(hn/h*100):0}%"></span></span><span class="ac-tip">${lbl(x.day)}<b>${nf(x.visitors)} visitor${x.visitors===1?'':'s'}</b>${nf(x.new)} new · ${nf(x.signed_in)} signed in<br>${nf(x.visits)} opens${x.accounts?` · ${x.accounts} new account${x.accounts===1?'':'s'}`:''}</span></button>`; }).join('')}</div>
         <div class="ac-axis"><span>${daily[0]?lbl(daily[0].day):''}</span><span>${mid?lbl(mid.day):''}</span><span>Today</span></div>
         ${d.visits ? '' : `<p class="ac-empty">No visits counted yet. They show up as people open the app.</p>`}
+      </div></div>
+    <div class="adm-sec vp-links"><h3>People</h3>
+      <div class="vp-link-row">
+        <button class="btn btn-outline" onclick="openVisitorPeople('new')">${lineIcon('sparkles')} New visitors</button>
+        <button class="btn btn-outline" onclick="openVisitorPeople('all')">${lineIcon('user')} All users</button>
+        <button class="btn btn-outline" onclick="openVisitorPeople('sellers')">${lineIcon('store')} Sellers</button>
+        <button class="btn btn-outline" onclick="openVisitorPeople('buyers')">${lineIcon('bag')} Buyers</button>
       </div></div>
     <div class="adm-sec"><h3>Devices</h3>
       ${dev(d.phone, 'Phones', 'phone')}${dev(d.tablet, 'Tablets', 'tablet')}${dev(d.pc, 'Computers', 'monitor')}
@@ -15119,6 +15244,7 @@ const LINE_ICON_PATHS = {
   down:'<path d="m6 9 6 6 6-6"/>',
   pencil:'<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
   plus:'<path d="M5 12h14M12 5v14"/>',
+  user:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
 };
 
