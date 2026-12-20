@@ -66,6 +66,10 @@
   @property --sv-p{syntax:'<number>'; inherits:true; initial-value:0;}
 @font-face{font-family:'Poiret One'; font-style:normal; font-weight:400; font-display:block; src:url(fonts/poiret-one-latin.woff2) format('woff2');}
 @font-face{font-family:'Manrope'; font-style:normal; font-weight:400 800; font-display:block; src:url(fonts/manrope-latin.woff2) format('woff2');}
+
+/* Apartment leases (2026-12-20) */
+.ip-lease{display:flex;align-items:center;gap:6px;margin:6px 0 4px;font-size:.86em;font-weight:600;color:var(--lagoon-700)}
+.ip-lease svg.li{width:16px;height:16px;flex:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&display=swap" rel="stylesheet">
@@ -5672,9 +5676,9 @@ async function decryptOrderRow(order, dbRow){
 
 function toDbRow(part, o){
   if(part==='businesses') return { id:o.id, owner_id:o.ownerId, name:o.name, owner_name:o.ownerName, phone:o.phone, account_number:o.accountNumber, account_name:o.accountName, tier:o.tier, join_date:new Date(o.joinDate).toISOString(), paid_at:o.paidAt?new Date(o.paidAt).toISOString():null, category:o.category, category_other_name:o.categoryOtherName||null, rating:o.rating!=null?o.rating:null, address:o.address||null, island:o.island||null, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, ...(o.storefront?{storefront:o.storefront}:{}), ...(o.logoUrl!==undefined?{logo_url:o.logoUrl||null}:{}), ...(o.kind?{kind:o.kind}:{}) };
-  if(part==='items') return { id:o.id, business_id:o.businessId, name:o.name, price:o.price, stock:o.stock, category:o.category, category_other_name:o.categoryOtherName||null, image_url:o.imageUrl||null, listing_type:o.listingType||'buy_now', free_delivery:o.freeDelivery!==false, extra_delivery_fee:o.extraDeliveryFee||0, discount_percent:o.discountPercent||0, rental_deposit:o.rentalDeposit||0, rental_fulfillment:o.rentalFulfillment||'deliver', pickup_location:o.pickupLocation||null, rental_availability:o.rentalAvailability||'now', available_from:o.availableFrom||null, description:o.description||null, rental_rate_period:o.rentalRatePeriod||'day' , options: (o.options && Object.keys(o.options).length) ? o.options : null, images: (o.images && o.images.length) ? o.images.slice(0,5) : null, paused: !!o.paused , ...(o.photoPrints === undefined ? {} : { photo_prints: (o.photoPrints && o.photoPrints.some(Boolean)) ? o.photoPrints.map(x=>x||null) : null }), ...(o.photoHashes && o.photoHashes.some(Boolean) ? { photo_hashes: o.photoHashes.map(x=>x||null) } : {}), ...(o.condition!==undefined ? { condition: o.condition||null } : {}), ...(o.offersEnabled!==undefined ? { offers_enabled: !!o.offersEnabled } : {}), ...(o.discountUntil!==undefined ? { discount_until: o.discountUntil ? new Date(o.discountUntil).toISOString() : null } : {}) };
+  if(part==='items') return { id:o.id, business_id:o.businessId, name:o.name, price:o.price, stock:o.stock, category:o.category, category_other_name:o.categoryOtherName||null, image_url:o.imageUrl||null, listing_type:o.listingType||'buy_now', free_delivery:o.freeDelivery!==false, extra_delivery_fee:o.extraDeliveryFee||0, discount_percent:o.discountPercent||0, rental_deposit:o.rentalDeposit||0, rental_fulfillment:o.rentalFulfillment||'deliver', pickup_location:o.pickupLocation||null, rental_availability:o.rentalAvailability||'now', available_from:o.availableFrom||null, description:o.description||null, rental_rate_period:o.rentalRatePeriod||'day' , lease_months:o.leaseMonths||null, advance_months:o.leaseMonths?(o.advanceMonths||null):null, options: (o.options && Object.keys(o.options).length) ? o.options : null, images: (o.images && o.images.length) ? o.images.slice(0,5) : null, paused: !!o.paused , ...(o.photoPrints === undefined ? {} : { photo_prints: (o.photoPrints && o.photoPrints.some(Boolean)) ? o.photoPrints.map(x=>x||null) : null }), ...(o.photoHashes && o.photoHashes.some(Boolean) ? { photo_hashes: o.photoHashes.map(x=>x||null) } : {}), ...(o.condition!==undefined ? { condition: o.condition||null } : {}), ...(o.offersEnabled!==undefined ? { offers_enabled: !!o.offersEnabled } : {}), ...(o.discountUntil!==undefined ? { discount_until: o.discountUntil ? new Date(o.discountUntil).toISOString() : null } : {}) };
   if(part==='delivery') return { id:o.id, user_id:o.userId, name:o.name, phone:o.phone, island:o.island||null, online:!!o.online, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, location_updated_at:o.locationUpdatedAt?new Date(o.locationUpdatedAt).toISOString():null };
-  if(part==='orders') return { id:o.id, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone, items:o.items, items_total:o.itemsTotal, delivery_fee:o.deliveryFee, extra_delivery_fee:o.extraDeliveryFee||0, total:o.total, zone:o.zone, delivery_person_id:o.deliveryPersonId, delivery_person_name:o.deliveryPersonName, payment_method:o.paymentMethod, payment_status:o.paymentStatus, status:o.status, slip_url:o.slipDataUrl, created_at:new Date(o.createdAt).toISOString(), delivery_type:o.deliveryType||'zone', delivery_partner_payout:o.deliveryPartnerPayout!=null?o.deliveryPartnerPayout:null, payout_status:o.payoutStatus||null, delivery_target_type:o.deliveryTargetType||'person', receiver_name:o.receiverName||null, receiver_phone:o.receiverPhone||null, receiver_address:o.receiverAddress||null, boat_departure_at:o.boatDepartureAt?new Date(o.boatDepartureAt).toISOString():null, rental_item_id:o.rentalItemId||null, rental_days:o.rentalDays||null, rental_fulfillment:o.rentalFulfillment||null, pickup_location:o.pickupLocation||null, needs_delivery_partner:!!o.needsDeliveryPartner, rental_payout_timing:o.rentalPayoutTiming||null, rental_fee_amount:o.rentalFeeAmount||null, rental_fee_timing:o.rentalFeeTiming||null, rental_returned_at:o.rentalReturnedAt?new Date(o.rentalReturnedAt).toISOString():null, rental_return_fee_status:o.rentalReturnFeeStatus||null, origin_island:o.originIsland||null, dest_island:o.destIsland||null, route:o.route||null };
+  if(part==='orders') return { id:o.id, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone, items:o.items, items_total:o.itemsTotal, delivery_fee:o.deliveryFee, extra_delivery_fee:o.extraDeliveryFee||0, total:o.total, zone:o.zone, delivery_person_id:o.deliveryPersonId, delivery_person_name:o.deliveryPersonName, payment_method:o.paymentMethod, payment_status:o.paymentStatus, status:o.status, slip_url:o.slipDataUrl, created_at:new Date(o.createdAt).toISOString(), delivery_type:o.deliveryType||'zone', delivery_partner_payout:o.deliveryPartnerPayout!=null?o.deliveryPartnerPayout:null, payout_status:o.payoutStatus||null, delivery_target_type:o.deliveryTargetType||'person', receiver_name:o.receiverName||null, receiver_phone:o.receiverPhone||null, receiver_address:o.receiverAddress||null, boat_departure_at:o.boatDepartureAt?new Date(o.boatDepartureAt).toISOString():null, rental_item_id:o.rentalItemId||null, rental_days:o.rentalDays||null, rental_fulfillment:o.rentalFulfillment||null, pickup_location:o.pickupLocation||null, needs_delivery_partner:!!o.needsDeliveryPartner, rental_payout_timing:o.rentalPayoutTiming||null, rental_fee_amount:o.rentalFeeAmount||null, rental_fee_timing:o.rentalFeeTiming||null, rental_returned_at:o.rentalReturnedAt?new Date(o.rentalReturnedAt).toISOString():null, rental_return_fee_status:o.rentalReturnFeeStatus||null, origin_island:o.originIsland||null, dest_island:o.destIsland||null, route:o.route||null, ...(o.leaseMonths ? { lease_months:o.leaseMonths, lease_start:o.leaseStart||null } : {}) };
   if(part==='auctions') return { id:o.id, item_id:o.itemId, business_id:o.businessId, starting_price:o.startingPrice, bid_increment:o.bidIncrement, start_time:new Date(o.startTime).toISOString(), end_time:new Date(o.endTime).toISOString(), current_highest_bid:o.currentHighestBid, current_highest_bidder:o.currentHighestBidder, bid_count:o.bidCount||0, status:o.status, order_id:o.orderId||null, ...(o.payHours ? { pay_hours:o.payHours } : {}) };
   if(part==='bookings') return { id:o.id, item_id:o.itemId, item_name:o.itemName, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone||'', requested_date:o.requestedDate, days:o.days||1, note:o.note||null, status:o.status||'pending', booking_charge:o.bookingCharge!=null?o.bookingCharge:null, charge_status:o.chargeStatus||null, created_at:new Date(o.createdAt).toISOString(), decided_at:o.decidedAt?new Date(o.decidedAt).toISOString():null };
   if(part==='bids') return { id:o.id, auction_id:o.auctionId, bidder_id:o.bidderId, bid_amount:o.bidAmount, created_at:new Date(o.createdAt).toISOString() };
@@ -5683,9 +5687,9 @@ function toDbRow(part, o){
 }
 function fromDbRow(part, r){
   if(part==='businesses') return { id:r.id, ownerId:r.owner_id, name:r.name, ownerName:r.owner_name, phone:r.phone, accountNumber:r.account_number, accountName:r.account_name, tier:r.tier, joinDate:new Date(r.join_date).getTime(), paidAt:r.paid_at?new Date(r.paid_at).getTime():null, category:r.category, categoryOtherName:r.category_other_name||'', rating:r.rating!=null?Number(r.rating):null, address:r.address||'', island:r.island||null, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, storefront:r.storefront||null, logoUrl:r.logo_url||null, itemLimit:r.item_limit!=null?Number(r.item_limit):null, kind:r.kind||undefined, extensionUntil:r.extension_until?new Date(r.extension_until).getTime():null, itemsHeldAt:r.items_held_at?new Date(r.items_held_at).getTime():null, lastAuctionAt:r.last_auction_at?new Date(r.last_auction_at).getTime():null };
-  if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null), photoDueAt: r.photo_due_at ? new Date(r.photo_due_at).getTime() : null };
+  if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , leaseMonths:r.lease_months?Number(r.lease_months):null, advanceMonths:r.advance_months?Number(r.advance_months):null, approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null), photoDueAt: r.photo_due_at ? new Date(r.photo_due_at).getTime() : null };
   if(part==='delivery') return { id:r.id, userId:r.user_id, name:r.name, phone:r.phone, island:r.island||null, online:!!r.online, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, locationUpdatedAt:r.location_updated_at?new Date(r.location_updated_at).getTime():null };
-  if(part==='orders') return { id:r.id, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone, items:r.items, itemsTotal:Number(r.items_total), deliveryFee:Number(r.delivery_fee), extraDeliveryFee:Number(r.extra_delivery_fee||0), total:Number(r.total), zone:r.zone, deliveryPersonId:r.delivery_person_id, deliveryPersonName:r.delivery_person_name, paymentMethod:r.payment_method, paymentStatus:r.payment_status, status:r.status, slipDataUrl:r.slip_url, createdAt:new Date(r.created_at).getTime(), deliveryType:r.delivery_type||'zone', deliveryPartnerPayout:r.delivery_partner_payout!=null?Number(r.delivery_partner_payout):Number(r.delivery_fee), payoutStatus:r.payout_status||null, deliveryTargetType:r.delivery_target_type||'person', receiverName:r.receiver_name||null, receiverPhone:r.receiver_phone||null, receiverAddress:r.receiver_address||null, boatDepartureAt:r.boat_departure_at?new Date(r.boat_departure_at).getTime():null, rentalItemId:r.rental_item_id||null, rentalDays:r.rental_days||null, rentalFulfillment:r.rental_fulfillment||null, pickupLocation:r.pickup_location||null, needsDeliveryPartner:!!r.needs_delivery_partner, rentalPayoutTiming:r.rental_payout_timing||null, readyForPickup:!!r.ready_for_pickup, selfDelivery:!!r.self_delivery, handoffPhotoUrl:r.handoff_photo_url||null, rentalFeeAmount:r.rental_fee_amount!=null?Number(r.rental_fee_amount):null, rentalFeeTiming:r.rental_fee_timing||null, rentalReturnedAt:r.rental_returned_at?new Date(r.rental_returned_at).getTime():null, rentalReturnFeeStatus:r.rental_return_fee_status||null, pendingRiderId:r.pending_rider_id||null, discountAmount:Number(r.discount_amount||0), slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null,
+  if(part==='orders') return { id:r.id, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone, items:r.items, itemsTotal:Number(r.items_total), deliveryFee:Number(r.delivery_fee), extraDeliveryFee:Number(r.extra_delivery_fee||0), total:Number(r.total), zone:r.zone, deliveryPersonId:r.delivery_person_id, deliveryPersonName:r.delivery_person_name, paymentMethod:r.payment_method, paymentStatus:r.payment_status, status:r.status, slipDataUrl:r.slip_url, createdAt:new Date(r.created_at).getTime(), deliveryType:r.delivery_type||'zone', deliveryPartnerPayout:r.delivery_partner_payout!=null?Number(r.delivery_partner_payout):Number(r.delivery_fee), payoutStatus:r.payout_status||null, deliveryTargetType:r.delivery_target_type||'person', receiverName:r.receiver_name||null, receiverPhone:r.receiver_phone||null, receiverAddress:r.receiver_address||null, boatDepartureAt:r.boat_departure_at?new Date(r.boat_departure_at).getTime():null, rentalItemId:r.rental_item_id||null, rentalDays:r.rental_days||null, leaseMonths:r.lease_months?Number(r.lease_months):null, leaseStart:r.lease_start||null, rentalFulfillment:r.rental_fulfillment||null, pickupLocation:r.pickup_location||null, needsDeliveryPartner:!!r.needs_delivery_partner, rentalPayoutTiming:r.rental_payout_timing||null, readyForPickup:!!r.ready_for_pickup, selfDelivery:!!r.self_delivery, handoffPhotoUrl:r.handoff_photo_url||null, rentalFeeAmount:r.rental_fee_amount!=null?Number(r.rental_fee_amount):null, rentalFeeTiming:r.rental_fee_timing||null, rentalReturnedAt:r.rental_returned_at?new Date(r.rental_returned_at).getTime():null, rentalReturnFeeStatus:r.rental_return_fee_status||null, pendingRiderId:r.pending_rider_id||null, discountAmount:Number(r.discount_amount||0), slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null,
     swipeReference:r.swipe_reference||null, swipePaymentLink:r.swipe_payment_link||null, paidAt:r.paid_at?new Date(r.paid_at).getTime():null, rentalHandedAt:r.rental_handed_at?new Date(r.rental_handed_at).getTime():null,
     swipeFee:r.swipe_fee!=null?Number(r.swipe_fee):null, platformFee:r.platform_fee!=null?Number(r.platform_fee):null,
     platformFeeDue:r.platform_fee_due!=null?Number(r.platform_fee_due):null, feeSettledAt:r.fee_settled_at?new Date(r.fee_settled_at).getTime():null,
@@ -5814,7 +5818,7 @@ async function selectAll(table, orderCol = 'id', opts = {}){
 // Items without their photo fingerprints (photo_prints / photo_hashes): only
 // a store owner's duplicate-photo checks use those, and they were a fifth of
 // the download. loadBizPrints() fetches them for the owner's own store.
-const ITEM_COLS = 'id,business_id,name,price,stock,category,category_other_name,image_url,listing_type,free_delivery,extra_delivery_fee,discount_percent,rental_deposit,rental_fulfillment,pickup_location,rental_availability,available_from,description,rental_rate_period,approval_status,approval_note,submitted_at,featured_until,featured_source,options,images,paused,condition,offers_enabled,created_at,held_at,discount_until,photo_due_at';
+const ITEM_COLS = 'id,business_id,name,price,stock,category,category_other_name,image_url,listing_type,free_delivery,extra_delivery_fee,discount_percent,rental_deposit,rental_fulfillment,pickup_location,rental_availability,available_from,description,rental_rate_period,lease_months,advance_months,approval_status,approval_note,submitted_at,featured_until,featured_source,options,images,paused,condition,offers_enabled,created_at,held_at,discount_until,photo_due_at';
 function selectItems(){ return selectAll('items', 'id', { cols: ITEM_COLS, pages: 3 }); }
 async function loadBizPrints(bizId){
   if(!sb) return;
@@ -8358,8 +8362,8 @@ function adminRentalSecHTML(o, row){
   if(!o.rentalItemId) return '';
   const d = t => fmtDateTime(t), st = bizRentalStatusHTML(o);
   return `<div class="adm-sec"><h3>Rental</h3>${st}
-    ${row('Length', orderRentLen(o))}${row('Handed over', o.status==='delivered' ? (o.rentalHandedAt ? d(o.rentalHandedAt) : 'Yes (time not recorded)') : 'Not yet')}
-    ${o.status==='delivered' && !o.rentalReturnedAt ? row('Due back', fmtDateShort(isoDateStr(new Date(rentalDueBack(o))))+(o.rentalHandedAt?'':' (about)')) : ''}${o.rentalReturnedAt ? row('Returned', d(o.rentalReturnedAt)) : ''}</div>`;
+    ${o.leaseMonths ? row('Lease', `${leaseLenText(o.leaseMonths)}${o.leaseStart?`, ${leaseDate(o.leaseStart)} – ${leaseDate(orderLeaseEnd(o))}`:''}`) : row('Days', String(o.rentalDays||1))}${row('Handed over', o.status==='delivered' ? (o.rentalHandedAt ? d(o.rentalHandedAt) : 'Yes (time not recorded)') : 'Not yet')}
+    ${o.status==='delivered' && !o.rentalReturnedAt ? (o.leaseMonths ? row('Lease ends', leaseDate(orderLeaseEnd(o))) : row('Due back', fmtDateShort(isoDateStr(new Date(rentalDueBack(o))))+(o.rentalHandedAt?'':' (about)'))) : ''}${o.rentalReturnedAt ? row('Returned', d(o.rentalReturnedAt)) : ''}</div>`;
 }
 function adminOrderRowHTML(o){
   return `<button class="adm-ord" onclick="openSheet('adminOrder','${o.id}')">
@@ -12177,6 +12181,7 @@ function updateRentalFieldLabels(idPrefix){
     else if(catSel.value==='Apartments & Houses' && catSel.dataset.lastCat!=='Apartments & Houses') setRentRatePeriod(idPrefix, 'month');
   }
   catSel.dataset.lastCat = catSel.value;
+  syncLeaseFields(idPrefix);
 }
 // Lets a Home & Living rental's rate be typed as a monthly figure instead of
 // a daily one (a monthly rent makes far more sense for furniture, appliances,
@@ -12192,6 +12197,7 @@ function setRentRatePeriod(idPrefix, period){
   if(monthTab) monthTab.classList.toggle('active', period==='month');
   const label = document.getElementById(idPrefix+'_rent_rate_label');
   if(label) label.textContent = period==='month' ? 'Monthly rate (MVR)' : 'Daily rate (MVR)';
+  syncLeaseFields(idPrefix);
 }
 
 function conditionFieldHTML(prefix, cur, required){
@@ -12254,6 +12260,7 @@ function sheetAddItem(){
       <input type="hidden" id="i_rent_rate_period" value="day">
       <input id="i_rent_rate" type="number" placeholder="0.00">
     </div>
+    ${leaseFieldsHTML('i', null)}
     <div class="field"><label id="i_rent_deposit_label">${monthlyRentCat(defaultCat) ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="i_rent_deposit" type="number" placeholder="0.00"></div>
     <div class="field"><label>Units available to rent</label><input id="i_rent_stock" type="number" placeholder="1"></div>
     <div class="field"><label id="i_rent_pickup_location_label">${monthlyRentCat(defaultCat) ? 'Location' : 'Pickup location'}</label><input id="i_rent_pickup_location" value="${escapeAttr(storePickupDefault(currentBiz()))}" placeholder="Where renters should pick this up"></div>
@@ -12350,6 +12357,7 @@ async function submitAddItem(){
   const listingType = val('i_listing_type') || 'buy_now';
   const offersEl = document.getElementById('i_offers');
   const offersOn = listingType==='buy_now' && !!(offersEl && offersEl.checked);
+  let leaseMonths=null, advanceMonths=null;
   let price, stock, startingPrice, bidIncrement, aucEnd, payHours=48, discountPercent=0, rentalDeposit=0, rentalRatePeriod='day', rentalFulfillment='pickup', pickupLocation='', rentalAvailability='now', availableFrom='';
   if(listingType==='auction'){
     startingPrice = Number(val('i_start_price'));
@@ -12365,6 +12373,8 @@ async function submitAddItem(){
     rentalRatePeriod = (monthlyRentCat(cat) && val('i_rent_rate_period')==='month') ? 'month' : 'day';
     if(!price || price<=0){ toast(rentalRatePeriod==='month'?'Enter a monthly rental rate':'Enter a daily rental rate','bad'); return; }
     if(!stock || stock<=0){ toast('Enter units available to rent','bad'); return; }
+    ({ leaseMonths, advanceMonths } = readLeaseFields('i', cat, rentalRatePeriod));
+    if(leaseMonths) rentalDeposit = advanceMonths * price;
     // Pickup is the only fulfillment mode offered at creation time now (the
     // pickup/deliver choice was removed from this form) - a seller who wants
     // to deliver instead can still switch it in Edit item afterwards.
@@ -12401,13 +12411,13 @@ async function submitAddItem(){
     const before = { ...replacing };
     if(cond) replacing.condition = cond;
     if(offersOn || replacing.offersEnabled) replacing.offersEnabled = offersOn;
-    Object.assign(replacing, { name, price, stock, category:cat, categoryOtherName:catOtherName, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, options: readOptionsEditor('i') });
+    Object.assign(replacing, { name, price, stock, category:cat, categoryOtherName:catOtherName, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, leaseMonths, advanceMonths, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, options: readOptionsEditor('i') });
     if(images.length){ replacing.images = images; replacing.imageUrl = imageUrl; replacing.photoPrints = prints.slice(0, images.length); replacing.photoHashes = hashes.slice(0, images.length); }
     if(await saveDB('items', [replacing]) === false){ Object.assign(replacing, before); render(); return; }
     _dupReplaceId = null; _itemPhotoFile = null;
     closeSheet(); toast(`Replaced “${replacing.name}”`); render(); return;
   }
-  const item = {id:uid('it'), images, photoPrints: prints.slice(0, images.length), photoHashes: hashes.slice(0, images.length), businessId:biz.id, name, price, stock, category:cat, categoryOtherName:catOtherName, imageUrl, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, approvalStatus: sb ? 'pending' : 'approved', submittedAt: Date.now(), options: readOptionsEditor('i'), ...(cond ? { condition: cond } : {}), ...(offersOn ? { offersEnabled: true } : {})};
+  const item = {id:uid('it'), images, photoPrints: prints.slice(0, images.length), photoHashes: hashes.slice(0, images.length), businessId:biz.id, name, price, stock, category:cat, categoryOtherName:catOtherName, imageUrl, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, leaseMonths, advanceMonths, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, approvalStatus: sb ? 'pending' : 'approved', submittedAt: Date.now(), options: readOptionsEditor('i'), ...(cond ? { condition: cond } : {}), ...(offersOn ? { offersEnabled: true } : {})};
   DB.items.push(item);
   if(await saveDB('items', [item]) === false){ DB.items = DB.items.filter(i=>i.id!==item.id); render(); return; }
   if(catOtherName) await submitCategoryRequest(biz, catOtherName);
@@ -12444,6 +12454,8 @@ const BULK_COLUMNS = [
   ['auction_ends','Auction only (required): when bidding ends, YYYY-MM-DD HH:MM, 6 hours to 10 days from now'],
   ['rent_period','Rental only: day or month (month only for Home & Living and Apartments & Houses)'],
   ['deposit','Rental only: refundable deposit (optional)'],
+  ['lease','Apartments & Houses monthly rentals: lease length, e.g. 6 months, 1 year, 2 years, 3 years (optional)'],
+  ['advance_months','Apartments & Houses leases: months of rent taken as advance, 1 to 6 (default 1)'],
   ['pickup_location','Rental only: where renters pick it up (required for rentals)'],
   ['available_from','Rental only: YYYY-MM-DD if not available yet (optional)'],
   ['options','Optional. Choices the customer picks from, e.g. Size: S, M, L; Colour: White, Navy. A column named after an option (Size, Colour, Weight, Flavour, Storage…) works too'],
@@ -12530,6 +12542,17 @@ function bulkBuildRow(data, line, bizId){
     item.rentalRatePeriod = per.startsWith('month') ? 'month' : 'day';
     if(item.rentalRatePeriod==='month' && !monthlyRentCat(cat)){ item.rentalRatePeriod='day'; warnings.push('Monthly rates are only for Home & Living and Apartments & Houses, so this uses a daily rate'); }
     if(price==null || isNaN(price) || price<=0) errors.push(`Rental needs a ${item.rentalRatePeriod==='month'?'monthly':'daily'} rate above 0`);
+    const lz = g('lease').toLowerCase().trim();
+    if(lz){
+      const n = parseFloat(lz), lm = /year|yr/.test(lz) ? Math.round(n*12) : Math.round(n);
+      if(!(leaseCat(cat) && item.rentalRatePeriod==='month')) warnings.push('Lease length is only for Apartments & Houses with a monthly rent, so it was left out');
+      else if(!LEASE_MONTHS.includes(lm)) errors.push('Lease must be 6 months, 1 year, 2 years or 3 years');
+      else {
+        const am = g('advance_months') ? Number(g('advance_months')) : 1;
+        if(!LEASE_ADVANCE.includes(am)) errors.push('Advance must be 1 to 6 months');
+        else { item.leaseMonths = lm; item.advanceMonths = am; if(price>0) item.rentalDeposit = am*price; }
+      }
+    }
     if(stockN==null || isNaN(stockN) || stockN<=0) errors.push('Rental needs units available (1 or more)');
     item.pickupLocation = g('pickup_location'); if(!item.pickupLocation) errors.push('Rental needs a pickup location');
     const from = g('available_from');
@@ -12993,7 +13016,8 @@ function sheetEditItem(){
     <input type="hidden" id="e_rent_rate_period" value="${item.rentalRatePeriod==='month'?'month':'day'}">
     <input id="e_rent_rate" type="number" value="${item.price}">
   </div>
-  <div class="field"><label id="e_rent_deposit_label">${monthlyRentCat(item.category) ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="e_rent_deposit" type="number" value="${item.rentalDeposit||0}"></div>
+  ${leaseFieldsHTML('e', item)}<input type="hidden" id="e_lease_cat" value="${escapeAttr(item.category||'')}">
+  <div class="field"${leaseCat(item.category) && item.rentalRatePeriod==='month' ? ' style="display:none;"' : ''}><label id="e_rent_deposit_label">${monthlyRentCat(item.category) ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="e_rent_deposit" type="number" value="${item.rentalDeposit||0}"></div>
   <div class="field"><label>Units available to rent</label><input id="e_rent_stock" type="number" value="${item.stock}"></div>
   <div class="field"${DELIVERY_ON?'':' style="display:none;"'}>
     <label>How do renters get this item?</label>
@@ -13087,6 +13111,8 @@ async function submitEditItem(itemId){
     }
     item.price = price; item.stock = stock; item.rentalDeposit = Number(val('e_rent_deposit')||0);
     item.rentalRatePeriod = (monthlyRentCat(item.category) && val('e_rent_rate_period')==='month') ? 'month' : 'day';
+    Object.assign(item, readLeaseFields('e', item.category, item.rentalRatePeriod));
+    if(item.leaseMonths) item.rentalDeposit = item.advanceMonths * item.price;
     item.rentalFulfillment = rentalFulfillment; item.pickupLocation = pickupLocation;
     item.rentalAvailability = rentalAvailability; item.availableFrom = availableFrom;
   } else if(item.listingType!=='auction'){
@@ -16245,13 +16271,51 @@ function effectivePrice(item){
 function effectiveDailyRate(item){
   return item.rentalRatePeriod==='month' ? (item.price/30) : item.price;
 }
-// Monthly listings are rented by the month (2026-12-20, the owner's ask): the popup counts
-// months and stores 30 days per month in rental_days, so the server's price check
-// (price / 30 × days) comes to exactly the monthly rent × months.
-function rentIsMonthly(item){ return !!item && item.rentalRatePeriod==='month'; }
-function rentCostFor(item, days){ return rentIsMonthly(item) ? item.price*days/30 : item.price*days; }
-function rentLenText(days, monthly){ const d = days||1; if(monthly && d%30===0){ const m=d/30; return `${m} month${m>1?'s':''}`; } return `${d} day${d>1?'s':''}`; }
-function orderRentLen(o){ const it = DB.items.find(i=>i.id===o.rentalItemId); return rentLenText(o.rentalDays, rentIsMonthly(it) || ((o.rentalDays||0)>=30 && (o.rentalDays%30)===0 && /month/.test(JSON.stringify(o.items||'')))); }
+// Apartment leases (2026-12-20, the owner's ask: flats are leased for years, rent is paid
+// monthly and an advance of some months is taken). An Apartments & Houses monthly rental with
+// lease terms: the landlord sets the length and the advance, the renter picks a move-in date and
+// pays the first month + the advance through the normal rental order (rental_days 30, so the
+// server's price ÷ 30 × days + deposit check holds, with rental_deposit = advance × rent);
+// the monthly rent after that is paid to the landlord directly.
+const LEASE_MONTHS = [6, 12, 24, 36];
+const LEASE_ADVANCE = [1, 2, 3, 4, 5, 6];
+function leaseDate(iso){ if(!iso) return ''; const [y,m,d]=String(iso).split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); }
+function leaseCat(c){ return c==='Apartments & Houses'; }
+function isLease(item){ return !!item && item.listingType==='rental' && item.rentalRatePeriod==='month' && item.leaseMonths>0; }
+function leaseLenText(m){ m=Number(m)||0; return m%12===0 ? `${m/12} year${m===12?'':'s'}` : `${m} months`; }
+function leaseLenAdj(m){ m=Number(m)||0; return m%12===0 ? `${m/12}-year lease` : `${m}-month lease`; }
+function leaseTermsText(item){ return `${leaseLenAdj(item.leaseMonths)} · ${item.advanceMonths||1} month${(item.advanceMonths||1)>1?'s':''} advance`; }
+function leaseAdvance(item){ return (item.advanceMonths||1) * item.price; }
+function addMonthsISO(iso, m){ const [y,mo,d]=String(iso).split('-').map(Number); const dt=new Date(y, mo-1+m, d); dt.setDate(dt.getDate()-1); return isoDateStr(dt); }
+function orderLeaseEnd(o){ return o.leaseStart && o.leaseMonths ? addMonthsISO(o.leaseStart, o.leaseMonths) : null; }
+function orderRentLen(o){
+  if(o.leaseMonths) return `${leaseLenAdj(o.leaseMonths)}${o.leaseStart?` from ${leaseDate(o.leaseStart)}`:''}`;
+  const d=o.rentalDays||1; return `${d} day${d>1?'s':''}`;
+}
+function leaseFieldsHTML(p, item){
+  const lm = item && item.leaseMonths || 12, am = item && item.advanceMonths || 2;
+  const on = !!item && leaseCat(item.category) && item.rentalRatePeriod==='month';
+  return `<div id="${p}_leaseFields" class="lease-fields${on?'':' hidden'}">
+    <div class="field"><label for="${p}_lease_months">Lease length</label>
+      <select id="${p}_lease_months">${LEASE_MONTHS.map(m=>`<option value="${m}" ${m===lm?'selected':''}>${leaseLenText(m)}</option>`).join('')}</select></div>
+    <div class="field"><label for="${p}_advance_months">Advance</label>
+      <select id="${p}_advance_months">${LEASE_ADVANCE.map(m=>`<option value="${m}" ${m===am?'selected':''}>${m} month${m>1?'s':''} of rent</option>`).join('')}</select>
+      <p class="muted hint">The renter pays the first month and the advance when the lease starts, then the rent every month to you.</p></div>
+  </div>`;
+}
+// Shows the lease boxes (and hides the deposit box) for an Apartments & Houses monthly rental.
+function syncLeaseFields(p){
+  const cat = document.getElementById(p+'_cat'), per = document.getElementById(p+'_rent_rate_period');
+  const catV = cat ? cat.value : (document.getElementById(p+'_lease_cat')||{}).value;
+  const on = leaseCat(catV) && per && per.value==='month';
+  const lf = document.getElementById(p+'_leaseFields'); if(lf) lf.classList.toggle('hidden', !on);
+  const dep = document.getElementById(p+'_rent_deposit'); const df = dep && dep.closest('.field'); if(df) df.style.display = on ? 'none' : '';
+}
+function readLeaseFields(p, cat, period){
+  if(!(leaseCat(cat) && period==='month')) return { leaseMonths:null, advanceMonths:null };
+  const lm = Number(val(p+'_lease_months')), am = Number(val(p+'_advance_months'));
+  return { leaseMonths: LEASE_MONTHS.includes(lm) ? lm : 12, advanceMonths: LEASE_ADVANCE.includes(am) ? am : 1 };
+}
 function rentalRateSuffix(item){
   return item.rentalRatePeriod==='month' ? 'month' : 'day';
 }
@@ -17825,8 +17889,9 @@ function itemDetailRowsHTML(item){
   if(isRental){
     const soon = isRentalSoon(item); const booked = !soon ? currentBookingBlock(item.id) : null;
     add(item.rentalRatePeriod==='month' ? 'Monthly rate' : 'Daily rate', money(item.price));
-    if(item.rentalDeposit) add(monthlyRentCat(item.category) ? 'Deposit / advance payment' : 'Refundable deposit', money(item.rentalDeposit));
-    add('Units to rent', item.stock!=null ? String(item.stock) : '');
+    if(isLease(item)){ add('Lease length', leaseLenText(item.leaseMonths)); add('Advance', `${item.advanceMonths||1} month${(item.advanceMonths||1)>1?'s':''} · ${money(leaseAdvance(item))}`); add('Paid', 'Monthly, to the landlord'); }
+    else if(item.rentalDeposit) add(monthlyRentCat(item.category) ? 'Deposit / advance payment' : 'Refundable deposit', money(item.rentalDeposit));
+    if(!isLease(item)) add('Units to rent', item.stock!=null ? String(item.stock) : '');
     add('Availability', soon ? `Available from ${fmtDateShort(item.availableFrom)}` : booked ? `Booked until ${fmtDateShort(isoDateStr(booked.end))}` : isOutOfStock(item) ? 'Not available right now' : 'Available now');
     add('How you get it', item.rentalFulfillment==='pickup' ? 'Pick up from the store' : 'Delivered by the store');
     if(item.rentalFulfillment==='pickup') add(monthlyRentCat(item.category) ? 'Location' : 'Pickup location', 'Shared once the seller confirms your order');
@@ -17938,10 +18003,11 @@ function renderCustItem(){
             ${!isAuction && !isRental && saleOff(item)>0 ? `<span class="ip-was">${money(item.price)}</span><span class="discount-badge">${saleOff(item)}% OFF</span>` : ''}
           </div>
           ${isAuction ? auctionEndLineHTML(item) : ''}
+          ${isLease(item) ? `<p class="ip-lease">${lineIcon('calendar')}<span>${leaseTermsText(item)} · paid monthly</span></p>` : ''}
           ${!isAuction && !isRental && saleCountdownHTML(item) ? `<p class="ip-sale-end">Sale ends in ${saleCountdownHTML(item, 'ip')}</p>` : ''}
           <p class="ip-stock">${isAuction ? '' : isOutOfStock(item) ? '<span class="status-pill bad">Out of stock</span>' : isRental ? '' : `<span class="status-pill ok">In stock${item.stock!=null?` · ${item.stock} left`:''}</span>`}</p>
           <div class="ip-actions">${itemActionsHTML(item)}</div>
-          ${DELIVERY_ON || isRental ? `<div class="ip-ship">⛴️ ${!DELIVERY_ON ? (isRental ? `Pick up from ${escapeAttr(biz?biz.name:'the seller')}` : `Pickup or the seller's own delivery. You arrange it with ${escapeAttr(biz?biz.name:'the seller')} after ordering.`) : isRental ? (item.rentalFulfillment==='pickup' ? `Pick up from ${escapeAttr(biz?biz.name:'the store')}` : `Delivered by ${escapeAttr(biz?biz.name:'the store')}`) : (isGreaterMale(bizIsland(biz)) ? `Ships from ${escapeAttr(bizIsland(biz))}. ${item.freeDelivery!==false?'Free delivery in Greater Malé zones; boat and island delivery is set by the store.':'Delivery fee is added at checkout.'}` : `Ships from ${escapeAttr(bizIsland(biz))}. Delivered on ${escapeAttr(bizIsland(biz))}, or by boat to Malé. The store sets the delivery charge when it confirms your order.`)}</div>` : ''}${!DELIVERY_ON && !isRental && item.freeDelivery===false ? `<div class="ip-ship ip-pickup">${lineIcon('box')}<span><strong>Pickup only.</strong> You collect it from ${escapeAttr(biz?biz.name:'the seller')}; the pickup place shows in your order once they confirm it.</span></div>` : ''}
+          ${isLease(item) ? '' : DELIVERY_ON || isRental ? `<div class="ip-ship">⛴️ ${!DELIVERY_ON ? (isRental ? `Pick up from ${escapeAttr(biz?biz.name:'the seller')}` : `Pickup or the seller's own delivery. You arrange it with ${escapeAttr(biz?biz.name:'the seller')} after ordering.`) : isRental ? (item.rentalFulfillment==='pickup' ? `Pick up from ${escapeAttr(biz?biz.name:'the store')}` : `Delivered by ${escapeAttr(biz?biz.name:'the store')}`) : (isGreaterMale(bizIsland(biz)) ? `Ships from ${escapeAttr(bizIsland(biz))}. ${item.freeDelivery!==false?'Free delivery in Greater Malé zones; boat and island delivery is set by the store.':'Delivery fee is added at checkout.'}` : `Ships from ${escapeAttr(bizIsland(biz))}. Delivered on ${escapeAttr(bizIsland(biz))}, or by boat to Malé. The store sets the delivery charge when it confirms your order.`)}</div>` : ''}${!DELIVERY_ON && !isRental && item.freeDelivery===false ? `<div class="ip-ship ip-pickup">${lineIcon('box')}<span><strong>Pickup only.</strong> You collect it from ${escapeAttr(biz?biz.name:'the seller')}; the pickup place shows in your order once they confirm it.</span></div>` : ''}
         </div>
       </div>
       <div class="ip-lower">
@@ -18027,8 +18093,8 @@ function itemActionsHTML(item){
           ? `<button class="btn btn-primary" style="opacity:.5;" disabled>Booked until ${fmtDateShort(isoDateStr(bookedNow.end))}</button>`
           : isOutOfStock(item)
             ? `<button class="btn btn-primary" style="opacity:.5;" disabled>Not available to rent</button>`
-            : `<button class="btn btn-primary" onclick="openRentItem('${item.id}')">Rent this item</button>`}
-        <button class="btn btn-outline" style="margin-top:8px;" onclick="closeSheet(); openBookRentalItem('${item.id}')">Book for a future date</button>
+            : `<button class="btn btn-primary" onclick="openRentItem('${item.id}')">${isLease(item)?'Request a lease':'Rent this item'}</button>`}
+        ${isLease(item) ? '' : `<button class="btn btn-outline" style="margin-top:8px;" onclick="closeSheet(); openBookRentalItem('${item.id}')">Book for a future date</button>`}
       `) : ''}
     ${isAuction && !ended && auction ? `
       <div class="bid-bar">${bidInputHTML(auction)}<button class="btn btn-primary bid-go" onclick="askBid('${auction.id}')">Bid</button></div>
@@ -20342,7 +20408,8 @@ let _rentFeeTiming = 'upfront';
 function openRentItem(itemId){
   if(sb && !state.authed){ state.pendingItemAction = {type:'rent', itemId}; openSheet('signIn', {intent:'rent'}); return; }
   const it0 = DB.items.find(i=>i.id===itemId);
-  _rentDays = rentIsMonthly(it0) ? 30 : 1;
+  _rentDays = isLease(it0) ? 30 : 1;
+  _leaseStart = '';
   _rentWarning = null;
   _rentFeeTiming = 'upfront';
   openSheet('rentItem', itemId);
@@ -20369,8 +20436,7 @@ function changeRentDays(d){
   const item = DB.items.find(i=>i.id===state.sheetData);
   if(!item) return;
   const max = maxRentDaysAvailable(item.id);
-  const step = rentIsMonthly(item) ? 30 : 1;
-  const next = Math.max(step, _rentDays + d*step);
+  const next = Math.max(1, _rentDays + d);
   if(next > max){
     const start = nextBookingStart(item.id);
     _rentWarning = `This item is only available for ${max} more day${max===1?'':'s'} right now — someone already has it booked starting ${start?fmtDateShort(isoDateStr(start)):'soon'}.`;
@@ -20381,9 +20447,36 @@ function changeRentDays(d){
   refreshRentTotals();
 }
 function approveRentWarning(){ _rentWarning = null; render(); }
+let _leaseStart = '';
+function leaseSheetHTML(item){
+  const biz = DB.businesses.find(b=>b.id===item.businessId);
+  if(!_leaseStart || _leaseStart < todayISODate()) _leaseStart = todayISODate();
+  const max = isoDateStr(new Date(Date.now() + 180*864e5));
+  const adv = leaseAdvance(item), am = item.advanceMonths||1;
+  return `
+  <h2>Lease ${escapeAttr(item.name)}</h2>
+  <p class="muted" style="margin-bottom:14px;">${money(item.price)} a month · ${leaseLenAdj(item.leaseMonths)} · ${biz?escapeAttr(biz.name):''}</p>
+  <div class="field"><label for="lease_start">Move-in date</label>
+    <div class="dt-clip"><input id="lease_start" type="date" value="${_leaseStart}" min="${todayISODate()}" max="${max}" oninput="_leaseStart=this.value; const e=document.getElementById('lease_end_txt'); if(e&&this.value) e.textContent=leaseDate(addMonthsISO(this.value, ${item.leaseMonths}));"></div>
+    <p class="muted hint">Lease ends <strong id="lease_end_txt">${leaseDate(addMonthsISO(_leaseStart, item.leaseMonths))}</strong> (${leaseLenText(item.leaseMonths)}).</p></div>
+  <div class="glass card tight" style="margin-bottom:14px;">
+    <div class="row between"><span class="muted">First month</span><span>${money(item.price)}</span></div>
+    <div class="row between" style="margin-top:6px;"><span class="muted">Advance (${am} month${am>1?'s':''})</span><span>${money(adv)}</span></div>
+    <div class="divider"></div>
+    <div class="row between"><strong>Due now</strong><strong class="price" id="rent_total">${money(item.price + adv)}</strong></div>
+    <p class="muted" style="font-size:.8em; margin-top:8px;">Then ${money(item.price)} every month, paid to the landlord.</p>
+  </div>
+  <div class="glass card tight" style="margin-bottom:14px;">
+    <p class="muted handover-lbl" style="font-size:.78em; margin-bottom:4px;">${lineIcon('box')}<span>Viewing and keys</span></p>
+    <p style="font-size:.86em;">You'll see the address and can contact the landlord once they confirm your request.</p>
+  </div>
+  ${payChoiceHTML(biz, {title:'Cash to the landlord', sub:'Pay when you get the keys. The landlord marks it received'}, 'How will you pay the first month and advance?')}
+  <button class="btn btn-primary" style="margin-top:14px;" onclick="submitRentItem('${item.id}')">Request this lease</button>`;
+}
 function sheetRentItem(){
   const item = DB.items.find(i=>i.id===state.sheetData);
   if(!item) return `<h2>Item not found</h2>`;
+  if(isLease(item)) return leaseSheetHTML(item);
   const biz = DB.businesses.find(b=>b.id===item.businessId);
   const fulfillment = (!DELIVERY_ON || item.rentalFulfillment==='pickup') ? 'pickup' : 'deliver';
   const extraFee = DELIVERY_ON ? (item.extraDeliveryFee||0) : 0;
@@ -20396,8 +20489,7 @@ function sheetRentItem(){
   const canDeferFee = deposit>0;
   if(!canDeferFee) _rentFeeTiming = 'upfront';
   const isDeferred = canDeferFee && _rentFeeTiming==='on_return';
-  const rentCost = rentCostFor(item, _rentDays);
-  const mo = rentIsMonthly(item);
+  const rentCost = effectiveDailyRate(item)*_rentDays;
   const windows = itemBookingWindows(item.id);
   return `
   <h2>Rent ${item.name}</h2>
@@ -20407,10 +20499,11 @@ function sheetRentItem(){
     <p class="muted" style="font-size:.78em;">This item is already booked ${windows.map(w=>`${fmtDateShort(w.bk.requestedDate)}–${fmtDateShort(isoDateStr(w.end))}`).join(', ')} — renting for enough days to reach one of those dates won't be possible.</p>
   </div>` : ''}
   <div class="field">
-    <label>${mo ? 'How many months?' : 'How many days?'}</label>
+    <label>How many days?</label>
+    ${item.rentalRatePeriod==='month' ? `<p class="muted" style="font-size:.78em; margin-bottom:8px;">Charged at ${money(effectiveDailyRate(item))}/day (the monthly rate ÷30) for however many days you rent.</p>` : ''}
     <div class="row" style="gap:14px; align-items:center; justify-content:center;">
       <button class="btn btn-outline btn-sm" onclick="changeRentDays(-1)">−</button>
-      <strong id="rent_days_display" style="font-size:1.2em; min-width:30px; text-align:center;">${mo ? _rentDays/30 : _rentDays}</strong>
+      <strong id="rent_days_display" style="font-size:1.2em; min-width:30px; text-align:center;">${_rentDays}</strong>
       <button class="btn btn-outline btn-sm" onclick="changeRentDays(1)">+</button>
     </div>
   </div>
@@ -20429,7 +20522,7 @@ function sheetRentItem(){
     <p class="muted" style="font-size:.78em; margin-top:6px;">${isDeferred ? `Pay the ${monthlyRentCat(item.category)?'deposit / advance payment':'deposit'} now to secure it — the rental fee itself is due when you hand it back.` : 'Pay the rental fee and deposit together now.'}</p>
   </div>` : ''}
   <div class="glass card tight" style="margin-bottom:14px;">
-    <div class="row between"><span class="muted">Rental (<span id="rent_days_label">${rentLenText(_rentDays, mo)}</span>)</span><span id="rent_days_cost">${money(rentCost)}</span></div>
+    <div class="row between"><span class="muted">Rental (<span id="rent_days_label">${_rentDays}</span> day${_rentDays>1?'s':''})</span><span id="rent_days_cost">${money(rentCost)}</span></div>
     ${deposit?`<div class="row between" style="margin-top:6px;"><span class="muted">${monthlyRentCat(item.category)?'Deposit / advance payment':'Refundable deposit'}</span><span>${money(deposit)}</span></div>`:''}
     ${extraFee>0?`<div class="row between" style="margin-top:6px;"><span class="muted">Extra fee</span><span>${money(extraFee)}</span></div>`:''}
     <div class="divider"></div>
@@ -20454,12 +20547,12 @@ function sheetRentItem(){
 function refreshRentTotals(){
   const item = DB.items.find(i=>i.id===state.sheetData);
   if(!item) return;
-  const mo = rentIsMonthly(item);
-  const dd = document.getElementById('rent_days_display'); if(dd) dd.textContent = mo ? _rentDays/30 : _rentDays;
-  const dl = document.getElementById('rent_days_label'); if(dl) dl.textContent = rentLenText(_rentDays, mo);
+  const dd = document.getElementById('rent_days_display'); if(dd) dd.textContent = _rentDays;
+  const dl = document.getElementById('rent_days_label'); if(dl) dl.textContent = _rentDays;
   const extraFee = DELIVERY_ON ? (item.extraDeliveryFee||0) : 0;
   const deposit = item.rentalDeposit||0;
-  const rentCost = rentCostFor(item, _rentDays);
+  const dailyRate = effectiveDailyRate(item);
+  const rentCost = dailyRate*_rentDays;
   const isDeferred = deposit>0 && _rentFeeTiming==='on_return';
   document.getElementById('rent_days_cost').textContent = money(rentCost);
   document.getElementById('rent_total').textContent = isDeferred ? money(deposit+extraFee) : money(rentCost+deposit+extraFee);
@@ -20475,6 +20568,13 @@ async function submitRentItem(itemId){
   if(!item) return;
   if(sb && !state.authed){ openSheet('signIn'); return; }
   if(item.stock<1){ toast('No units available to rent right now','bad'); return; }
+  const lease = isLease(item);
+  if(lease){
+    _rentDays = 30; _rentFeeTiming = 'upfront';
+    const ls = val('lease_start') || _leaseStart;
+    if(!ls || ls < todayISODate()){ fieldErr('lease_start','Pick a move-in date from today'); return; }
+    _leaseStart = ls;
+  }
   // Instant renting has no date picker - it always starts today - so the window
   // it'd occupy is simply [today, today + _rentDays - 1]. Reuse the same overlap
   // check a booking request goes through, so a rental can never be placed across
@@ -20499,12 +20599,12 @@ async function submitRentItem(itemId){
   const biz = DB.businesses.find(b=>b.id===item.businessId);
   const extraFee = DELIVERY_ON ? (item.extraDeliveryFee||0) : 0;
   const deposit = item.rentalDeposit||0;
-  const rentCost = rentCostFor(item, _rentDays);
+  const rentCost = effectiveDailyRate(item)*_rentDays;
   // Deferring the rental fee to return time only makes sense when there's an
   // actual advance/deposit to collect now - otherwise nothing at all would be
   // due at checkout, which submitRentItem never allows regardless of what
   // _rentFeeTiming happens to still be set to from a previous item.
-  const isDeferred = deposit>0 && _rentFeeTiming==='on_return';
+  const isDeferred = !lease && deposit>0 && _rentFeeTiming==='on_return';
   const itemsTotal = isDeferred ? deposit : rentCost + deposit;
   const total = itemsTotal + extraFee;
   const order = {
@@ -20512,7 +20612,8 @@ async function submitRentItem(itemId){
     customerId: state.customerId, customerEmail: state.customerEmail,
     customerName: state.customerName, customerPhone: state.customerPhone||'',
     deliveryTargetType, receiverName, receiverPhone, receiverAddress, boatDepartureAt, pickupLocation,
-    items: [{itemId:item.id, name:`${item.name} (rental, ${rentLenText(_rentDays, rentIsMonthly(item))}${isDeferred?' · advance':''})`, price:itemsTotal, qty:1}],
+    items: [{itemId:item.id, name: lease ? `${item.name} (${leaseLenAdj(item.leaseMonths)} from ${leaseDate(_leaseStart)}, first month + ${item.advanceMonths||1} month${(item.advanceMonths||1)>1?'s':''} advance)` : `${item.name} (rental, ${_rentDays} day${_rentDays>1?'s':''}${isDeferred?' · advance':''})`, price:itemsTotal, qty:1}],
+    ...(lease ? { leaseMonths: item.leaseMonths, leaseStart: _leaseStart } : {}),
     itemsTotal, deliveryFee: 0, extraDeliveryFee: extraFee, total, zone:null,
     deliveryType: 'free',
     // The rental payment itself always goes straight to the renter (the store) -
@@ -22176,6 +22277,12 @@ function bizRentalStatusHTML(o){
   if(!o.rentalItemId || ['declined','cancelled'].includes(o.status) || ['refund_due','refunded'].includes(o.paymentStatus)) return '';
   const d = t => fmtDateShort(isoDateStr(new Date(t)));
   let cls, ic, text;
+  if(o.leaseMonths && !o.rentalReturnedAt){
+    const end = orderLeaseEnd(o), it = DB.items.find(i=>i.id===o.rentalItemId), rent = it ? ` · ${money(it.price)} a month` : '';
+    if(o.status==='delivered'){ cls = Date.now()>rentalDueBack(o) ? 'late' : 'out'; ic='repeat'; text = cls==='late' ? `<strong>Lease ended</strong> ${leaseDate(end)}. Mark it returned when the keys are back` : `<strong>Leased</strong> until <strong>${leaseDate(end)}</strong>${rent}`; }
+    else { cls='next'; ic='clock'; text = `<strong>Keys not handed over yet</strong> · ${orderRentLen(o)}`; }
+    return `<div class="cust-rent ${cls}">${lineIcon(ic)}<span>${text}</span></div>`;
+  }
   if(o.rentalReturnedAt){ cls='done'; ic='check'; text=`<strong>Returned</strong> on ${d(o.rentalReturnedAt)}`; }
   else if(o.status==='delivered'){
     const due = rentalDueBack(o), late = Date.now() > due;
@@ -22189,6 +22296,12 @@ function custRentalStatusHTML(o){
   const days = `${orderRentLen(o)}`;
   const d = t => fmtDateShort(isoDateStr(new Date(t)));
   let cls, ic, text;
+  if(o.leaseMonths && !o.rentalReturnedAt){
+    const end = orderLeaseEnd(o), it = DB.items.find(i=>i.id===o.rentalItemId), rent = it ? money(it.price) : 'the rent';
+    if(o.status==='delivered'){ cls = Date.now()>rentalDueBack(o) ? 'late' : 'out'; ic='repeat'; text = cls==='late' ? `<strong>Your lease ended</strong> ${leaseDate(end)}` : `<strong>Your lease</strong> runs to <strong>${leaseDate(end)}</strong> · pay ${rent} every month to ${escapeAttr(o.businessName||'the landlord')}`; }
+    else { cls='next'; ic='clock'; text = `<strong>Keys not handed over yet.</strong> ${orderRentLen(o)}`; }
+    return `<div class="cust-rent ${cls}">${lineIcon(ic)}<span>${text}</span></div>`;
+  }
   if(o.rentalReturnedAt){ cls='done'; ic='check'; text=`<strong>Returned</strong> on ${d(o.rentalReturnedAt)}. Thank you`; }
   else if(o.status==='delivered'){
     const due = rentalDueBack(o), late = Date.now() > due;
@@ -22273,7 +22386,7 @@ function itemLinkCardHTML(itemId, fallbackName, sub){
 // Store owner on their own rental's page: who has it now, since when and when
 // it's due back, plus rentals paid / waiting to be handed over; tapping one
 // opens the order (2026-12-11, the owner's ask).
-function rentalDueBack(o){ const from = o.rentalHandedAt || o.paidAt || o.createdAt; return from + (o.rentalDays||1) * 864e5; }
+function rentalDueBack(o){ const le = orderLeaseEnd(o); if(le){ const [y,m,d]=le.split('-').map(Number); return new Date(y,m-1,d,23,59).getTime(); } const from = o.rentalHandedAt || o.paidAt || o.createdAt; return from + (o.rentalDays||1) * 864e5; }
 function rentalOrdersOf(item){
   const live = DB.orders.filter(o=>o.rentalItemId===item.id && !o.rentalReturnedAt && !['declined','cancelled'].includes(o.status) && o.paymentStatus!=='refund_due' && o.paymentStatus!=='refunded');
   return { out: live.filter(o=>o.status==='delivered').sort((a,b)=>rentalDueBack(a)-rentalDueBack(b)),
