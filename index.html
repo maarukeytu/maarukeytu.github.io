@@ -8242,6 +8242,21 @@ function visitorName(uid, p){
   if(o) return o.customerName;
   const em = p && p.email; return em ? em.split('@')[0] : 'No name yet';
 }
+// When a visitor first came and was last seen, in Maldives time (2026-12-20, the owner's ask:
+// "Give the visit time"). Needs admin_new_visitors from 2026-12-20_visitor_times.sql; without
+// first_at it falls back to the day alone.
+function visitClock(iso){ try{ return new Date(iso).toLocaleTimeString('en-GB',{timeZone:'Indian/Maldives',hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s?([ap])m$/i,(m,a)=>' '+a.toUpperCase()+'M'); }catch(e){ return ''; } }
+function visitDayOf(iso){ try{ return new Date(iso).toLocaleDateString('en-CA',{timeZone:'Indian/Maldives'}); }catch(e){ return ''; } }
+function visitWhenText(r){
+  if(!r.first_at) return `First visit ${fmtDateShort(r.day)}`;
+  const fd = visitDayOf(r.first_at);
+  let t = `First visit ${fmtDateShort(fd)}, ${visitClock(r.first_at)}`;
+  if(r.last_at && new Date(r.last_at) - new Date(r.first_at) > 120000){
+    const ld = visitDayOf(r.last_at);
+    t += ` · last seen ${ld===fd ? '' : fmtDateShort(ld)+', '}${visitClock(r.last_at)}`;
+  }
+  return t;
+}
 function visitorPersonHTML(r){
   const uid = r.uid || r.user_id || null;
   const stores = visitorSellerStores(uid);
@@ -8249,10 +8264,10 @@ function visitorPersonHTML(r){
   const PLAT = { phone:'Phone', tablet:'Tablet', pc:'Computer' };
   if(!uid) return `<div class="vp-row guest"><span class="vp-av" aria-hidden="true">${lineIcon(r.platform==='pc'?'monitor':r.platform==='tablet'?'tablet':'phone')}</span>
     <span class="vp-main"><strong>Guest</strong><small>Not signed in · ${PLAT[r.platform]||'Phone'}${r.installed?' · Home Screen app':''}</small>
-    <small>First visit ${fmtDateShort(r.day)} · opened ${Number(r.opens||1)} time${Number(r.opens||1)===1?'':'s'}</small></span></div>`;
+    <small>${visitWhenText(r)}</small><small>Opened ${Number(r.opens||1)} time${Number(r.opens||1)===1?'':'s'}</small></span></div>`;
   const name = visitorName(uid, r);
   const tag = stores.length ? stores.map(b=>`<span class="vp-tag sell">${isPersonal(b)?'Personal seller':'Store'} · ${escapeAttr(b.name)}</span>`).join('') : `<span class="vp-tag buy">Buyer</span>`;
-  const when = r.day ? `First visit ${fmtDateShort(r.day)} · ${PLAT[r.platform]||'Phone'}` : (r.created_at || r.joined ? `Joined ${fmtDateShort(isoDateStr(new Date(r.created_at || r.joined)))}` : '');
+  const when = r.day ? `${visitWhenText(r)} · ${PLAT[r.platform]||'Phone'}` : (r.created_at || r.joined ? `Joined ${fmtDateShort(isoDateStr(new Date(r.created_at || r.joined)))}` : '');
   const phone = r.phone || '';
   return `<div class="vp-row"><span class="vp-av" aria-hidden="true">${escapeAttr((name[0]||'?').toUpperCase())}</span>
     <span class="vp-main"><strong>${escapeAttr(name)}</strong><span class="vp-tags">${tag}</span>
@@ -12140,10 +12155,13 @@ function toggleItemCatOther(sel){
 // wired as that select's own onchange handler - see itemCatFieldHTML() -
 // which is why the category field is placed above these fields in both Add
 // and Edit item.
+// Home & Living and Apartments & Houses rentals can be priced per month
+// (2026-12-20, the owner's ask: flats are rented by the month).
+function monthlyRentCat(c){ return c==='Home & Living' || c==='Apartments & Houses'; }
 function updateRentalFieldLabels(idPrefix){
   const catSel = document.getElementById(idPrefix+'_cat');
   if(!catSel) return;
-  const isHomeLiving = catSel.value === 'Home & Living';
+  const isHomeLiving = monthlyRentCat(catSel.value);
   const depositLabel = document.getElementById(idPrefix+'_rent_deposit_label');
   if(depositLabel) depositLabel.textContent = isHomeLiving ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)';
   const pickupLabel = document.getElementById(idPrefix+'_rent_pickup_location_label');
@@ -12156,7 +12174,9 @@ function updateRentalFieldLabels(idPrefix){
   if(periodTabs){
     periodTabs.style.display = isHomeLiving ? '' : 'none';
     if(!isHomeLiving) setRentRatePeriod(idPrefix, 'day');
+    else if(catSel.value==='Apartments & Houses' && catSel.dataset.lastCat!=='Apartments & Houses') setRentRatePeriod(idPrefix, 'month');
   }
+  catSel.dataset.lastCat = catSel.value;
 }
 // Lets a Home & Living rental's rate be typed as a monthly figure instead of
 // a daily one (a monthly rent makes far more sense for furniture, appliances,
@@ -12227,16 +12247,16 @@ function sheetAddItem(){
   <div id="rentalFields" class="hidden">
     <div class="field">
       <label id="i_rent_rate_label">Daily rate (MVR)</label>
-      <div class="tabs" id="i_rentPeriodTabs" style="margin-bottom:8px;${defaultCat==='Home & Living'?'':' display:none;'}">
+      <div class="tabs" id="i_rentPeriodTabs" style="margin-bottom:8px;${monthlyRentCat(defaultCat)?'':' display:none;'}">
         <button type="button" class="tab active" id="i_rentPeriodTabDay" style="flex:1; text-align:center;" onclick="setRentRatePeriod('i','day')">Daily</button>
         <button type="button" class="tab" id="i_rentPeriodTabMonth" style="flex:1; text-align:center;" onclick="setRentRatePeriod('i','month')">Monthly</button>
       </div>
       <input type="hidden" id="i_rent_rate_period" value="day">
       <input id="i_rent_rate" type="number" placeholder="0.00">
     </div>
-    <div class="field"><label id="i_rent_deposit_label">${defaultCat==='Home & Living' ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="i_rent_deposit" type="number" placeholder="0.00"></div>
+    <div class="field"><label id="i_rent_deposit_label">${monthlyRentCat(defaultCat) ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="i_rent_deposit" type="number" placeholder="0.00"></div>
     <div class="field"><label>Units available to rent</label><input id="i_rent_stock" type="number" placeholder="1"></div>
-    <div class="field"><label id="i_rent_pickup_location_label">${defaultCat==='Home & Living' ? 'Location' : 'Pickup location'}</label><input id="i_rent_pickup_location" value="${escapeAttr(storePickupDefault(currentBiz()))}" placeholder="Where renters should pick this up"></div>
+    <div class="field"><label id="i_rent_pickup_location_label">${monthlyRentCat(defaultCat) ? 'Location' : 'Pickup location'}</label><input id="i_rent_pickup_location" value="${escapeAttr(storePickupDefault(currentBiz()))}" placeholder="Where renters should pick this up"></div>
     <div class="field">
       <label>Is it available to rent right now?</label>
       <div class="tabs">
@@ -12342,7 +12362,7 @@ async function submitAddItem(){
   } else if(listingType==='rental'){
     price = Number(val('i_rent_rate')); stock = Number(val('i_rent_stock')||0);
     rentalDeposit = Number(val('i_rent_deposit')||0);
-    rentalRatePeriod = (cat==='Home & Living' && val('i_rent_rate_period')==='month') ? 'month' : 'day';
+    rentalRatePeriod = (monthlyRentCat(cat) && val('i_rent_rate_period')==='month') ? 'month' : 'day';
     if(!price || price<=0){ toast(rentalRatePeriod==='month'?'Enter a monthly rental rate':'Enter a daily rental rate','bad'); return; }
     if(!stock || stock<=0){ toast('Enter units available to rent','bad'); return; }
     // Pickup is the only fulfillment mode offered at creation time now (the
@@ -12422,7 +12442,7 @@ const BULK_COLUMNS = [
   ['extra_fee','Extra MVR charged on top for bulky items (optional)'],
   ['bid_increment','Auction only (required for auctions)'],
   ['auction_ends','Auction only (required): when bidding ends, YYYY-MM-DD HH:MM, 6 hours to 10 days from now'],
-  ['rent_period','Rental only: day or month (month only for Home & Living)'],
+  ['rent_period','Rental only: day or month (month only for Home & Living and Apartments & Houses)'],
   ['deposit','Rental only: refundable deposit (optional)'],
   ['pickup_location','Rental only: where renters pick it up (required for rentals)'],
   ['available_from','Rental only: YYYY-MM-DD if not available yet (optional)'],
@@ -12508,7 +12528,7 @@ function bulkBuildRow(data, line, bizId){
     const dep = bulkNum(g('deposit')); if(dep!=null && (isNaN(dep)||dep<0)) errors.push('Deposit must be a number, 0 or more'); else item.rentalDeposit = dep||0;
     const per = g('rent_period').toLowerCase();
     item.rentalRatePeriod = per.startsWith('month') ? 'month' : 'day';
-    if(item.rentalRatePeriod==='month' && cat!=='Home & Living'){ item.rentalRatePeriod='day'; warnings.push('Monthly rates are only for Home & Living, so this uses a daily rate'); }
+    if(item.rentalRatePeriod==='month' && !monthlyRentCat(cat)){ item.rentalRatePeriod='day'; warnings.push('Monthly rates are only for Home & Living and Apartments & Houses, so this uses a daily rate'); }
     if(price==null || isNaN(price) || price<=0) errors.push(`Rental needs a ${item.rentalRatePeriod==='month'?'monthly':'daily'} rate above 0`);
     if(stockN==null || isNaN(stockN) || stockN<=0) errors.push('Rental needs units available (1 or more)');
     item.pickupLocation = g('pickup_location'); if(!item.pickupLocation) errors.push('Rental needs a pickup location');
@@ -12966,14 +12986,14 @@ function sheetEditItem(){
   ${isRental? `
   <div class="field">
     <label id="e_rent_rate_label">${item.rentalRatePeriod==='month' ? 'Monthly rate (MVR)' : 'Daily rate (MVR)'}</label>
-    <div class="tabs" id="e_rentPeriodTabs" style="margin-bottom:8px;${item.category==='Home & Living'?'':' display:none;'}">
+    <div class="tabs" id="e_rentPeriodTabs" style="margin-bottom:8px;${monthlyRentCat(item.category)?'':' display:none;'}">
       <button type="button" class="tab ${item.rentalRatePeriod==='month'?'':'active'}" id="e_rentPeriodTabDay" style="flex:1; text-align:center;" onclick="setRentRatePeriod('e','day')">Daily</button>
       <button type="button" class="tab ${item.rentalRatePeriod==='month'?'active':''}" id="e_rentPeriodTabMonth" style="flex:1; text-align:center;" onclick="setRentRatePeriod('e','month')">Monthly</button>
     </div>
     <input type="hidden" id="e_rent_rate_period" value="${item.rentalRatePeriod==='month'?'month':'day'}">
     <input id="e_rent_rate" type="number" value="${item.price}">
   </div>
-  <div class="field"><label id="e_rent_deposit_label">${item.category==='Home & Living' ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="e_rent_deposit" type="number" value="${item.rentalDeposit||0}"></div>
+  <div class="field"><label id="e_rent_deposit_label">${monthlyRentCat(item.category) ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="e_rent_deposit" type="number" value="${item.rentalDeposit||0}"></div>
   <div class="field"><label>Units available to rent</label><input id="e_rent_stock" type="number" value="${item.stock}"></div>
   <div class="field"${DELIVERY_ON?'':' style="display:none;"'}>
     <label>How do renters get this item?</label>
@@ -12984,7 +13004,7 @@ function sheetEditItem(){
   </div>
   <input type="hidden" id="e_rent_fulfillment" value="${item.rentalFulfillment==='pickup'||!DELIVERY_ON?'pickup':'deliver'}">
   <div id="e_rentPickupFields" class="${item.rentalFulfillment==='pickup'||!DELIVERY_ON?'':'hidden'}">
-    <div class="field"><label id="e_rent_pickup_location_label">${item.category==='Home & Living' ? 'Location' : 'Pickup location'}</label><input id="e_rent_pickup_location" value="${escapeAttr(item.pickupLocation||storePickupDefault(DB.businesses.find(b=>b.id===item.businessId)))}" placeholder="Where renters should pick this up"></div>
+    <div class="field"><label id="e_rent_pickup_location_label">${monthlyRentCat(item.category) ? 'Location' : 'Pickup location'}</label><input id="e_rent_pickup_location" value="${escapeAttr(item.pickupLocation||storePickupDefault(DB.businesses.find(b=>b.id===item.businessId)))}" placeholder="Where renters should pick this up"></div>
   </div>
   <div id="e_rentDeliverFields" class="${item.rentalFulfillment==='pickup'||!DELIVERY_ON?'hidden':''}">
     <p class="muted" style="font-size:.78em; margin-bottom:10px;">Renters enter who to deliver to at checkout — you handle the delivery yourself.</p>
@@ -13066,7 +13086,7 @@ async function submitEditItem(itemId){
       if(!availableFrom){ fieldErr('e_available_from','Enter the date this item will be available from'); return; }
     }
     item.price = price; item.stock = stock; item.rentalDeposit = Number(val('e_rent_deposit')||0);
-    item.rentalRatePeriod = (item.category==='Home & Living' && val('e_rent_rate_period')==='month') ? 'month' : 'day';
+    item.rentalRatePeriod = (monthlyRentCat(item.category) && val('e_rent_rate_period')==='month') ? 'month' : 'day';
     item.rentalFulfillment = rentalFulfillment; item.pickupLocation = pickupLocation;
     item.rentalAvailability = rentalAvailability; item.availableFrom = availableFrom;
   } else if(item.listingType!=='auction'){
@@ -17798,11 +17818,11 @@ function itemDetailRowsHTML(item){
   if(isRental){
     const soon = isRentalSoon(item); const booked = !soon ? currentBookingBlock(item.id) : null;
     add(item.rentalRatePeriod==='month' ? 'Monthly rate' : 'Daily rate', money(item.price));
-    if(item.rentalDeposit) add(item.category==='Home & Living' ? 'Deposit / advance payment' : 'Refundable deposit', money(item.rentalDeposit));
+    if(item.rentalDeposit) add(monthlyRentCat(item.category) ? 'Deposit / advance payment' : 'Refundable deposit', money(item.rentalDeposit));
     add('Units to rent', item.stock!=null ? String(item.stock) : '');
     add('Availability', soon ? `Available from ${fmtDateShort(item.availableFrom)}` : booked ? `Booked until ${fmtDateShort(isoDateStr(booked.end))}` : isOutOfStock(item) ? 'Not available right now' : 'Available now');
     add('How you get it', item.rentalFulfillment==='pickup' ? 'Pick up from the store' : 'Delivered by the store');
-    if(item.rentalFulfillment==='pickup') add(item.category==='Home & Living' ? 'Location' : 'Pickup location', 'Shared once the seller confirms your order');
+    if(item.rentalFulfillment==='pickup') add(monthlyRentCat(item.category) ? 'Location' : 'Pickup location', 'Shared once the seller confirms your order');
   }
   if(isAuction && auction){
     add('Starting price', money(auction.startingPrice));
@@ -18046,7 +18066,7 @@ function sheetItemDetail(){
       <div class="divider"></div>
       ${soonRental?`<div class="row between"><span class="muted">Available from</span><span>${fmtDateShort(item.availableFrom)}</span></div><div class="divider"></div>`:''}
       ${bookedNow?`<div class="row between"><span class="muted">Booked until</span><span>${fmtDateShort(isoDateStr(bookedNow.end))}</span></div><div class="divider"></div>`:''}
-      ${item.rentalDeposit?`<div class="row between"><span class="muted">${item.category==='Home & Living'?'Deposit / advance payment':'Refundable deposit'}</span><span>${money(item.rentalDeposit)}</span></div><div class="divider"></div>`:''}
+      ${item.rentalDeposit?`<div class="row between"><span class="muted">${monthlyRentCat(item.category)?'Deposit / advance payment':'Refundable deposit'}</span><span>${money(item.rentalDeposit)}</span></div><div class="divider"></div>`:''}
     ` : !isAuction ? `
       <div class="row between"><span class="muted">Availability</span><span>${isOutOfStock(item)?'Out of stock':'In stock'}</span></div>
       <div class="divider"></div>` : `
@@ -20371,7 +20391,7 @@ function sheetRentItem(){
   const windows = itemBookingWindows(item.id);
   return `
   <h2>Rent ${item.name}</h2>
-  <p class="muted" style="margin-bottom:14px;">${money(item.price)}/${rentalRateSuffix(item)}${item.rentalDeposit?` + ${money(item.rentalDeposit)} ${item.category==='Home & Living'?'deposit / advance payment':'refundable deposit'}`:''} · ${biz?biz.name:''}</p>
+  <p class="muted" style="margin-bottom:14px;">${money(item.price)}/${rentalRateSuffix(item)}${item.rentalDeposit?` + ${money(item.rentalDeposit)} ${monthlyRentCat(item.category)?'deposit / advance payment':'refundable deposit'}`:''} · ${biz?biz.name:''}</p>
   ${windows.length ? `
   <div class="card tight" style="background:rgba(255,92,92,.08); margin-bottom:14px;">
     <p class="muted" style="font-size:.78em;">This item is already booked ${windows.map(w=>`${fmtDateShort(w.bk.requestedDate)}–${fmtDateShort(isoDateStr(w.end))}`).join(', ')} — renting for enough days to reach one of those dates won't be possible.</p>
@@ -20397,11 +20417,11 @@ function sheetRentItem(){
       <button type="button" class="tab ${isDeferred?'':'active'}" id="rentFeeTabUpfront" style="flex:1; text-align:center;" onclick="setRentFeeTiming('upfront')">Pay in full now</button>
       <button type="button" class="tab ${isDeferred?'active':''}" id="rentFeeTabReturn" style="flex:1; text-align:center;" onclick="setRentFeeTiming('on_return')">When I return it</button>
     </div>
-    <p class="muted" style="font-size:.78em; margin-top:6px;">${isDeferred ? `Pay the ${item.category==='Home & Living'?'deposit / advance payment':'deposit'} now to secure it — the rental fee itself is due when you hand it back.` : 'Pay the rental fee and deposit together now.'}</p>
+    <p class="muted" style="font-size:.78em; margin-top:6px;">${isDeferred ? `Pay the ${monthlyRentCat(item.category)?'deposit / advance payment':'deposit'} now to secure it — the rental fee itself is due when you hand it back.` : 'Pay the rental fee and deposit together now.'}</p>
   </div>` : ''}
   <div class="glass card tight" style="margin-bottom:14px;">
     <div class="row between"><span class="muted">Rental (<span id="rent_days_label">${_rentDays}</span> day${_rentDays>1?'s':''})</span><span id="rent_days_cost">${money(rentCost)}</span></div>
-    ${deposit?`<div class="row between" style="margin-top:6px;"><span class="muted">${item.category==='Home & Living'?'Deposit / advance payment':'Refundable deposit'}</span><span>${money(deposit)}</span></div>`:''}
+    ${deposit?`<div class="row between" style="margin-top:6px;"><span class="muted">${monthlyRentCat(item.category)?'Deposit / advance payment':'Refundable deposit'}</span><span>${money(deposit)}</span></div>`:''}
     ${extraFee>0?`<div class="row between" style="margin-top:6px;"><span class="muted">Extra fee</span><span>${money(extraFee)}</span></div>`:''}
     <div class="divider"></div>
     ${isDeferred ? `
@@ -20662,7 +20682,7 @@ function sheetBookRentalItem(){
   const rangeLabel = !_bookStartDate ? 'Tap a start date' : !_bookEndDate ? `${fmtDateShort(_bookStartDate)} · tap an end date, or tap it again for a single day` : days>1 ? `${days} days: ${fmtDateShort(_bookStartDate)} – ${fmtDateShort(_bookEndDate)}` : `1 day: ${fmtDateShort(_bookStartDate)}`;
   return `
   <h2>Book ${item.name}</h2>
-  <p class="muted" style="margin-bottom:14px;">${money(item.price)}/${rentalRateSuffix(item)}${item.rentalDeposit?` + ${money(item.rentalDeposit)} ${item.category==='Home & Living'?'deposit / advance payment':'refundable deposit'}`:''} · ${biz?biz.name:''}</p>
+  <p class="muted" style="margin-bottom:14px;">${money(item.price)}/${rentalRateSuffix(item)}${item.rentalDeposit?` + ${money(item.rentalDeposit)} ${monthlyRentCat(item.category)?'deposit / advance payment':'refundable deposit'}`:''} · ${biz?biz.name:''}</p>
   ${soon ? `
   <div class="card tight" style="background:rgba(255,207,92,.1); margin-bottom:14px;">
     <p style="font-size:.85em;">Not available to rent yet — expected from <strong>${fmtDateShort(item.availableFrom)}</strong>. Send a booking request and ${biz?biz.name:'the store'} will confirm it and let you know if there's a booking charge to hold it.</p>
