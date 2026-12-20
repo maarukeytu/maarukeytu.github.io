@@ -8242,6 +8242,21 @@ function visitorName(uid, p){
   if(o) return o.customerName;
   const em = p && p.email; return em ? em.split('@')[0] : 'No name yet';
 }
+// When a visitor first came and was last seen, in Maldives time (2026-12-20, the owner's ask:
+// "Give the visit time"). Needs admin_new_visitors from 2026-12-20_visitor_times.sql; without
+// first_at it falls back to the day alone.
+function visitClock(iso){ try{ return new Date(iso).toLocaleTimeString('en-GB',{timeZone:'Indian/Maldives',hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s?([ap])m$/i,(m,a)=>' '+a.toUpperCase()+'M'); }catch(e){ return ''; } }
+function visitDayOf(iso){ try{ return new Date(iso).toLocaleDateString('en-CA',{timeZone:'Indian/Maldives'}); }catch(e){ return ''; } }
+function visitWhenText(r){
+  if(!r.first_at) return `First visit ${fmtDateShort(r.day)}`;
+  const fd = visitDayOf(r.first_at);
+  let t = `First visit ${fmtDateShort(fd)}, ${visitClock(r.first_at)}`;
+  if(r.last_at && new Date(r.last_at) - new Date(r.first_at) > 120000){
+    const ld = visitDayOf(r.last_at);
+    t += ` · last seen ${ld===fd ? '' : fmtDateShort(ld)+', '}${visitClock(r.last_at)}`;
+  }
+  return t;
+}
 function visitorPersonHTML(r){
   const uid = r.uid || r.user_id || null;
   const stores = visitorSellerStores(uid);
@@ -8249,10 +8264,10 @@ function visitorPersonHTML(r){
   const PLAT = { phone:'Phone', tablet:'Tablet', pc:'Computer' };
   if(!uid) return `<div class="vp-row guest"><span class="vp-av" aria-hidden="true">${lineIcon(r.platform==='pc'?'monitor':r.platform==='tablet'?'tablet':'phone')}</span>
     <span class="vp-main"><strong>Guest</strong><small>Not signed in · ${PLAT[r.platform]||'Phone'}${r.installed?' · Home Screen app':''}</small>
-    <small>First visit ${fmtDateShort(r.day)} · opened ${Number(r.opens||1)} time${Number(r.opens||1)===1?'':'s'}</small></span></div>`;
+    <small>${visitWhenText(r)}</small><small>Opened ${Number(r.opens||1)} time${Number(r.opens||1)===1?'':'s'}</small></span></div>`;
   const name = visitorName(uid, r);
   const tag = stores.length ? stores.map(b=>`<span class="vp-tag sell">${isPersonal(b)?'Personal seller':'Store'} · ${escapeAttr(b.name)}</span>`).join('') : `<span class="vp-tag buy">Buyer</span>`;
-  const when = r.day ? `First visit ${fmtDateShort(r.day)} · ${PLAT[r.platform]||'Phone'}` : (r.created_at || r.joined ? `Joined ${fmtDateShort(isoDateStr(new Date(r.created_at || r.joined)))}` : '');
+  const when = r.day ? `${visitWhenText(r)} · ${PLAT[r.platform]||'Phone'}` : (r.created_at || r.joined ? `Joined ${fmtDateShort(isoDateStr(new Date(r.created_at || r.joined)))}` : '');
   const phone = r.phone || '';
   return `<div class="vp-row"><span class="vp-av" aria-hidden="true">${escapeAttr((name[0]||'?').toUpperCase())}</span>
     <span class="vp-main"><strong>${escapeAttr(name)}</strong><span class="vp-tags">${tag}</span>
