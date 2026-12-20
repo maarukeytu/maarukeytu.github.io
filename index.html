@@ -2850,6 +2850,8 @@
   .vp-link-row .btn svg.li{width:16px; height:16px;}
   .vp-head{margin:-4px 0 6px;}
   .vp-tabs{margin:10px 0 4px;}
+  .vp-tabs .chip{padding-left:4px; padding-right:4px; min-width:0;}
+  .vp-count{display:inline-block; vertical-align:middle; font-size:.6em; padding:2px 10px; border-radius:999px; background:rgba(201,150,46,.2); color:#6E500E; margin-left:4px;}
   .vp-search{margin:10px 0 4px; width:100%;}
   .vp-list{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
   .vp-row{display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.8); border:1px solid rgba(138,101,18,.14);}
@@ -8263,20 +8265,23 @@ function visitorPeopleHTML(){
   const users = v.users || [];
   const isSeller = u => visitorSellerStores(u.user_id).length > 0;
   const sellers = users.filter(isSeller), buyers = users.filter(u=>!isSeller(u));
+  const since = Date.now() - v.days*864e5;
+  const newAcc = users.filter(u=>u.created_at && new Date(u.created_at).getTime() >= since);
   const nl = v.newList || [];
-  const tabs = [['new','New', v.newList ? nl.length : null],['all','All users', v.users ? users.length : null],['sellers','Sellers', v.users ? sellers.length : null],['buyers','Buyers', v.users ? buyers.length : null]];
+  const tabs = [['new','Visitors', v.newList ? nl.length : null],['accounts','Joined', v.users ? newAcc.length : null],['all','All', v.users ? users.length : null],['sellers','Sellers', v.users ? sellers.length : null],['buyers','Buyers', v.users ? buyers.length : null]];
+  const curN = (tabs.find(t=>t[0]===v.tab)||[])[2];
   const q = (v.q||'').trim().toLowerCase();
   const match = r => !q || [visitorName(r.uid||r.user_id, r), r.phone, r.email, ...visitorSellerStores(r.uid||r.user_id).map(b=>b.name)].some(x=>String(x||'').toLowerCase().includes(q));
   let list, err = '', empty = '';
   if(v.tab === 'new'){ list = nl.filter(r=> !q || (r.uid && match(r))); err = v.newErr; empty = `No new visitors in the last ${v.days} days`; }
-  else { list = v.tab==='sellers' ? sellers : v.tab==='buyers' ? buyers : users; list = list.filter(match); err = v.usersErr; empty = q ? 'Nobody matches' : 'No accounts yet'; }
+  else { list = v.tab==='sellers' ? sellers : v.tab==='buyers' ? buyers : v.tab==='accounts' ? newAcc : users; list = list.filter(match); err = v.usersErr; empty = q ? 'Nobody matches' : v.tab==='accounts' ? `No new accounts in the last ${v.days} days` : 'No accounts yet'; }
   const signedNew = nl.filter(r=>r.uid).length;
   const shown = v.shown || 60;
   return `<div class="vp-head"><button class="link-btn" onclick="visitorsBack()">‹ App visits</button></div>
-    <h2>${v.tab==='new' ? 'New visitors' : v.tab==='sellers' ? 'Sellers' : v.tab==='buyers' ? 'Buyers' : 'All users'}</h2>
-    <p class="muted av-lede">${v.tab==='new' ? `First time on Viyafaari in the last ${v.days} days${v.newList ? ` · ${signedNew} signed in, ${nl.length-signedNew} guest${nl.length-signedNew===1?'':'s'}` : ''}.` : v.tab==='sellers' ? 'Accounts with a store or a personal seller profile.' : v.tab==='buyers' ? 'Accounts without a store.' : 'Every account on Viyafaari, newest first.'}</p>
-    <div class="chips-row vp-tabs" role="tablist">${tabs.map(([k,l,n])=>`<button class="chip${v.tab===k?' active':''}" role="tab" aria-selected="${v.tab===k}" onclick="_visits.tab='${k}'; _visits.shown=60; render();">${l}${n!=null?` <span class="chip-n">${n}</span>`:''}</button>`).join('')}</div>
-    ${v.tab==='new' ? `<div class="chips-row av-range" role="group" aria-label="Period">${[7,30,90].map(n=>`<button class="chip${v.days===n?' active':''}" aria-pressed="${v.days===n}" onclick="_visits.days=${n}; openVisitorPeople(); openAppVisits(${n});">${n} days</button>`).join('')}</div>` : ''}
+    <h2>${v.tab==='new' ? 'New visitors' : v.tab==='accounts' ? 'New accounts' : v.tab==='sellers' ? 'Sellers' : v.tab==='buyers' ? 'Buyers' : 'All users'}${curN!=null ? ` <span class="vp-count">${curN}</span>` : ''}</h2>
+    <p class="muted av-lede">${v.tab==='new' ? `First time on Viyafaari in the last ${v.days} days${v.newList ? ` · ${signedNew} signed in, ${nl.length-signedNew} guest${nl.length-signedNew===1?'':'s'}` : ''}.` : v.tab==='accounts' ? `Accounts made in the last ${v.days} days, newest first.` : v.tab==='sellers' ? 'Accounts with a store or a personal seller profile.' : v.tab==='buyers' ? 'Accounts without a store.' : 'Every account on Viyafaari, newest first.'}</p>
+    <div class="chips-row vp-tabs" role="tablist">${tabs.map(([k,l,n])=>`<button class="chip${v.tab===k?' active':''}" role="tab" aria-selected="${v.tab===k}" onclick="_visits.tab='${k}'; _visits.shown=60; render();">${l}</button>`).join('')}</div>
+    ${v.tab==='new' || v.tab==='accounts' ? `<div class="chips-row av-range" role="group" aria-label="Period">${[7,30,90].map(n=>`<button class="chip${v.days===n?' active':''}" aria-pressed="${v.days===n}" onclick="_visits.days=${n}; openVisitorPeople(); openAppVisits(${n});">${n} days</button>`).join('')}</div>` : ''}
     <input type="search" class="adm-search vp-search" id="vpQ" aria-label="Search people" placeholder="Search name, phone, email or store…" value="${escapeAttr(v.q||'')}" oninput="_visits.q=this.value; _visits.shown=60; render();">
     ${err ? `<div class="card card-warn" style="margin-top:12px;"><p>${err}</p></div>` : (v.peopleLoading && !list.length) ? '<p class="muted" style="margin:24px 0;">Loading…</p>' :
       `<div class="vp-list">${list.length ? list.slice(0,shown).map(visitorPersonHTML).join('') : `<div class="empty"><span class="ic">${lineIcon('user')}</span>${empty}</div>`}</div>
@@ -8306,7 +8311,7 @@ function sheetAdminVisits(){
       ${tile(nf(d.visits), 'Times opened', `${d.unique_visitors ? (d.visits/d.unique_visitors).toFixed(1) : '0'} per visitor`)}
       <button class="adm-kpi av-kpi av-tap" onclick="openVisitorPeople('new')"><span class="ak-l">New visitors</span><strong>${nf(d.new_visitors)}</strong><span class="ak-s">See who ›</span></button>
       ${tile(nf(d.unique_people), 'Signed-in people', 'with an account')}
-      ${tile(nf(d.new_accounts), 'New accounts', `in the last ${d.days} days`)}
+      <button class="adm-kpi av-kpi av-tap" onclick="openVisitorPeople('accounts')"><span class="ak-l">New accounts</span><strong>${nf(d.new_accounts)}</strong><span class="ak-s">See who ›</span></button>
     </div>
     <div class="adm-sec av-chart-sec"><div class="row between"><h3>Visitors per day</h3>
       <span class="av-legend"><i class="lg-ret"></i>Returning <i class="lg-new"></i>New</span></div>
