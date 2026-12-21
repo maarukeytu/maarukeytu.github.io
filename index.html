@@ -3918,6 +3918,8 @@ body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
 @keyframes vwName{to{max-width:300px;}}
 .vw-sp-sea{position:absolute; left:0; right:0; bottom:0; width:100%; height:22vh; animation:vwSeaIn 1.2s ease .3s both;}
 @keyframes vwSeaIn{from{opacity:0; transform:translateY(30px);} to{opacity:1; transform:none;}}
+.splash.vw.sp-out .vw-sp-mark, .splash.vw.sp-out .vw-sp-sea{animation:none !important;}
+.splash.vw.sp-out .vw-sp-name{animation:none !important; max-width:300px;}
 .splash.vw.sp-out{-webkit-mask:none !important; mask:none !important; animation:vwWipe .75s cubic-bezier(.7,0,.25,1) forwards !important;}
 @keyframes vwWipe{from{clip-path:polygon(0% 0, 140% 0, 140% 100%, -40% 100%);} to{clip-path:polygon(140% 0, 140% 0, 140% 100%, 100% 100%);}}
 @media (prefers-reduced-motion:reduce){ .vw-sp-mark, .vw-sp-sea{animation:none;} .vw-sp-name{animation:none; max-width:none;} }
@@ -7645,6 +7647,7 @@ function viewShuffle(list, salt){
   const key = x=>(lead && x && x.id && lead.has(x.id)) ? 0 : 1;
   return list.slice().sort((a,b)=>(key(a)-key(b)) || (seededRank(String(a.id||a),seed)-seededRank(String(b.id||b),seed)));
 }
+const SPLASH_MIN_MS = 2300; let _splashHold = 0;
 const _SPLASH_HTML = (document.querySelector('#app .splash') || {}).outerHTML || '<div class="splash"></div>';
 // Redraws wait while a finger is on the screen (2026-12-13, the owner's report:
 // after going back to Home, tapping an item sometimes did nothing). A redraw
@@ -7766,6 +7769,11 @@ function render(){
     if(vk !== _lastViewKey){ if(state.role==='customer' && state.screen==='custHome' && !state.adminMode){ const hk = vk; if(hk !== _lastHomeKey){ _homeSeed = (Math.random()*4294967296)>>>0; _lastHomeKey = hk; _deskShown = DESK_GRID_STEP; _homeShown = 0; _homeOrder = null; _homeScrollY = 0; } } _lastViewKey = vk; }
     if(_itemsPartial && _homeLead && _homeLeadSeed === null && storageReady) _homeLeadSeed = _homeSeed; }
   if(!storageReady){ if(!app.querySelector('.splash')) app.innerHTML = _SPLASH_HTML; return; }
+  // Keep the opening screen until the name has fully slid out (about 1.8 s
+  // after the page opened), so it never leaves before the name is read.
+  if(app.querySelector('.splash.vw') && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const wait = SPLASH_MIN_MS - performance.now();
+    if(wait > 0){ if(!_splashHold) _splashHold = setTimeout(()=>{ _splashHold = 0; render(); }, wait); return; } }
   // The welcome screen bursts open from the centre to show the app: a copy of
   // it sits on top while a hole grows from the logo outwards (CSS .sp-out).
   { const sp = app.querySelector('.splash');
