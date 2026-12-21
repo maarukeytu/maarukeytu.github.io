@@ -3899,19 +3899,128 @@ body .topbar.glass.tb-swirl, body:not(.site-desk) .topbar.glass.tb-swirl{backgro
 .qa-t{font-size:10.5px; font-weight:600; line-height:1.1; white-space:nowrap;}
 @media (min-width:1024px){ .qa{min-width:76px;} .qa:hover{background:rgba(227,181,82,.14);} }
 body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
+
+/* ===== Welcome, sign-in and sign-up: "Gold ribbons" (2026-12-21, the owner's screen recording) =====
+   Opening screen: a solid deep bronze ground; the logo spins in, then the name slides out
+   beside it; gold ribbons rest at the bottom; it leaves with a diagonal wipe.
+   Sign in / sign up: full screen on phones (a centred 440px card on bigger screens). The top
+   is dark bronze with stacked gold ribbons, a big thin Poiret One title and a short line; the
+   white form rises under a curved edge; fields are underlined with a gold icon. Create account
+   glides the ribbons up into the corner on a lighter gold ground. Wins over every earlier
+   sign-in / opening-screen rule. */
+.splash.vw{background:linear-gradient(170deg, #2E2209 0%, #1E1606 60%, #160F04 100%) !important; color:#FBE9BE !important;}
+.vw-sp-row{position:relative; z-index:1; display:flex; align-items:center; justify-content:center; margin-top:-6vh;}
+.vw-sp-mark{width:68px; height:68px; flex:none; filter:drop-shadow(0 8px 22px rgba(227,181,82,.35)); animation:vwSpin 1s cubic-bezier(.2,.8,.2,1) both;}
+.vw-sp-mark svg{width:100%; height:100%; display:block;}
+@keyframes vwSpin{0%{opacity:0; transform:rotate(-200deg) scale(.25);} 70%{opacity:1;} 100%{opacity:1; transform:none;}}
+.vw-sp-name{overflow:hidden; white-space:nowrap; max-width:0; animation:vwName .8s cubic-bezier(.6,0,.2,1) .95s forwards;}
+.vw-sp-name span{display:inline-block; padding-left:12px; font-family:'Poiret One', 'Sora', sans-serif; font-size:clamp(34px, 10vw, 46px); line-height:1; letter-spacing:.05em; color:#FBE9BE; -webkit-text-stroke:.6px #FBE9BE;}
+@keyframes vwName{to{max-width:300px;}}
+.vw-sp-sea{position:absolute; left:0; right:0; bottom:0; width:100%; height:22vh; animation:vwSeaIn 1.2s ease .3s both;}
+@keyframes vwSeaIn{from{opacity:0; transform:translateY(30px);} to{opacity:1; transform:none;}}
+.splash.vw.sp-out{-webkit-mask:none !important; mask:none !important; animation:vwWipe .75s cubic-bezier(.7,0,.25,1) forwards !important;}
+@keyframes vwWipe{from{clip-path:polygon(0% 0, 140% 0, 140% 100%, -40% 100%);} to{clip-path:polygon(140% 0, 140% 0, 140% 100%, 100% 100%);}}
+@media (prefers-reduced-motion:reduce){ .vw-sp-mark, .vw-sp-sea{animation:none;} .vw-sp-name{animation:none; max-width:none;} }
+
+.vw-sr{position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0 !important;}
+.sheet-wrap.auth-wrap{padding:0 !important; align-items:stretch !important;}
+.auth-wrap .sheet.glass.auth-sheet{display:flex !important; flex-direction:column; grid-template-columns:none; width:100%; max-width:none; height:100%; max-height:none; border-radius:0; background:#fff; overflow-x:hidden; overflow-y:auto; box-shadow:none;}
+.auth-sheet .sheet-close{top:calc(12px + env(safe-area-inset-top)) !important; right:14px !important; z-index:3; background:rgba(255,255,255,.12); color:#FBE9BE; border:1px solid rgba(251,233,190,.3);}
+.vw-art{position:relative; flex:0 0 auto; height:clamp(300px, 46vh, 380px) !important; min-height:0 !important; overflow:hidden; color:#fff; isolation:isolate;
+  background:linear-gradient(180deg, #2A1F08 0%, #1C1405 100%); transition:background .6s ease;}
+.vw-art.vw-up{background:linear-gradient(165deg, #8A6512 0%, #6E500E 100%); height:clamp(260px, 38vh, 320px) !important;}
+.vw-art::after{content:none !important;}
+.vw-art.has-photo{background:linear-gradient(180deg, rgba(28,20,5,.55), rgba(28,20,5,.75)), var(--aa-img) center / cover no-repeat;}
+.vw-waves{position:absolute; left:0; top:0; width:100%; height:78%; z-index:-1;}
+.vw-rib{transform-origin:100% 0; transition:transform .8s cubic-bezier(.6,0,.2,1);}
+.vw-up .vw-rib{transform:translate(16px,-64px) rotate(-10deg) scale(.6);}
+.vw-up .vw-waves{height:100%;}
+.vw-top{position:absolute; left:20px; right:64px; top:calc(16px + env(safe-area-inset-top)); display:flex; align-items:center; min-height:36px;}
+.vw-brand{display:flex; align-items:center; gap:9px; font-family:'Poiret One', 'Sora', sans-serif; font-size:21px; letter-spacing:.05em; color:#FBE9BE; -webkit-text-stroke:.4px #FBE9BE;}
+.vw-logo{width:30px; height:30px; display:inline-flex;}
+.vw-logo svg{width:100%; height:100%;}
+.vw-back{display:inline-flex; align-items:center; gap:6px; border:0; background:none; color:#fff; font-weight:600; font-size:.98em; padding:8px 8px 8px 0; cursor:pointer;}
+.vw-back svg{width:18px; height:18px;}
+.vw-words{position:absolute; left:24px; right:24px; bottom:46px;}
+.vw-up .vw-words{bottom:40px;}
+.vw-title{font-family:'Poiret One', 'Sora', sans-serif; font-size:clamp(36px, 10.5vw, 46px); line-height:1.08; letter-spacing:.02em; color:#fff; -webkit-text-stroke:.35px #fff; text-shadow:0 4px 22px rgba(0,0,0,.25);}
+.vw-title span{display:block;}
+.vw-title span + span{margin-top:2px;}
+.vw-sub{margin-top:8px; font-size:.95em; color:rgba(255,246,218,.78); letter-spacing:.01em;}
+.vw-edge{position:absolute; left:0; bottom:-1px; width:100%; height:38px; display:block;}
+.vw-art .aa-words, .vw-art .aa-scene, .vw-art .aa-bubbles, .vw-art .aa-glow{display:none !important;}
+
+.auth-wrap .auth-form{position:relative; flex:1 0 auto; margin:0 !important; border-radius:0 !important; box-shadow:none !important; background:#fff;
+  padding:14px 24px calc(24px + env(safe-area-inset-bottom)) !important; display:block !important;}
+.auth-wrap .vw-up + .auth-form{margin-top:-26px !important; border-radius:28px 28px 0 0 !important; padding-top:26px !important;}
+.auth-wrap .auth-form::before{display:none !important;}
+.auth-wrap .auth-lede{margin:0 0 12px; font-size:.92em; color:var(--ink-600);}
+.auth-wrap .auth-form .field{margin-bottom:6px !important;}
+.auth-wrap .auth-input, .auth-wrap .auth-form .field-icon-input{position:relative; display:flex; align-items:center; border:0 !important; background:none !important; box-shadow:none !important; border-radius:0 !important;}
+.auth-wrap .auth-input input, .auth-wrap .auth-form .field-icon-input input{height:52px !important; padding:0 44px 0 40px !important; border:0 !important; border-bottom:1px solid #E7DFCC !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; font-size:max(16px, 1em);}
+.auth-wrap .auth-input input:focus, .auth-wrap .auth-form .field-icon-input input:focus{border-bottom:2px solid #8A6512 !important; outline:none;}
+.auth-wrap .ai-ic, .auth-wrap .auth-form .fi-icon{position:absolute; left:4px; top:50%; transform:translateY(-50%); color:#8A6512 !important; display:inline-flex; pointer-events:none;}
+.auth-wrap .ai-eye, .auth-wrap .auth-form .fi-eye{position:absolute; right:0; top:50%; transform:translateY(-50%);}
+.auth-wrap .f-bad input{border-bottom-color:#C0392B !important;}
+.auth-wrap .auth-field label:not(.vw-sr){font-size:.8em; font-weight:700; color:var(--ink-600); margin:8px 0 0;}
+.vw-row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 16px;}
+.vw-row .auth-keep{margin:0; font-size:.9em; color:var(--ink-600);}
+.vw-row .auth-forgot{font-size:.9em; font-weight:700; color:#6E500E; padding:4px 0; white-space:nowrap;}
+.auth-wrap .btn.auth-go{display:block; width:100%; height:52px; margin-top:12px; border-radius:14px; font-size:1.04em; font-weight:800; letter-spacing:.01em;
+  background:linear-gradient(180deg, #9C7418 0%, #7A5A12 100%) !important; color:#fff !important; border:0; box-shadow:0 12px 24px -12px rgba(110,80,14,.7);}
+.auth-wrap .btn.auth-go:active{transform:scale(.98);}
+.vw-switch{margin:18px 0 0; text-align:center; font-size:.94em; color:var(--ink-600);}
+.vw-switch .link-btn{font-weight:800; color:#6E500E; padding:4px 2px;}
+.vw-iam{display:block; font-size:.82em; color:var(--ink-600); font-weight:700; margin:14px 0 8px;}
+.auth-wrap .role-tiles{margin-bottom:12px;}
+.auth-wrap .role-tile{flex-direction:row; justify-content:center; gap:8px; padding:10px 12px; min-height:0; border-radius:12px;}
+.auth-wrap .role-tile.active{background:#FBF3DF; color:#6E500E; border-color:#C9962E;}
+.auth-wrap .policy-box{margin:6px 0 4px; padding:10px 12px; font-size:.86em;}
+
+/* entrance: once per opening; signIn <-> signUp glides the ribbons from the other page */
+.vw-enter .vw-rib{animation:vwRibIn 1s cubic-bezier(.2,.8,.2,1) both;}
+@keyframes vwRibIn{from{transform:translate(-60px,-40px) rotate(6deg); opacity:0;} to{transform:none; opacity:1;}}
+.vw-enter.vw-up .vw-rib{animation-name:vwRibInUp;}
+@keyframes vwRibInUp{from{transform:translate(40px,-120px) rotate(-10deg) scale(.6); opacity:0;} to{transform:translate(16px,-64px) rotate(-10deg) scale(.6); opacity:1;}}
+.vw-from-in .vw-rib{animation:vwRibToUp .8s cubic-bezier(.6,0,.2,1) both;}
+@keyframes vwRibToUp{from{transform:none;} to{transform:translate(16px,-64px) rotate(-10deg) scale(.6);}}
+.vw-from-up .vw-rib{animation:vwRibToIn .8s cubic-bezier(.6,0,.2,1) both;}
+@keyframes vwRibToIn{from{transform:translate(16px,-64px) rotate(-10deg) scale(.6);} to{transform:none;}}
+.vw-from-in::before, .vw-from-up::before{content:""; position:absolute; inset:0; z-index:-2; pointer-events:none; animation:vwFade .8s ease both;}
+.vw-from-in::before{background:linear-gradient(180deg, #2A1F08 0%, #1C1405 100%);}
+.vw-from-up::before{background:linear-gradient(165deg, #8A6512 0%, #6E500E 100%);}
+@keyframes vwFade{to{opacity:0;}}
+.vw-enter .vw-words, .vw-from-in .vw-words, .vw-from-up .vw-words{animation:vwRise .7s cubic-bezier(.2,.8,.2,1) .25s both;}
+.vw-enter .vw-top{animation:vwRise .6s ease .1s both;}
+@keyframes vwRise{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;}}
+.vw-enter + .auth-form, .vw-from-in + .auth-form, .vw-from-up + .auth-form{animation:vwFormIn .6s cubic-bezier(.2,.8,.2,1) .15s both !important;}
+@keyframes vwFormIn{from{opacity:0; transform:translateY(24px);} to{opacity:1; transform:none;}}
+.auth-wrap.show .auth-form{animation:none;}
+.auth-wrap.show .vw-enter + .auth-form, .auth-wrap.show .vw-from-in + .auth-form, .auth-wrap.show .vw-from-up + .auth-form{animation:vwFormIn .6s cubic-bezier(.2,.8,.2,1) .15s both !important;}
+@media (prefers-reduced-motion:reduce){
+  .vw-art, .vw-art *, .vw-art + .auth-form{animation:none !important; transition:none !important;}
+}
+/* Bigger screens: the same page as a centred card */
+@media (min-width:640px){
+  .sheet-wrap.auth-wrap{padding:24px !important; align-items:center !important; justify-content:center;}
+  .auth-wrap .sheet.glass.auth-sheet{width:min(440px, 100%) !important; height:auto; max-height:calc(100vh - 48px) !important; border-radius:28px; box-shadow:0 40px 100px rgba(28,20,5,.45);}
+  .vw-art{height:300px !important;} .vw-art.vw-up{height:250px !important;}
+  .vw-top{top:18px;}
+  .auth-sheet .sheet-close{top:14px !important;}
+  .auth-wrap .auth-form{padding:14px 32px 28px !important;}
+}
+@media (max-height:700px){ .vw-art{height:270px !important;} .vw-art.vw-up{height:220px !important;} }
 </style>
 </head>
 <body>
 
 <div class="toast-wrap" id="toastWrap"><div id="toast" class="toast"></div></div>
-<div id="app"><div class="splash" role="status" aria-label="Opening Viyafaari">
-  <div class="sp-mid">
-    <div class="sp-ripple" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="sp-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 52H38L50 76L62 52H76L56 81H44Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><span class="sp-shine"></span></div>
-    <div class="sp-name">Viyafaari<span>.app</span></div>
-    <div class="sp-tag">The market of every island</div>
+<div id="app"><div class="splash vw" role="status" aria-label="Opening Viyafaari">
+  <div class="vw-sp-row">
+    <div class="vw-sp-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="22" y="17" width="56" height="4" rx="2" fill="#FBE3A0"/><path d="M24 20H37L32 38V40A9 9 0 0 1 14 40V38Z" fill="#E3B552"/><path d="M37 20H50V40A9 9 0 0 1 32 40V38Z" fill="#FFF4D8"/><path d="M50 20H63L68 38V40A9 9 0 0 1 50 40Z" fill="#E3B552"/><path d="M63 20H76L86 38V40A9 9 0 0 1 68 40V38Z" fill="#FFF4D8"/><path d="M14 38.2H86" stroke="#1C1406" stroke-opacity=".18" stroke-width="1.4"/><path d="M24 52H38L50 76L62 52H76L56 81H44Z" fill="#E8BC5A"/><path d="M20 86q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#F7DC94" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg></div>
+    <div class="vw-sp-name" aria-hidden="true"><span>Viyafaari</span></div>
   </div>
-  <svg class="sp-sea" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path class="w1" d="M0 60 Q75 35 150 60 T300 60 T450 60 T600 60 T750 60 T900 60 T1050 60 T1200 60 T1350 60 T1500 60 T1650 60 T1800 60 T1950 60 T2100 60 T2250 60 T2400 60 V120 H0Z"/><path class="w2" d="M0 78 Q100 58 200 78 T400 78 T600 78 T800 78 T1000 78 T1200 78 T1400 78 T1600 78 T1800 78 T2000 78 T2200 78 T2400 78 V120 H0Z"/></svg>
+  <svg class="vw-sp-sea" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C80 40 160 95 260 62S360 40 400 52V120H0Z" fill="#7A5A12" opacity=".55"/><path d="M0 88C90 64 170 108 270 82S370 66 400 74V120H0Z" fill="#A87D1E" opacity=".6"/><path d="M0 104C100 86 190 120 290 100S380 92 400 96V120H0Z" fill="#D4A33E" opacity=".55"/></svg>
 </div></div>
 
 <script>
@@ -20947,22 +21056,47 @@ function layoutAuthScene(){
   sc.style.setProperty('--aa-w', w.toFixed(1) + 'px'); sc.style.setProperty('--aa-l', l.toFixed(1) + 'px');
 }
 window.addEventListener('resize', layoutAuthScene);
+// Sign-in / sign-up art, "Gold ribbons" (2026-12-21, the owner's screen recording:
+// layered flowing waves on a dark top, a big thin title, the white form under a
+// curved edge; Create account glides the waves up into the corner). Gold ribbons
+// are stacked bands drawn as "everything above curve k", lowest first. The
+// entrance plays once per opening (_vwFxGen), so data refreshes that redraw the
+// popup don't replay it; signIn <-> signUp glides from the other page's waves.
+const VW_TITLES = { signIn:['Welcome back','Pick up right where you left off.'], signUp:['Create your|account','Shop or sell on every island.'],
+  verifyPhone:['Check your|phone','One code and you\'re in.'], resetPhone:['Reset your|password','We\'ll text you a code.'], newPassword:['A new|password','Choose one you\'ll remember.'] };
+const VW_RIBBONS = ['#4A360C','#7A5A12','#A87D1E','#D4A33E','#EBC76E','#F8E3A8'];
+function vwRibbonsSVG(){
+  // band k follows y = b + k*gap across, rising to the right; the first (darkest) is on top
+  const n = VW_RIBBONS.length, out = [];
+  for(let k = n - 1; k >= 0; k--){
+    const y0 = 104 + k*13, y1 = 88 + k*15, y2 = 26 + k*12, y3 = -34 + k*11;
+    out.push(`<path d="M-20 -40H440V${y3}C330 ${y2} 230 ${y1+40} 140 ${y1}S10 ${y0-30} -20 ${y0}Z" fill="url(#vwG${k})"/>`);
+  }
+  const grads = VW_RIBBONS.map((c,k)=>`<linearGradient id="vwG${k}" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${k>3?'#FFF6DA':c}"/></linearGradient>`).join('');
+  return `<svg class="vw-waves" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs>${grads}</defs><g class="vw-rib">${out.join('')}</g></svg>`;
+}
+let _vwFxGen = -1, _vwLast = '';
 function authArtHTML(){
-  const sign = state.sheet==='signUp';
+  const sheet = state.sheet, sign = sheet==='signUp';
+  const t = VW_TITLES[sheet] || VW_TITLES.signIn;
   const photo = siteImg('auth_art');   // Admin -> Settings -> Home pictures -> Sign in / sign up picture
-  return `<div class="auth-art${photo?' has-photo':''}" aria-hidden="true" ${photo?`style="--aa-img:url('${escapeAttr(photo)}')"`:''}>
-    ${photo ? '' : `<div class="aa-scene">
-      <img class="aa-pic" src="img/signin-art.webp" alt="" decoding="async">
-      <span class="aa-ring r1"></span><span class="aa-ring r2"></span><span class="aa-ring r3"></span>
-      <span class="aa-sweep"></span>
+  let fx = '';
+  if(_vwFxGen !== _sheetGen){   // first draw of this opening: play the entrance (or the glide from the other page)
+    fx = (sign && _vwLast==='signIn') ? ' vw-from-in' : (!sign && _vwLast==='signUp') ? ' vw-from-up' : ' vw-enter';
+    _vwFxGen = _sheetGen;
+  }
+  _vwLast = sheet;
+  const back = sign || sheet==='verifyPhone' || sheet==='resetPhone';
+  return `<div class="auth-art vw-art${sign?' vw-up':''}${photo?' has-photo':''}${fx}" ${photo?`style="--aa-img:url('${escapeAttr(photo)}')"`:''}>
+    ${photo ? '' : vwRibbonsSVG()}
+    <div class="vw-top">${back
+      ? `<button type="button" class="vw-back" onclick="openSheet('signIn', {intent:'${(state.sheetData && state.sheetData.intent) || _signupIntent || ''}'})">${ICON_BACK}<span>Back</span></button>`
+      : `<div class="vw-brand" aria-hidden="true"><span class="vw-logo">${BRAND_MARK_SVG}</span>Viyafaari</div>`}</div>
+    <div class="vw-words" aria-hidden="true">
+      <div class="vw-title">${t[0].split('|').map(w=>`<span>${escapeAttr(w)}</span>`).join(' ')}</div>
+      <p class="vw-sub">${escapeAttr(t[1])}</p>
     </div>
-    <div class="aa-bubbles"><i style="--x:8%;--s:6px;--d:0s;--t:9s"></i><i style="--x:17%;--s:4px;--d:2.5s;--t:11s"></i><i style="--x:26%;--s:7px;--d:5s;--t:10s"></i><i style="--x:38%;--s:5px;--d:1.2s;--t:12s"></i><i style="--x:47%;--s:8px;--d:6.5s;--t:9.5s"></i><i style="--x:55%;--s:4px;--d:3.3s;--t:11.5s"></i><i style="--x:63%;--s:6px;--d:8s;--t:10.5s"></i><i style="--x:71%;--s:5px;--d:4.6s;--t:12.5s"></i><i style="--x:80%;--s:7px;--d:1.8s;--t:9s"></i><i style="--x:88%;--s:4px;--d:7.2s;--t:11s"></i><i style="--x:93%;--s:6px;--d:9.5s;--t:10s"></i></div>`}
-    <div class="aa-glow"></div>
-    <div class="aa-words">
-      <div class="aa-mark">${BRAND_MARK_SVG}</div>
-      <div class="aa-name">Viyafaari.app</div>
-      <p class="aa-line">${sign ? 'Shops on every island, one account.' : 'Shops on every island, delivered by boat.'}</p>
-    </div>
+    ${sign ? '' : `<svg class="vw-edge" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40V30C90 6 170 4 250 14S360 26 400 8V40Z" fill="#fff"/></svg>`}
   </div>`;
 }
 function sheetSignIn(){
@@ -20975,20 +21109,20 @@ function sheetSignIn(){
     : intent==='book' ? "Sign in to send a booking request — we'll bring this booking screen right back up as soon as you're signed in."
     : intent==='checkout' ? "Sign in to check out — we'll bring you right back to checkout as soon as you're signed in."
     : intent==='fav' ? "Sign in to save this to your favourites — we'll add it for you as soon as you're signed in."
-    : "Sign in to order from stores across the Maldives and follow your deliveries.";
+    : '';   // no reason to give: the art's line is enough
   return `
-  <h2 id="authTitle" class="auth-title">Welcome back</h2>
-  <p class="auth-lede">${copy}</p>
-  <div class="field auth-field"><label for="auth_identifier">Mobile or email</label>
-    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_USER}</span><input id="auth_identifier" autocomplete="username" inputmode="email" placeholder="you@example.com or 7XXXXXX" value="${escapeAttr((state.sheetData && state.sheetData.verifiedEmail) || '')}" onkeydown="if(event.key==='Enter') document.getElementById('auth_pass').focus()"></div>
+  <h2 id="authTitle" class="auth-title vw-sr">Welcome back</h2>
+  ${copy ? `<p class="auth-lede">${copy}</p>` : ''}
+  <div class="field auth-field"><label for="auth_identifier" class="vw-sr">Mobile or email</label>
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_USER}</span><input id="auth_identifier" autocomplete="username" inputmode="email" placeholder="Mobile number or email" value="${escapeAttr((state.sheetData && state.sheetData.verifiedEmail) || '')}" onkeydown="if(event.key==='Enter') document.getElementById('auth_pass').focus()"></div>
   </div>
-  <div class="field auth-field"><div class="auth-lbl-row"><label for="auth_pass">Password</label><button type="button" class="link-btn auth-forgot" onclick="sendPasswordReset()">Forgot password?</button></div>
-    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="auth_pass" type="password" autocomplete="current-password" placeholder="Your password" onkeydown="if(event.key==='Enter') signInWithIdentifierPassword()">
+  <div class="field auth-field"><label for="auth_pass" class="vw-sr">Password</label>
+    <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="auth_pass" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter') signInWithIdentifierPassword()">
       <button type="button" class="ai-eye" aria-label="Show password" aria-pressed="false" onclick="toggleAuthPass(this)">${ICON_AUTH_EYE}</button></div>
   </div>
-  <label class="auth-keep"><input type="checkbox" id="auth_keep" ${_keepSignedIn ? 'checked' : ''} onchange="_keepSignedIn = this.checked"> Keep me signed in on this device</label>
+  <div class="vw-row"><label class="auth-keep"><input type="checkbox" id="auth_keep" ${_keepSignedIn ? 'checked' : ''} onchange="_keepSignedIn = this.checked"> Keep me signed in</label><button type="button" class="link-btn auth-forgot" onclick="sendPasswordReset()">Forgot password?</button></div>
   <button class="btn btn-primary auth-go" onclick="signInWithIdentifierPassword()">Sign in</button>
-  <div class="auth-alt"><span>New to Viyafaari?</span><button class="auth-alt-btn" onclick="openSignUp(state.sheetData)">Create an account</button></div>`;
+  <p class="vw-switch">New here? <button type="button" class="link-btn" onclick="openSignUp(state.sheetData)">Create an account</button></p>`;
 }
 async function sendPasswordReset(){
   const id = val('auth_identifier');
@@ -21083,25 +21217,25 @@ function sheetSignUp(){
     {id:'delivery', ic:'🛵', label:'Delivery partner'}
   ].filter(o=>o.id!=='delivery' || DELIVERY_ON);   // no rider sign-up while delivery is off
   return `
-  <h2 id="authTitle" class="auth-title">Create your account</h2>
-  <p class="auth-lede">${DELIVERY_ON ? 'Shop, sell or deliver' : 'Shop or sell'} across the islands. It takes a minute.</p>
-  <div class="field" style="margin-top:14px;"><label>Full name</label>
-    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_USER}</span><input id="su_name" placeholder="Your full name" value="${escapeAttr(d.name)}"></div>
+  <h2 id="authTitle" class="auth-title vw-sr">Create your account</h2>
+  
+  <div class="field"><label for="su_name" class="vw-sr">Full name</label>
+    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_USER}</span><input id="su_name" autocomplete="name" placeholder="Full name" value="${escapeAttr(d.name)}"></div>
   </div>
-  <div class="field"><label for="su_phone">Mobile number</label>
-    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_PHONE}</span><input id="su_phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="7XXXXXX" value="${escapeAttr(d.phone)}" oninput="phoneTyping(this)"></div>
+  <div class="field"><label for="su_phone" class="vw-sr">Mobile number</label>
+    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_PHONE}</span><input id="su_phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Mobile number (7XXXXXX)" value="${escapeAttr(d.phone)}" oninput="phoneTyping(this)"></div>
   </div>
-  <div class="field"><label>Email address</label>
-    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_MAIL}</span><input id="su_email" type="email" placeholder="you@example.com" value="${escapeAttr(d.email)}"></div>
+  <div class="field"><label for="su_email" class="vw-sr">Email address</label>
+    <div class="field-icon-input"><span class="fi-icon" aria-hidden="true">${ICON_AUTH_MAIL}</span><input id="su_email" type="email" autocomplete="email" placeholder="Email" value="${escapeAttr(d.email)}"></div>
   </div>
-  <div class="field"><label>Password</label>
+  <div class="field"><label for="su_password" class="vw-sr">Password</label>
     <div class="field-icon-input">
       <span class="fi-icon" aria-hidden="true">${ICON_AUTH_LOCK}</span>
-      <input id="su_password" type="${_signupShowPassword?'text':'password'}" placeholder="At least 6 characters" value="${escapeAttr(d.password)}">
+      <input id="su_password" type="${_signupShowPassword?'text':'password'}" autocomplete="new-password" placeholder="Password (6 or more characters)" value="${escapeAttr(d.password)}">
       <button type="button" class="fi-eye" aria-label="${_signupShowPassword?'Hide password':'Show password'}" aria-pressed="${_signupShowPassword}" onclick="toggleSignupPasswordVisibility()">${_signupShowPassword?ICON_AUTH_EYE_OFF:ICON_AUTH_EYE}</button>
     </div>
   </div>
-  <label style="display:block; font-size:.82em; color:var(--ink-dim); margin-bottom:6px; font-weight:600;">I am a...</label>
+  <label class="vw-iam">I am a...</label>
   <div class="role-tiles">
     ${roleOptions.map(r=>`
       <button type="button" class="role-tile ${_signupRole===r.id?'active':''}" onclick="setSignupRole('${r.id}')">
@@ -21113,8 +21247,8 @@ function sheetSignUp(){
     <span class="chk-circle">${checkmarkSvg()}</span>
     <div class="txt">I agree to the <button type="button" class="link-inline" onclick="openPolicyFromSignup('privacy')">Privacy Policy</button>, <button type="button" class="link-inline" onclick="openPolicyFromSignup('payment')">Payment Policy</button>, <button type="button" class="link-inline" onclick="openPolicyFromSignup('delivery')">Delivery Policy</button> and <button type="button" class="link-inline" onclick="openPolicyFromSignup('refund')">Return &amp; Refund Policy</button>.</div>
   </label>
-  <button class="btn btn-primary" id="su_go" onclick="submitSignUp()">Create account</button>
-  <p class="muted" style="margin-top:14px;">Already have an account? <button class="link-btn" onclick="openSheet('signIn', {intent:'${_signupIntent||''}'})">Sign in</button></p>`;
+  <button class="btn btn-primary auth-go" id="su_go" onclick="submitSignUp()">Create account</button>
+  <p class="vw-switch">Already have an account? <button type="button" class="link-btn" onclick="openSheet('signIn', {intent:'${_signupIntent||''}'})">Sign in</button></p>`;
 }
 async function submitSignUp(){
   if(!sb){ toast('Connect Supabase first — see the config note at the top of the script','bad'); return; }
@@ -21449,7 +21583,7 @@ function showEmailActionResult(r){
 function sheetNewPassword(){
   const d = state.sheetData || {};
   return `
-  <h2 id="authTitle" class="auth-title">Choose a new password</h2>
+  <h2 id="authTitle" class="auth-title vw-sr">Choose a new password</h2>
   <p class="auth-lede">For <strong>${escapeAttr(d.email||'')}</strong></p>
   <div class="field auth-field"><label for="np_pass">New password</label>
     <div class="auth-input"><span class="ai-ic" aria-hidden="true">${ICON_AUTH_LOCK}</span><input id="np_pass" type="password" autocomplete="new-password" placeholder="At least 6 characters" oninput="npMatchHint()" onkeydown="if(event.key==='Enter') document.getElementById('np_pass2').focus()">
@@ -21621,7 +21755,7 @@ function sheetVerifyPhone(){
   const f = _phoneFlow || {};
   ensureOtpTimer();
   return `
-  <h2 id="authTitle" class="auth-title">Enter your code</h2>
+  <h2 id="authTitle" class="auth-title vw-sr">Enter your code</h2>
   <p class="auth-lede">We texted a 6-digit code to <strong>+960 ${escapeAttr(otpMasked(f.phone))}</strong>. It expires in 5 minutes.</p>
   ${otpCodeFieldHTML().replace('placeholder="••••••"', 'placeholder="••••••" onkeydown="if(event.key===\'Enter\') submitPhoneSignup()"')}
   <button class="btn btn-primary auth-go" id="otpGo" onclick="submitPhoneSignup()">Confirm and create account</button>
@@ -21659,7 +21793,7 @@ function sheetResetPhone(){
   const codeStep = f.step === 'code';
   if(codeStep) ensureOtpTimer();
   return `
-  <h2 id="authTitle" class="auth-title">Reset your password</h2>
+  <h2 id="authTitle" class="auth-title vw-sr">Reset your password</h2>
   ${codeStep
     ? `<p class="auth-lede">We texted a 6-digit code to <strong>+960 ${escapeAttr(otpMasked(f.phone))}</strong>. Enter it and choose a new password.</p>
       ${otpCodeFieldHTML()}
