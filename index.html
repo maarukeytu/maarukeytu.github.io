@@ -18368,11 +18368,32 @@ function mixStores(list){
   }
   return out;
 }
+// The top of All items (2026-12-21, the owner's ask: "show the most compatible
+// items to each user and also show some newly added items on top with them"):
+// the person's best matches (For you score, best first) with the newest items
+// mixed in, two matches then one new item; the rest follows in the usual mixed
+// order. Without a profile the new items lead on their own.
+const HOME_TOP_MATCH = 24, HOME_TOP_NEW = 8, HOME_NEW_DAYS = 14;
+function homeTopBlock(list, score, seed, rest){
+  const now = Date.now();
+  const fresh = list.filter(it=>itemAddedAt(it) && now - itemAddedAt(it) <= HOME_NEW_DAYS*864e5)
+    .sort((a,b)=>itemAddedAt(b)-itemAddedAt(a)).slice(0, HOME_TOP_NEW);
+  const taken = new Set(fresh.map(it=>it.id));
+  const match = list.filter(it=>!taken.has(it.id) && score.get(it.id) > 0.4).sort((a,b)=>(score.get(b.id)-score.get(a.id)) || (seededRank(a.id, seed) - seededRank(b.id, seed))).slice(0, HOME_TOP_MATCH);
+  if(!match.length && !fresh.length) return rest;
+  const top = []; let m = 0, n = 0;
+  while(m < match.length || n < fresh.length){
+    for(let k=0; k<2 && m < match.length; k++) top.push(match[m++]);
+    if(n < fresh.length) top.push(fresh[n++]);
+  }
+  const inTop = new Set(top.map(it=>it.id));
+  return top.concat(rest.filter(it=>!inTop.has(it.id)));
+}
 function homeAllOrder(list, prof){
   // Related items first (by For you score); everything else shuffled.
   const seed = (typeof _homeSeed==='number' ? _homeSeed : 1) >>> 0;
   const score = new Map(list.map(it=>[it.id, prof ? forYouScore(prof, it) : 0]));
-  const sorted = mixStores(list.slice().sort((a,b)=>(score.get(b.id)-score.get(a.id)) || (seededRank(a.id, seed) - seededRank(b.id, seed))));
+  const sorted = homeTopBlock(list, score, seed, mixStores(list.slice().sort((a,b)=>(score.get(b.id)-score.get(a.id)) || (seededRank(a.id, seed) - seededRank(b.id, seed)))));
   const key = homeOrderKey();
   if(_homeOrder && _homeOrder.key === key && (_homeShown || pageScrollY() > 300)){
     const by = new Map(list.map(it=>[it.id, it]));
@@ -18453,7 +18474,7 @@ function homeAllHTML(list, prof, desk){
     : state.homeCategory!=='All' ? escapeAttr(state.homeCategory) + (state.homeSubcat ? ' · ' + escapeAttr(state.homeSubcat) : '')
     : type==='auction' ? 'All auctions' : 'All items';
   const auc = type==='auction', sortOn = auc && !!state.aucSort;
-  const sub = plain && prof && !sortOn ? `<p class="muted home-all-sub">Picked for you first</p>` : '';
+  const sub = plain && !sortOn ? `<p class="muted home-all-sub">${prof ? 'Picked for you and new arrivals first' : 'New arrivals first'}</p>` : '';
   const more = list.length > shown || (_itemsPartial && sb);
   const empty = sortOn && ['24h','nobids','mine'].includes(state.aucSort) ? ({ '24h':'No auctions end in the next 24 hours', nobids:'Every auction here has bids', mine:"You haven't bid on any of these auctions" })[state.aucSort]
     : desk ? 'Nothing here yet. Try another category or clear the search.' : 'No items match';
