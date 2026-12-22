@@ -4027,6 +4027,130 @@ body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
   letter-spacing:-.03em !important; -webkit-text-stroke:0 !important; font-size:clamp(32px, 9vw, 40px) !important; line-height:1.05 !important;}
 .site-logo-mark, .admin-land-mark, .brand-mark, .aa-mark, .sp-mark, .vw-logo, .ph-logo{background:#0A3D62 !important;}
 .vw-sp-mark{width:74px; height:74px; filter:drop-shadow(0 10px 26px rgba(15,150,138,.35));}
+
+/* ===== Lagoon glass (2026-12-22, the owner's screen recording: the same colours,
+   new effects and a new full look). Wins over every rule above. JS: lgAmbientSync(),
+   lgGlide(), lgHeartBurst(), the 3D banner turn and the photo-to-page morph. ===== */
+#lgAmbient{display:none; position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;
+  background:
+    radial-gradient(55% 40% at 85% 8%, rgba(255,138,61,.30), transparent 70%),
+    radial-gradient(60% 45% at 8% 30%, rgba(127,211,201,.55), transparent 72%),
+    radial-gradient(70% 50% at 90% 85%, rgba(15,150,138,.40), transparent 72%),
+    linear-gradient(180deg, #DDEFF0, #F2F8F7);}
+body.lg-amb #lgAmbient{display:block;}
+#lgAmbient .lga-l{position:absolute; inset:-14%; background:center / cover no-repeat; opacity:0;
+  filter:blur(54px) saturate(1.55) brightness(1.04); transform:scale(1.12); transition:opacity 1.4s ease;
+  animation:lgDrift 26s ease-in-out infinite alternate;}
+#lgAmbient .lga-l.on{opacity:.9;}
+#lgAmbient .lga-wash{position:absolute; inset:0;
+  background:linear-gradient(180deg, rgba(242,248,247,.18) 0%, rgba(242,248,247,.46) 38%, rgba(242,248,247,.66) 70%, rgba(242,248,247,.74) 100%);}
+body.site-desk #lgAmbient .lga-wash{background:linear-gradient(180deg, rgba(242,248,247,.42), rgba(242,248,247,.74) 50%, rgba(242,248,247,.82));}
+@keyframes lgDrift{from{transform:scale(1.12) translate(0,0);} to{transform:scale(1.22) translate(-3%, 2%);}}
+
+/* Glass everywhere the backdrop shows through */
+body.lg-amb .top-card{background:rgba(255,255,255,.7) !important; border:1px solid rgba(255,255,255,.9) !important;
+  box-shadow:0 14px 34px -20px rgba(6,25,42,.42), inset 0 1px 0 #fff !important;}
+body.lg-amb .glass:not(.topbar):not(.bar), body.lg-amb .card{background:rgba(255,255,255,.6) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%);
+  border:1px solid rgba(255,255,255,.85) !important; box-shadow:0 16px 40px -22px rgba(6,25,42,.42), inset 0 1px 0 rgba(255,255,255,.95) !important;}
+body.lg-amb .feat-panel{background:linear-gradient(160deg, rgba(255,255,255,.42), rgba(191,230,225,.30)) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+  border:1px solid rgba(255,255,255,.7) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -26px rgba(6,25,42,.4) !important;}
+@media (max-width:1023px){ body.lg-amb .feat-panel{border:none !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.55) !important;} }
+
+/* Phone Home header: deep ocean glass over the backdrop, the logo glowing */
+@media (max-width:1023px){
+  body.lg-amb .ph-head{background:url(img/stores-swirl.svg) center top / 1000px auto no-repeat,
+      linear-gradient(160deg, rgba(10,61,98,.74), rgba(11,122,112,.62) 58%, rgba(23,96,148,.64)) !important;
+    -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
+    box-shadow:inset 0 -1px 0 rgba(255,255,255,.2), 0 16px 36px -20px rgba(6,25,42,.6) !important;}
+  body.lg-amb .ph-head .search-row.hero .home-search-wrap{background:rgba(255,255,255,.8) !important;
+    border:1px solid rgba(255,255,255,.95) !important; box-shadow:inset 0 1px 0 #fff, 0 12px 28px -14px rgba(6,25,42,.55) !important;
+    transition:box-shadow .35s ease, transform .45s cubic-bezier(.34,1.56,.64,1);}
+  body.lg-amb .ph-head .search-row.hero .home-search-wrap:focus-within{transform:scale(1.015);
+    box-shadow:0 0 0 3px rgba(127,211,201,.6), 0 16px 36px -12px rgba(15,150,138,.7) !important;}
+  /* the page dims and blurs while the search is being typed in */
+  body.lg-amb .ph-head:has(#homeSearchInput:focus)::after{content:""; position:absolute; left:0; right:0; top:100%; height:100vh;
+    background:rgba(6,25,42,.16); -webkit-backdrop-filter:blur(10px) saturate(140%); backdrop-filter:blur(10px) saturate(140%);
+    animation:lgFade .35s ease both;}
+  body.lg-amb .ph-logo{box-shadow:0 0 0 1px rgba(255,255,255,.28), 0 0 22px rgba(127,211,201,.55), 0 6px 18px rgba(255,138,61,.28); animation:lgGlow 4.5s ease-in-out infinite;}
+  body.lg-amb .ph-head .ph-btn, body.lg-amb .ph-head .mode-group{background:rgba(255,255,255,.18) !important; border:1px solid rgba(255,255,255,.34) !important;
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); color:#F2F8F7 !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.3);}
+  body.lg-amb .ph-head .mode-group .mode-pill{color:#F2F8F7 !important;}
+}
+@keyframes lgGlow{0%,100%{box-shadow:0 0 0 1px rgba(255,255,255,.28), 0 0 18px rgba(127,211,201,.45), 0 6px 16px rgba(255,138,61,.22);}
+  50%{box-shadow:0 0 0 1px rgba(255,255,255,.4), 0 0 30px rgba(127,211,201,.75), 0 8px 24px rgba(255,138,61,.42);}}
+@keyframes lgFade{from{opacity:0;} to{opacity:1;}}
+
+/* Banner: a glass rim and a 3D turn between pictures */
+.ph-banner{box-shadow:0 22px 44px -24px rgba(6,25,42,.65), inset 0 0 0 1px rgba(255,255,255,.35);}
+.ph-banner .hero-slides{perspective:1100px;}
+.ph-banner .hs-slide.lg-in{animation:lgCardIn 1s cubic-bezier(.2,.8,.2,1) both !important; z-index:2;}
+.ph-banner .hs-slide.lg-out{animation:lgCardOut .95s cubic-bezier(.5,0,.5,1) both !important; z-index:1;}
+@keyframes lgCardIn{from{opacity:0; transform:translateX(42%) rotateY(-34deg) scale(.84);} 60%{opacity:1;} to{opacity:1; transform:none;}}
+@keyframes lgCardOut{from{opacity:1; transform:none;} to{opacity:0; transform:translateX(-34%) rotateY(30deg) scale(.84);}}
+
+/* Tabs: glass tiles; the picked one glows and a bar glides under it */
+body.lg-amb .hero-tabs .ht{background:rgba(255,255,255,.55) !important; border:1px solid rgba(255,255,255,.9) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(170%); backdrop-filter:blur(16px) saturate(170%);
+  box-shadow:inset 0 1px 0 #fff, 0 10px 24px -16px rgba(6,25,42,.4) !important;}
+body.lg-amb .hero-tabs .ht.on{background:linear-gradient(160deg, rgba(191,230,225,.92), rgba(127,211,201,.82)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 12px 26px -12px rgba(15,150,138,.7) !important;}
+body.lg-amb.tab-tinted .hero-tabs .ht.on{background:var(--tab-accent) !important;}
+.lg-ind{position:absolute; left:0; top:0; pointer-events:none; display:block; will-change:transform, width;}
+.lg-under{border-radius:3px; z-index:3; background:linear-gradient(90deg, #FF8A3D, #0F968A);
+  box-shadow:0 0 10px rgba(255,138,61,.65), 0 0 18px rgba(15,150,138,.5);}
+body.tab-tinted .hero-tabs .lg-under{background:#fff; box-shadow:0 0 12px rgba(255,255,255,.9);}
+
+/* Bottom tabs: frosted glass with a lagoon blob that glides to the active tab */
+body.lg-amb .bottomnav .bar{background:rgba(255,255,255,.55) !important; -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%);
+  border-top:1px solid rgba(255,255,255,.9) !important; box-shadow:0 -12px 32px -20px rgba(6,25,42,.45), inset 0 1px 0 #fff !important;}
+.bottomnav .bar.lg-has-ind .navbtn{position:relative; z-index:1;}
+.bottomnav .bar.lg-has-ind .navbtn.active .ic, .bottomnav .bar.lg-has-ind .navbtn.active::before{background:transparent !important; box-shadow:none !important;}
+.lg-blob{z-index:0; border-radius:999px; background:linear-gradient(160deg, rgba(191,230,225,.95), rgba(127,211,201,.7));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9), 0 8px 18px -8px rgba(15,150,138,.75);}
+body.tab-tinted .lg-blob{background:color-mix(in srgb, var(--tab-accent) 22%, #fff);}
+
+/* Springy presses */
+.ht, .navbtn, .cat-open-btn, .ph-btn, .mode-pill, .chip, .phb-cta, .btn, .fav-btn, .top-add-btn{transition:transform .42s cubic-bezier(.34,1.56,.64,1), background .25s, box-shadow .25s;}
+.ht:active, .navbtn:active, .cat-open-btn:active, .ph-btn:active, .mode-pill:active, .chip:active, .phb-cta:active, .btn:active, .top-add-btn:active{transform:scale(.94); transition-duration:.12s;}
+
+/* Heart burst */
+.fav-btn.lg-pop svg{animation:lgHeartPop .55s cubic-bezier(.34,1.8,.64,1);}
+@keyframes lgHeartPop{0%{transform:scale(.4);} 55%{transform:scale(1.35);} 100%{transform:scale(1);}}
+.lg-burst{position:fixed; z-index:9000; width:0; height:0; pointer-events:none;}
+.lg-burst .lgb-ring{position:absolute; left:-18px; top:-18px; width:36px; height:36px; border-radius:50%;
+  border:2px solid rgba(229,72,77,.75); animation:lgRing .6s ease-out both;}
+.lg-burst .lgb-dot{position:absolute; left:-3px; top:-3px; width:6px; height:6px; border-radius:50%; animation:lgDot .7s cubic-bezier(.2,.8,.3,1) both;}
+@keyframes lgRing{from{transform:scale(.3); opacity:1;} to{transform:scale(1.7); opacity:0;}}
+@keyframes lgDot{0%{transform:translate(0,0) scale(1.2); opacity:1;} 100%{transform:translate(var(--dx), var(--dy)) scale(.2); opacity:0;}}
+
+/* Item page on phones: the details rise over the photo as a rounded glass sheet */
+@media (max-width:767px){
+  body.lg-amb .item-page .ip-info{position:relative; z-index:2; margin-top:-38px; padding:24px 16px 18px; border-radius:30px 30px 24px 24px;
+    background:rgba(255,255,255,.74); -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
+    border:1px solid rgba(255,255,255,.92); box-shadow:0 -16px 36px -22px rgba(6,25,42,.5), inset 0 1px 0 #fff;}
+  body.lg-amb .item-page .ip-info::before{content:""; position:absolute; top:9px; left:50%; width:38px; height:4px; margin-left:-19px; border-radius:4px; background:rgba(10,61,98,.18);}
+  body.lg-amb .item-page .ip-info.lg-rise{animation:lgRise .65s cubic-bezier(.2,.85,.25,1) backwards;}
+}
+@keyframes lgRise{from{transform:translateY(60px); opacity:0;} to{transform:none; opacity:1;}}
+
+/* Photo morph (View Transitions) */
+::view-transition-group(lg-photo){animation-duration:.48s; animation-timing-function:cubic-bezier(.2,.85,.25,1); z-index:50;}
+::view-transition-old(lg-photo), ::view-transition-new(lg-photo){height:100%; object-fit:cover; border-radius:18px; overflow:hidden;}
+::view-transition-old(root){animation:.32s ease both lgVtOut;}
+::view-transition-new(root){animation:.4s ease .06s both lgFade;}
+@keyframes lgVtOut{to{opacity:0; filter:blur(6px);}}
+
+/* Popups: deeper glass */
+body.lg-amb .sheet-wrap:not(.auth-wrap) .sheet.glass{background:rgba(255,255,255,.8) !important;
+  -webkit-backdrop-filter:blur(30px) saturate(180%); backdrop-filter:blur(30px) saturate(180%);}
+
+@media (prefers-reduced-motion:reduce){
+  #lgAmbient .lga-l, .ph-logo, .lg-burst *, .fav-btn.lg-pop svg, .item-page .ip-info.lg-rise{animation:none !important;}
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){animation:none !important;}
+}
+@media (prefers-reduced-transparency:reduce){ body.lg-amb #lgAmbient{display:none;} }
 </style>
 </head>
 <body>
@@ -23059,6 +23183,230 @@ const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the
   try{ render(); }
   catch(e){ console.error('Render failed:', e); document.getElementById('app').innerHTML = startupErrorHTML(e); }
 })();
+// ===== Lagoon glass (2026-12-22, the owner's screen recording: "add this type of
+// theme with same colours, change the effects and full theme") =====
+// Everything in the app stays as it was; this only adds the look and motion:
+// (1) the photo on screen (Home banner / ad, the item, the store's header) is
+//     blurred into the whole background (#lgAmbient, two layers that cross-fade),
+// (2) a glowing bar glides under the picked Buy now / Auctions / Rentals tab, the
+//     store page / My items tabs and behind the active bottom-tab icon (lgGlide()),
+// (3) Home banner pictures turn in 3D instead of fading (heroSlideShow wrap),
+// (4) a heart that is liked bursts (toggleFavourite wrap),
+// (5) opening an item grows its card photo into the item page, and Back shrinks
+//     it into the card again (View Transitions, phones and tablets only),
+// (6) the item page's details rise over the photo as a rounded glass sheet (CSS).
+// Off with reduced motion (the backdrop stays, still).
+const LG_REDUCED = matchMedia('(prefers-reduced-motion: reduce)');
+let _lgAmb = null, _lgAmbSrc = '', _lgAmbFlip = 0, _lgLastPtr = null;
+function lgAmbientInit(){
+  if(_lgAmb || !document.body) return;
+  _lgAmb = document.createElement('div');
+  _lgAmb.id = 'lgAmbient'; _lgAmb.setAttribute('aria-hidden', 'true');
+  _lgAmb.innerHTML = '<i class="lga-l"></i><i class="lga-l"></i><b class="lga-wash"></b>';
+  const app = document.getElementById('app');
+  document.body.insertBefore(_lgAmb, app || document.body.firstChild);
+}
+function lgBgUrl(el){
+  if(!el) return '';
+  const m = /url\(["']?([^"')]+)["']?\)/.exec(el.style.backgroundImage || getComputedStyle(el).backgroundImage || '');
+  return m ? m[1] : '';
+}
+function lgImgSrc(el){ return el && (el.currentSrc || el.src || el.getAttribute('poster') || '') || ''; }
+// Which picture the backdrop shows for the screen in front of the person.
+function lgAmbientSource(){
+  if(state.adminMode || state.role !== 'customer') return '';
+  const q = s => document.querySelector(s);
+  if(state.screen === 'custItem'){
+    const tr = q('.ip-photo .gal-track, .ip-photo [id^="galTrack_"]');
+    if(tr && tr.children.length){ const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); const im = tr.children[Math.min(i, tr.children.length-1)].querySelector('img'); if(im) return lgImgSrc(im); }
+    return lgImgSrc(q('.ip-photo img'));
+  }
+  if(state.screen === 'custStore'){
+    return lgImgSrc(q('.sf-slide img')) || lgBgUrl(q('.sf-slide')) || lgImgSrc(q('.top-card .img-wrap img'));
+  }
+  if(state.screen === 'custHome'){
+    const ad = q('.hdr-ad:not(.under)');
+    if(ad){ const v = ad.querySelector('video'); return v ? (v.getAttribute('poster') || '') || lgAmbientLastHome() : lgImgSrc(ad.querySelector('img')); }
+    return lgBgUrl(q('.ph-banner .hs-slide.on.has-photo')) || lgBgUrl(q('.desk-banner.has-photo')) || lgImgSrc(q('.desk-banner img')) || lgImgSrc(q('.feat-panel .img-wrap img, .feat-spot img'));
+  }
+  return '';
+}
+let _lgHomeSrc = '';
+function lgAmbientLastHome(){ return _lgHomeSrc || lgImgSrc(document.querySelector('.feat-panel .img-wrap img')); }
+function lgAmbientSync(){
+  lgAmbientInit(); if(!_lgAmb) return;
+  const on = !state.adminMode && state.role === 'customer';
+  document.body.classList.toggle('lg-amb', on);
+  if(!on) return;
+  let src = '';
+  try{ src = lgAmbientSource(); }catch(e){}
+  if(state.screen === 'custHome' && src) _lgHomeSrc = src;
+  if(!src) src = _lgAmbSrc;          // keep the last picture on other screens
+  if(!src || src === _lgAmbSrc) return;
+  _lgAmbSrc = src;
+  const pic = new Image();
+  pic.onload = ()=>{
+    if(_lgAmbSrc !== src) return;
+    const ls = _lgAmb.querySelectorAll('.lga-l');
+    _lgAmbFlip = 1 - _lgAmbFlip;
+    const next = ls[_lgAmbFlip], prev = ls[1 - _lgAmbFlip];
+    next.style.backgroundImage = `url("${src.replace(/"/g, '%22')}")`;
+    next.classList.add('on'); prev.classList.remove('on');
+  };
+  pic.src = src;
+}
+// A glowing bar that glides to the picked tab, stretching like liquid on the way.
+const LG_GLIDE = [
+  ['.hero-tabs', '.ht.on', 'under'],
+  ['.tabs', '.tab.active', 'under'],
+  ['.bottomnav .bar', '.navbtn.active', 'blob'],
+];
+const _lgGlidePos = {};
+function lgGlide(){
+  LG_GLIDE.forEach(([cSel, aSel, kind])=>{
+    document.querySelectorAll(cSel).forEach((box, n)=>{
+      const act = box.querySelector(aSel);
+      let ind = box.querySelector(':scope > .lg-ind');
+      if(!act){ if(ind) ind.remove(); return; }
+      if(!ind){ ind = document.createElement('i'); ind.className = 'lg-ind lg-' + kind; ind.setAttribute('aria-hidden','true'); box.appendChild(ind); }
+      box.classList.add('lg-has-ind');
+      if(getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      const z = pageZoom();
+      const br = box.getBoundingClientRect(), ar = act.getBoundingClientRect();
+      const key = cSel + '#' + n + '@' + state.screen;
+      let to;
+      if(kind === 'blob'){
+        const ic = act.querySelector('.ic') || act, ir = ic.getBoundingClientRect();
+        const w = Math.max(ir.width + 22, 52);
+        to = { x:(ir.left - br.left + box.scrollLeft*z + ir.width/2)/z - w/2, y:(ir.top - br.top)/z + ir.height/2/z - 16, w, h:32 };
+      } else {
+        to = { x:(ar.left - br.left)/z + box.scrollLeft + ar.width/z*0.2, y:(ar.bottom - br.top)/z - 1, w:ar.width/z*0.6, h:3 };
+      }
+      const from = _lgGlidePos[key];
+      const put = p => { ind.style.transform = `translate(${p.x}px, ${p.y}px)`; ind.style.width = p.w + 'px'; ind.style.height = p.h + 'px'; };
+      put(to);
+      if(from && (Math.abs(from.x - to.x) > 2) && !LG_REDUCED.matches && ind.animate){
+        const lo = Math.min(from.x, to.x), span = Math.abs(from.x - to.x) + (from.x < to.x ? to.w : from.w);
+        ind.animate([
+          { transform:`translate(${from.x}px, ${from.y}px)`, width:from.w+'px', height:from.h+'px' },
+          { transform:`translate(${lo}px, ${to.y}px)`, width:span+'px', height:(to.h*0.8)+'px', offset:0.45 },
+          { transform:`translate(${to.x}px, ${to.y}px)`, width:to.w+'px', height:to.h+'px' },
+        ], { duration:520, easing:'cubic-bezier(.3,.9,.3,1)' });
+      }
+      _lgGlidePos[key] = to;
+    });
+  });
+}
+// Heart burst: a ring and a spray of dots around a heart that was just liked.
+function lgHeartBurst(rect){
+  if(!rect || LG_REDUCED.matches) return;
+  const z = pageZoom(), cx = (rect.left + rect.width/2)/z, cy = (rect.top + rect.height/2)/z;
+  const fx = document.createElement('div'); fx.className = 'lg-burst'; fx.setAttribute('aria-hidden','true');
+  fx.style.left = cx + 'px'; fx.style.top = cy + 'px';
+  const cols = ['#FF8A3D', '#E5484D', '#0F968A', '#7FD3C9', '#FFC56E'];
+  let h = '<span class="lgb-ring"></span>';
+  for(let i = 0; i < 12; i++){
+    const a = (i / 12) * Math.PI * 2 + Math.random()*0.3, d = 22 + Math.random()*16;
+    h += `<span class="lgb-dot" style="--dx:${(Math.cos(a)*d).toFixed(1)}px; --dy:${(Math.sin(a)*d).toFixed(1)}px; background:${cols[i % cols.length]}; animation-delay:${(Math.random()*60)|0}ms"></span>`;
+  }
+  fx.innerHTML = h; document.body.appendChild(fx);
+  setTimeout(()=>fx.remove(), 900);
+}
+document.addEventListener('pointerdown', e=>{ _lgLastPtr = e.target; }, true);
+const _lgToggleFav = toggleFavourite;
+toggleFavourite = function(itemId){
+  let rect = null;
+  const willLike = !(sb && !state.authed) && !(state.favourites && state.favourites[itemId]);
+  try{ const b = _lgLastPtr && _lgLastPtr.closest && _lgLastPtr.closest('.fav-btn'); if(b && willLike) rect = b.getBoundingClientRect(); }catch(e){}
+  const r = _lgToggleFav.apply(this, arguments);
+  if(rect){
+    lgHeartBurst(rect);
+    document.querySelectorAll('.fav-btn.on').forEach(b=>{ if((b.getAttribute('onclick')||'').includes(`'${itemId}'`)){ b.classList.remove('lg-pop'); void b.offsetWidth; b.classList.add('lg-pop'); } });
+  }
+  return r;
+};
+// Home banner pictures turn in 3D: the next one swings in from the right while
+// the last one swings away to the left.
+const _lgHeroShow = heroSlideShow;
+heroSlideShow = function(i){
+  const before = document.querySelector('.hero-slides .hs-slide.on');
+  const r = _lgHeroShow.apply(this, arguments);
+  const now = document.querySelector('.hero-slides .hs-slide.on');
+  if(before && now && before !== now && !LG_REDUCED.matches){
+    before.classList.remove('lg-in'); now.classList.remove('lg-out');
+    before.classList.add('lg-out'); now.classList.add('lg-in');
+    setTimeout(()=>{ before.classList.remove('lg-out'); now.classList.remove('lg-in'); }, 1200);
+  }
+  setTimeout(lgAmbientSync, 60);
+  return r;
+};
+// Opening an item: its card photo grows into the item page (and back again).
+function lgCanMorph(){
+  return !!document.startViewTransition && !LG_REDUCED.matches && !isDesktop() && !state.adminMode;
+}
+function lgCardImgFor(itemId){
+  const vh = innerHeight;
+  const list = document.querySelectorAll(`[onclick*="openItemDetail('${itemId}')"] img`);
+  for(const im of list){ const r = im.getBoundingClientRect(); if(r.width > 20 && r.bottom > 0 && r.top < vh) return im; }
+  return null;
+}
+function lgItemPhoto(){
+  const tr = document.querySelector('.ip-photo [id^="galTrack_"]');
+  if(tr && tr.children.length){ const i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); const im = tr.children[Math.min(i, tr.children.length-1)].querySelector('img'); if(im) return im; }
+  return document.querySelector('.ip-photo img');
+}
+function lgMorph(fromEl, update, findTo){
+  if(fromEl) fromEl.style.viewTransitionName = 'lg-photo';
+  document.documentElement.classList.add('lg-vt');
+  let vt;
+  try{
+    vt = document.startViewTransition(()=>{
+      if(fromEl) fromEl.style.viewTransitionName = '';
+      update();
+      const to = findTo && findTo();
+      if(to && fromEl) to.style.viewTransitionName = 'lg-photo';
+    });
+  }catch(e){ if(fromEl) fromEl.style.viewTransitionName = ''; document.documentElement.classList.remove('lg-vt'); update(); return; }
+  vt.finished.finally(()=>{
+    document.documentElement.classList.remove('lg-vt');
+    document.querySelectorAll('[style*="view-transition-name"]').forEach(el=>{ el.style.viewTransitionName = ''; });
+  });
+}
+const _lgOpenItem = openItemDetail;
+openItemDetail = function(itemId){
+  const args = arguments, self = this;
+  if(!lgCanMorph() || state.screen === 'custItem') return _lgOpenItem.apply(self, args);
+  const img = lgCardImgFor(itemId);
+  lgMorph(img, ()=>_lgOpenItem.apply(self, args), ()=>state.screen === 'custItem' ? lgItemPhoto() : null);
+};
+const _lgGoBack = goBackScreen;
+goBackScreen = function(){
+  const args = arguments, self = this;
+  if(!lgCanMorph() || state.screen !== 'custItem' || !_screenHistory.length) return _lgGoBack.apply(self, args);
+  const id = state.viewItemId;
+  lgMorph(lgItemPhoto(), ()=>_lgGoBack.apply(self, args), ()=>lgCardImgFor(id));
+};
+// The item page's sheet rises only when a new item opens, not on every redraw.
+let _lgRiseFor = null;
+function lgRiseSheet(){
+  if(state.screen !== 'custItem'){ _lgRiseFor = null; return; }
+  if(_lgRiseFor === state.viewItemId || LG_REDUCED.matches) return;
+  _lgRiseFor = state.viewItemId;
+  const el = document.querySelector('.item-page .ip-info');
+  if(el){ el.classList.add('lg-rise'); setTimeout(()=>el.classList.remove('lg-rise'), 800); }
+}
+// After every redraw: the backdrop and the gliding bars.
+const _lgRender = render;
+render = function(){
+  const r = _lgRender.apply(this, arguments);
+  try{ lgAmbientSync(); lgGlide(); lgRiseSheet(); }catch(e){ console.warn('Lagoon glass:', e); }
+  return r;
+};
+setInterval(()=>{ if(!document.hidden) try{ lgAmbientSync(); }catch(e){} }, 1500);
+addEventListener('resize', ()=>{ try{ lgGlide(); }catch(e){} });
+document.addEventListener('scroll', e=>{ if(e.target && e.target.id && /^galTrack_/.test(e.target.id)){ clearTimeout(lgGlide._t); lgGlide._t = setTimeout(lgAmbientSync, 250); } }, true);
+lgAmbientInit();
+
 </script>
 </body>
 </html>
