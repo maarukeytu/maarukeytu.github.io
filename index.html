@@ -1643,6 +1643,14 @@
   body.site-desk .sf-slides.hero{margin:16px 0 16px;}
   body.site-desk .sf-slides.hero .sf-slides-track{border-radius:24px;}
   body.site-desk .sf-hero-bar{border-radius:24px 24px 0 0; padding:16px 20px 32px;}
+
+  /* Store header on PC / tablets (2026-12-24, the owner's screenshot: the 2:1 slide pictures were cut in half by the 4:1 band):
+     the whole picture shows, centred, over a blurred copy of itself that fills the sides. */
+  @media (min-width:768px){
+    .sf-slides.hero .sf-slide{aspect-ratio:3/1; max-height:420px; position:relative; overflow:hidden; background:#E9F2F1;}
+    .sf-slides.hero .sf-slide::before{content:''; position:absolute; inset:-60px; background:var(--sf-img) center/100% 100% no-repeat; filter:blur(48px) saturate(1.05); opacity:.85;}
+    .sf-slides.hero .sf-slide::after{content:''; position:absolute; top:0; left:50%; transform:translateX(-50%); height:100%; aspect-ratio:var(--sf-ar, 2); max-width:100%; background:var(--sf-img) center/cover no-repeat; -webkit-mask-image:linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image:linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);}
+  }
   .sf-top-strip .sf-top-card{flex:0 0 84%; max-width:440px; scroll-snap-align:start; display:flex; gap:12px; align-items:stretch; background:#fff; border-radius:20px; padding:10px; box-shadow:0 6px 18px rgba(15,60,80,.10); cursor:pointer;}
   .sf-top-img{flex:0 0 46%; aspect-ratio:1; align-self:flex-start; position:relative; border-radius:14px; overflow:hidden; background:linear-gradient(150deg,#E8F8F6,#DCEBFF); display:grid; place-items:center; font-size:2.6em;}
   .sf-top-img:has(img){background:#fff;}
@@ -19627,7 +19635,7 @@ function renderCustStore(){
     ${canEdit ? sfxDockHTML(biz, editing) : ''}
   `);
   ensureCountdownTimer();
-  if(heroSlides.length) setTimeout(()=>{ restoreSfSlides(); ensureSfSlideTimer(); }, 0);
+  if(heroSlides.length) setTimeout(()=>{ restoreSfSlides(); sfSlideShapes(); ensureSfSlideTimer(); }, 0);
 }
 // The navy closing band at the end of Home and store pages (from the
 // reference store): "Can't find what you need?" with Live support and
@@ -19786,6 +19794,20 @@ function sfSlideScrolled(track){
 }
 // The live refresh re-renders the store page; put each slider back on the
 // photo it was showing instead of jumping to the first.
+// The PC store header shows each slide picture whole: its width : height goes into --sf-ar.
+const _sfAr = {};
+function sfSlideShapes(){
+  document.querySelectorAll('.sf-slides.hero .sf-slide').forEach(el=>{
+    const m = /url\(['"]?([^'")]+)/.exec(el.style.getPropertyValue('--sf-img') || ''); if(!m) return;
+    const u = m[1];
+    if(_sfAr[u]){ el.style.setProperty('--sf-ar', _sfAr[u]); return; }
+    if(_sfAr[u] === 0) return;
+    _sfAr[u] = 0;
+    const im = new Image();
+    im.onload = ()=>{ _sfAr[u] = (im.naturalWidth / im.naturalHeight).toFixed(3); document.querySelectorAll('.sf-slides.hero .sf-slide').forEach(e=>{ if((e.style.getPropertyValue('--sf-img')||'').includes(u)) e.style.setProperty('--sf-ar', _sfAr[u]); }); };
+    im.src = u;
+  });
+}
 function restoreSfSlides(){
   document.querySelectorAll('.sf-slides').forEach(box=>{
     const tr = box.querySelector('.sf-slides-track'); const i = _sfSlideIdx[box.dataset.biz] || 0;
