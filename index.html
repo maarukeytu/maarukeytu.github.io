@@ -23659,9 +23659,9 @@ function lgAmbientSync(){
   lgAmbientInit(); if(!_lgAmb) return;
   const on = !state.adminMode && state.role === 'customer';
   document.body.classList.toggle('lg-amb', on);
-  // Home on phones keeps one fixed lagoon colour (the owner's ask, 2026-12-23:
-  // "In home screen keep the colour as this, don't change"): no photo there.
-  const homeFixed = on && state.screen === 'custHome' && !isDesktop();
+  // Home keeps one fixed lagoon colour on phones and PC (the owner's asks,
+  // 2026-12-23: "In home screen keep the colour as this, don't change"): no photo there.
+  const homeFixed = on && state.screen === 'custHome';
   document.body.classList.toggle('lg-home', homeFixed);
   if(!on || homeFixed) return;
   let src = '';
