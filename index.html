@@ -18172,11 +18172,34 @@ function itemDetailRowsHTML(item){
   } else if(item.extraDeliveryFee>0) add('Extra fee', `+${money(item.extraDeliveryFee)}`);
   return rows.map(([k,v])=>`<div class="idr"><span class="idr-k">${k}</span><span class="idr-v">${v}</span></div>`).join('');
 }
+// Related products (2026-12-23, the owner's ask: "If a fan is opened … it must
+// show all the related items like fans listed in the app"): the item's kind is
+// the last real word of its name before the model / size part (PEDESTAL FAN
+// 16'' MAESTRO -> fan; colours, sizes, units and numbers skipped). Every listed item of that kind, from any store or category,
+// comes first (in stock, more shared name words, same listing type first), then
+// the same category fills up to n. relatedItemsFor(item) with no n = all of them.
+const REL_SKIP = new Set('black white red blue green yellow grey gray silver gold pink brown orange purple beige cream clear transparent small medium large big mini extra heavy duty industrial original pro plus max new type model series inch inches watt volt amp meter metre feet set kit pcs'.split(' '));
+function relStem(w){ return w.length>4 && /ies$/.test(w) ? w.slice(0,-3)+'y' : w.length>3 && /(ches|shes|xes|sses)$/.test(w) ? w.slice(0,-2) : w.length>3 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0,-1) : w; }
+function relWords(name){ return fyWords(String(name||'').replace(/\([^)]*\)/g,' ')).map(relStem); }
+function relKind(name){
+  const pick = t => { const w = relWords(t).filter(x=>!REL_SKIP.has(x) && !/\d/.test(x)); return w.length ? w[w.length-1] : ''; };
+  // The kind sits before the model / size / extras: cut at the first number,
+  // bracket, comma, dash or "with / for / in" (GM PEDESTAL FAN 16'' MAESTRO -> fan).
+  const head = String(name||'').toLowerCase().split(/\s[^\s]*\d[^\s]*|[(,|]|\s[-–]\s|\s(?:with|for|in|by)\s/)[0];
+  return pick(head) || pick(name);
+}
 function relatedItemsFor(item, n){
   const pool = DB.items.filter(i=>i.id!==item.id && isApprovedItem(i));
-  const sameCat = pool.filter(i=>(i.category||'General')===(item.category||'General'));
-  const score = i => (i.listingType===item.listingType?2:0) + (i.businessId!==item.businessId?1:0) + (isOutOfStock(i)?-3:0);
-  return sameCat.sort((a,b)=>score(b)-score(a)).slice(0, n);
+  const kind = relKind(item.name), mine = new Set(relWords(item.name));
+  const shared = i => relWords(i.name).filter(t=>mine.has(t)).length;
+  const sameKind = kind ? pool.filter(i=>relWords(i.name).includes(kind)) : [];
+  const kindIds = new Set(sameKind.map(i=>i.id));
+  const score = i => (isOutOfStock(i)?-30:0) + shared(i)*3 + (i.listingType===item.listingType?2:0) + (i.businessId!==item.businessId?1:0);
+  sameKind.sort((a,b)=>score(b)-score(a));
+  const sameCat = pool.filter(i=>!kindIds.has(i.id) && (i.category||'General')===(item.category||'General')).sort((a,b)=>score(b)-score(a));
+  const fill = Math.max(0, (n||12) - sameKind.length);
+  const out = sameKind.concat(sameCat.slice(0, fill));
+  return n ? out.slice(0, Math.max(n, sameKind.length)) : out;
 }
 // Item photos: a swipeable strip (scroll-snap). Arrows, thumbnails and the
 // "2 / 5" counter follow the swipe without re-rendering. The arrows show
@@ -18224,13 +18247,16 @@ function itemGalleryHTML(item){
     </div>
     ${n>1 ? `<div class="gal-thumbs" id="galThumbs_${item.id}">${imgs.map((u,i)=>`<button class="gal-thumb ${i===idx?'on':''}" aria-label="Photo ${i+1}" aria-current="${i===idx}" onclick="galleryGo('${item.id}', ${i})"><img src="${u}" loading="lazy" data-art-id="${escapeAttr(String(item.id))}" alt=""></button>`).join('')}</div>` : ''}`;
 }
+function relShowMore(id){ const cur = (state.relShown && state.relShown.id===id) ? state.relShown.n : 24; keepScroll(()=>{ state.relShown = {id, n: cur + 24}; }); }
 function renderCustItem(){
   const item = DB.items.find(i=>i.id===state.viewItemId);
   if(!item){ go('custHome'); return; }
   settleExpiredAuctions([item]);
   const biz = DB.businesses.find(b=>b.id===item.businessId);
   const isAuction = item.listingType==='auction', isRental = item.listingType==='rental';
-  const related = relatedItemsFor(item, 12);
+  const relAll = relatedItemsFor(item, 12);
+  const relCap = (state.relShown && state.relShown.id===item.id) ? state.relShown.n : 24;
+  const related = relAll.slice(0, relCap);
   const relIds = new Set(related.map(i=>i.id));
   const moreFromStore = DB.items.filter(i=>i.businessId===item.businessId && i.id!==item.id && !relIds.has(i.id) && isApprovedItem(i)).slice(0, 12);
   const typeLbl = isAuction ? 'Auction' : isRental ? 'Rental' : 'Buy now';
@@ -18291,6 +18317,7 @@ function renderCustItem(){
       <section class="ip-related">
         <h2>Related products</h2>
         <div class="top-grid ip-grid">${related.map(i=>topSellingCardHTML(i)).join('')}</div>
+        ${relAll.length > related.length ? `<div class="home-more" style="text-align:center;margin-top:14px"><button class="home-more-btn" onclick="relShowMore('${escapeAttr(String(item.id))}')">Show more</button></div>` : ''}
       </section>` : ''}
       ${moreFromStore.length ? `
       <section class="ip-related">
