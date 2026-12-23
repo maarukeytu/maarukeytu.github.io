@@ -4167,6 +4167,82 @@ body.lg-amb .sheet-wrap:not(.auth-wrap) .sheet.glass{background:rgba(255,255,255
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*){animation:none !important;}
 }
 @media (prefers-reduced-transparency:reduce){ body.lg-amb #lgAmbient{display:none;} }
+/* ===== Chat with the store (2026-12-23): floating window + bubble ===== */
+#chatDock{position:fixed; z-index:65; right:12px; bottom:18px; pointer-events:none;}
+#chatDock > *{pointer-events:auto;}
+#chatDock.cd-open{left:12px;}
+@media (min-width:640px){ #chatDock.cd-open{left:auto;} }
+.cd-panel{display:flex; flex-direction:column; width:100%; height:min(72vh, 600px); max-height:calc(100dvh - 120px); border-radius:24px; overflow:hidden;
+  background:rgba(249,253,252,.94); -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.8); box-shadow:0 22px 60px rgba(10,61,98,.32), 0 2px 8px rgba(10,61,98,.12);}
+@media (min-width:640px){ .cd-panel{width:380px; height:min(620px, calc(100dvh - 140px));} }
+.cd-enter .cd-panel{animation:cdIn .34s cubic-bezier(.2,.9,.3,1.1) both; transform-origin:100% 100%;}
+@keyframes cdIn{from{opacity:0; transform:translateY(18px) scale(.9);} to{opacity:1; transform:none;}}
+.cd-head{display:flex; align-items:center; gap:10px; padding:12px 10px 12px 14px; color:#F2F8F7;
+  background:linear-gradient(135deg,#0A3D62 0%,#0B7A70 70%,#0F968A 100%); box-shadow:0 4px 14px rgba(10,61,98,.22);}
+.cd-title{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+.cd-title strong{font-family:var(--display); font-size:1.08em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cd-title small{opacity:.8; font-size:.8em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cd-ib{flex:0 0 auto; width:34px; height:34px; border-radius:50%; border:0; display:grid; place-items:center; color:#F2F8F7; background:rgba(255,255,255,.14); cursor:pointer;}
+.cd-ib:hover{background:rgba(255,255,255,.24);}
+.cd-av{flex:0 0 auto; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; overflow:hidden; background:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.55);}
+.cd-av .store-logo, .cd-av > *{width:100%; height:100%;}
+.cd-av-init{background:linear-gradient(150deg,#0F968A,#0A3D62); color:#fff; font-weight:800;}
+.cd-av-ic{background:rgba(255,255,255,.16); color:#F2F8F7;}
+.cd-av-ic svg{width:20px; height:20px;}
+.cd-body{flex:1; overflow-y:auto; overscroll-behavior:contain; padding:12px 12px 6px; display:flex; flex-direction:column; gap:6px;
+  background:radial-gradient(120% 60% at 100% 0%, rgba(127,211,201,.22), transparent 60%), radial-gradient(90% 50% at 0% 100%, rgba(255,138,61,.08), transparent 60%);}
+.cd-empty{margin:auto; text-align:center; color:var(--ink-500, #5b6b70); padding:20px; font-size:.92em;}
+.cd-empty svg{width:34px; height:34px; color:#0F968A; margin-bottom:6px;}
+.cd-empty p{margin:4px 0;}
+.cd-day{align-self:center; font-size:.74em; color:#4d6168; background:rgba(255,255,255,.75); padding:3px 10px; border-radius:99px; margin:6px 0;}
+.cd-msg{display:flex; flex-direction:column; max-width:80%; gap:3px;}
+.cd-msg.me{align-self:flex-end; align-items:flex-end;}
+.cd-msg.them{align-self:flex-start; align-items:flex-start;}
+.cd-bub{padding:9px 13px; border-radius:18px; font-size:.95em; line-height:1.38; word-break:break-word; animation:cdPop .22s ease both;}
+.cd-msg.me .cd-bub{background:linear-gradient(140deg,#0F968A,#0B7A70); color:#fff; border-bottom-right-radius:6px; box-shadow:0 4px 12px rgba(11,122,112,.25);}
+.cd-msg.them .cd-bub{background:#fff; color:var(--ink-900,#10232a); border-bottom-left-radius:6px; box-shadow:0 2px 8px rgba(10,61,98,.08);}
+.cd-msg small{font-size:.7em; color:#5b6b70; padding:0 4px;}
+.cd-msg.sending{opacity:.65;}
+@keyframes cdPop{from{opacity:0; transform:translateY(6px) scale(.96);} to{opacity:1; transform:none;}}
+.cd-about{display:flex; flex-direction:column; gap:4px; margin-bottom:6px;}
+.cd-about > span{font-size:.76em; color:#0B7A70; font-weight:700; padding-left:2px;}
+.cd-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px; border-radius:14px; border:1px solid rgba(11,122,112,.18); background:#fff; cursor:pointer; color:inherit; font:inherit;}
+.cd-item.sm{width:220px; max-width:100%; padding:6px;}
+.cd-item-ph{flex:0 0 auto; width:48px; height:48px; border-radius:10px; overflow:hidden; background:#fff; display:grid; place-items:center;}
+.cd-item.sm .cd-item-ph{width:40px; height:40px;}
+.cd-item-ph img{width:100%; height:100%; object-fit:contain;}
+.cd-item-tx{min-width:0; display:flex; flex-direction:column; font-size:.84em; line-height:1.25;}
+.cd-item-tx strong{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cd-item-tx span{color:#0A3D62; font-weight:700;}
+.cd-hint{font-size:.8em; color:#5b6b70; text-align:center; margin:4px 0;}
+.cd-foot{display:flex; align-items:flex-end; gap:8px; padding:10px 10px calc(10px + env(safe-area-inset-bottom) * 0); border-top:1px solid rgba(11,122,112,.12); background:rgba(255,255,255,.85);}
+.cd-foot textarea{flex:1; resize:none; min-height:42px; max-height:110px; border-radius:21px; padding:10px 14px; border:1px solid rgba(11,122,112,.25); background:#fff; font:inherit; font-size:max(16px, 1em); line-height:1.3;}
+.cd-foot textarea:focus{outline:none; border-color:#0F968A; box-shadow:0 0 0 3px rgba(15,150,138,.18);}
+.cd-send{flex:0 0 auto; width:42px; height:42px; border-radius:50%; border:0; display:grid; place-items:center; color:#fff; cursor:pointer; background:linear-gradient(140deg,#FF8A3D,#F26B1F); box-shadow:0 6px 14px rgba(242,107,31,.35);}
+.cd-send:active{transform:scale(.92);}
+.cd-row{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:10px; border-radius:16px; border:0; background:rgba(255,255,255,.78); cursor:pointer; color:inherit; font:inherit; box-shadow:0 2px 8px rgba(10,61,98,.06);}
+.cd-row:hover{background:#fff;}
+.cd-row .cd-av{box-shadow:0 0 0 1px rgba(11,122,112,.2);}
+.cd-row-tx{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+.cd-row-top{display:flex; justify-content:space-between; gap:8px; align-items:baseline;}
+.cd-row-top strong{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cd-row-top small{flex:0 0 auto; font-size:.74em; color:#5b6b70;}
+.cd-row-sub{font-size:.84em; color:#4d6168; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cd-row-sub em{font-style:normal; color:#0B7A70; font-weight:700;}
+.cd-row.un strong, .cd-row.un .cd-row-sub{color:#0A3D62; font-weight:800;}
+.cd-dot{flex:0 0 auto; width:10px; height:10px; border-radius:50%; background:#FF8A3D; box-shadow:0 0 0 3px rgba(255,138,61,.2);}
+.cd-bubble{position:relative; width:60px; height:60px; border-radius:50%; border:0; padding:4px; cursor:pointer; display:grid; place-items:center;
+  background:linear-gradient(140deg,#0F968A,#0A3D62); box-shadow:0 12px 28px rgba(10,61,98,.38), 0 0 0 3px rgba(255,255,255,.9); animation:cdBub .4s cubic-bezier(.2,.9,.3,1.3) both;}
+.cd-bubble .cd-av{width:52px; height:52px; box-shadow:none;}
+.cd-bubble .cd-av-ic svg{width:26px; height:26px;}
+.cd-bubble-n{position:absolute; top:-4px; right:-4px; min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:#FF8A3D; color:#fff; font-size:.78em; font-weight:800; display:grid; place-items:center; box-shadow:0 0 0 2px #fff;}
+@keyframes cdBub{from{opacity:0; transform:scale(.4);} to{opacity:1; transform:none;}}
+.chat-store-btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; width:100%;}
+.chat-store-btn svg{width:18px; height:18px;}
+.store-follow-acts{display:flex; gap:8px; align-items:center;}
+.store-follow-acts .chat-store-btn{margin-top:0; width:auto;}
+@media (prefers-reduced-motion: reduce){ .cd-enter .cd-panel, .cd-bub, .cd-bubble{animation:none;} }
 </style>
 </head>
 <body>
@@ -5997,7 +6073,7 @@ async function loadDB(opts){
       cc: selectAll('custom_categories', 'name'), au: selectAll('auction_listings'), d: selectAll('delivery_persons'),
       fr: selectAll('featured_requests'), ha: selectAll('header_ads'),
       o: selectAll('orders'), bk: selectAll('rental_bookings'), bd: selectAll('auction_bids'),
-      cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), lk: loadLikes(), nr: loadNotifReads(), ct: loadCart(),
+      cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), chat: loadChats(), lk: loadLikes(), nr: loadNotifReads(), ct: loadCart(),
     };
     Object.values(q).forEach(pr=>Promise.resolve(pr).catch(()=>{}));   // no unhandled rejections while stage 1 runs
     // Promise.all only rejects on a thrown/network-level failure - a query that
@@ -6840,6 +6916,12 @@ async function refreshLiveListings(){
     if(listings && state.role==='customer') loadLikeCounts().then(ch=>{
       const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
       if(ch && !state.sheet && !typing && ['custHome','custStore','custItem','custFavourites'].includes(state.screen)) render();
+    });
+    if(state.authed && !(_chat.open && !_chat.min)) loadChats().then(ch=>{
+      if(!ch) return;
+      chatDockRender();
+      const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+      if(!state.sheet && !typing) render(); else { try{ headsUpWatch(); syncAppBadge(); }catch(e){} }
     });
     if(listings || state.role==='business') loadMyComments().then(ch=>{
       const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
@@ -7953,6 +8035,7 @@ function render(){
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
   try{ reapplyFieldErrs(); }catch(e){ console.error(e); }
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
+  if(_chat.open && (!state.authed || state.adminMode)) chatDockRender(); else if(_chat.open) chatDockPos();
   try{ syncDocTitle(); }catch(e){}   // the tab / search title follows the item or store on screen
   if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
   try{ headsUpWatch(); }catch(e){ console.error(e); }   // pop-down banner for something new
@@ -10284,7 +10367,8 @@ function drawerHTML(role){
       <button class="drawer-item" onclick="go('bizHome')"><span class="ic">🏠</span> Dashboard</button>
       <button class="drawer-item" onclick="go('bizItems')"><span class="ic">📦</span> My items</button>
       ${isPersonal(currentBiz()) ? '' : `<button class="drawer-item" onclick="toggleDrawer(false); sfViewAsCustomer()"><span class="ic">🎨</span> Store page</button>`}
-      <button class="drawer-item" onclick="toggleDrawer(false); openSheet('sellerComments')"><span class="ic">💬</span> Questions and offers${(()=>{ const n = currentBiz() ? sellerOpenComments(currentBiz().id).length : 0; return n ? ` <span class="sup-badge">${n}</span>` : ''; })()}</button>
+      <button class="drawer-item" onclick="toggleDrawer(false); chatOpenList()"><span class="ic">💬</span> Messages${chatBadgeHTML(currentBiz() ? chatUnreadForStore(currentBiz().id) : 0)}</button>
+      <button class="drawer-item" onclick="toggleDrawer(false); openSheet('sellerComments')"><span class="ic">🏷️</span> Questions and offers${(()=>{ const n = currentBiz() ? sellerOpenComments(currentBiz().id).length : 0; return n ? ` <span class="sup-badge">${n}</span>` : ''; })()}</button>
       <button class="drawer-item" onclick="go('bizOrders')"><span class="ic">🧾</span> Orders & payments</button>
       <button class="drawer-item" onclick="go('bizPayouts')"><span class="ic">💸</span> Payouts</button>
       <button class="drawer-item" onclick="toggleDrawer(false); openSheet('headerAd')"><span class="ic">📣</span> Advertise in the header</button>
@@ -10304,6 +10388,7 @@ function drawerHTML(role){
       <button class="drawer-item" onclick="go('custFavourites')"><span class="ic">❤️</span> Favourites</button>
       <button class="drawer-item" onclick="go('custCart')"><span class="ic">🛒</span> Cart</button>
       <button class="drawer-item" onclick="go('custOrders')"><span class="ic">🧾</span> My orders</button>
+      ${state.authed ? `<button class="drawer-item" onclick="toggleDrawer(false); chatOpenList()"><span class="ic">💬</span> Messages${chatBadgeHTML(chatUnreadAsCustomer())}</button>` : ''}
       ${DELIVERY_ON ? `<button class="drawer-item" onclick="toggleDrawer(false); openMyAddresses()"><span class="ic">📍</span> My addresses</button>` : ''}
       <button class="drawer-item" onclick="go('custStores')"><span class="ic">🏪</span> Browse stores</button>
       <div class="divider"></div>
@@ -11008,6 +11093,265 @@ async function supportSendSlip(id){
   await loadTicketMsgs(id); await loadSupport(); redrawTicketThread(id); toast('Slip sent to the ticket');
 }
 function isAdminView(){ return !!(typeof isAdminMode === 'function' ? isAdminMode() : state.adminMode); }
+// ---- Chat with the store (2026-12-23, the owner's ask: "The customers must be
+// able to ask about any products and chat with stores", "The chats must opens a
+// bubble conversation in the apps theme where it must be able to Minimize and
+// continue browsing the app") ----
+// One conversation per customer per store (chat_threads), messages in
+// chat_messages (each may carry the item it is about). The chat is a floating
+// window outside #app (#chatDock), so render() never replaces it and the person
+// keeps browsing underneath: – minimises it to a round bubble (store logo,
+// unread count), the bubble opens it again, × closes it. Opened from Chat with
+// the store on an item page / store page, Messages in the menu, a push
+// (?n=chat&t=<id>) or the pop-down banner. Migration:
+// supabase/migrations/2026-12-23_store_chat.sql.
+const _chat = { threads:[], loaded:false, loading:false, sig:'', msgs:{}, open:false, min:false, view:'list', tid:null, itemId:null, sending:false, poll:null, shape:'', missing:false };
+function chatRow(r){ const ts = v=>v ? new Date(v).getTime() : 0;
+  return { id:r.id, businessId:r.business_id, customerId:r.customer_id, customerName:r.customer_name||'', lastText:r.last_text||'', lastFrom:r.last_from||null,
+    lastAt:ts(r.last_at), customerReadAt:ts(r.customer_read_at), storeReadAt:ts(r.store_read_at), createdAt:ts(r.created_at) }; }
+function chatMsgRow(r){ return { id:r.id, threadId:r.thread_id, senderId:r.sender_id, fromStore:!!r.from_store, body:r.body||'', itemId:r.item_id||null, createdAt:new Date(r.created_at).getTime() }; }
+function chatBiz(t){ return t ? DB.businesses.find(b=>b.id===t.businessId) : null; }
+function chatStoreSide(t){ const b = chatBiz(t); return !!(b && state.customerId && b.ownerId===state.customerId && t.customerId!==state.customerId); }
+function chatUnread(t){
+  if(!t || !t.lastFrom) return false;
+  if(_chat.open && !_chat.min && _chat.view==='thread' && _chat.tid===t.id && !document.hidden) return false;
+  return chatStoreSide(t) ? (t.lastFrom==='customer' && t.storeReadAt < t.lastAt) : (t.lastFrom==='store' && t.customerReadAt < t.lastAt);
+}
+function chatUnreadCount(filter){ return _chat.threads.filter(t=>(!filter || filter(t)) && chatUnread(t)).length; }
+function chatUnreadForStore(bizId){ return chatUnreadCount(t=>t.businessId===bizId && chatStoreSide(t)); }
+function chatUnreadAsCustomer(){ return chatUnreadCount(t=>!chatStoreSide(t)); }
+function chatBadgeHTML(n){ return n ? ` <span class="sup-badge">${n>99?'99+':n}</span>` : ''; }
+async function loadChats(){
+  if(!sb || !state.authed || !state.customerId){ _chat.threads = []; _chat.loaded = false; return false; }
+  if(_chat.for !== state.customerId){ _chat.for = state.customerId; _chat.threads = []; _chat.msgs = {}; _chat.sig = ''; _chat.loaded = false; }
+  if(_chat.loading) return false; _chat.loading = true;
+  try{
+    const { data, error } = await sb.from('chat_threads').select('*').order('last_at', { ascending:false }).limit(300);
+    if(error){ _chat.missing = /chat_threads|does not exist|schema cache/i.test(error.message||''); return false; }
+    _chat.missing = false;
+    const sig = JSON.stringify(data||[]);
+    if(sig === _chat.sig && _chat.loaded) return false;
+    _chat.sig = sig; _chat.threads = (data||[]).map(chatRow); _chat.loaded = true;
+    return true;
+  } catch(e){ return false; }
+  finally{ _chat.loading = false; }
+}
+async function loadChatMsgs(tid){
+  if(!sb || !tid) return false;
+  const { data, error } = await sb.from('chat_messages').select('*').eq('thread_id', tid).order('created_at', { ascending:true }).limit(500);
+  if(error) return false;
+  const list = (data||[]).map(chatMsgRow);
+  const old = _chat.msgs[tid];
+  _chat.msgs[tid] = list;
+  return !old || old.length !== list.length || (list.length && old[old.length-1].id !== list[list.length-1].id);
+}
+function chatErrText(e){
+  const m = String(e && e.message || e || '');
+  if(/own_store/.test(m)) return "This is your own store";
+  if(/store_unavailable/.test(m)) return 'This store is no longer on Viyafaari';
+  if(/too_many_messages/.test(m)) return 'Too many messages in an hour. Try again a little later';
+  if(/sign_in_required/.test(m)) return 'Sign in to chat';
+  if(/chat_threads|chat_messages|does not exist|schema cache/i.test(m)) return 'Chat is not switched on yet';
+  return 'Could not send. Check your connection and try again';
+}
+// From an item page or a store page.
+async function openChatWithStore(bizId, itemId){
+  if(!sb){ toast('Chat needs the live app'); return; }
+  if(!state.authed){ toast('Sign in to chat with the store'); openSheet('signIn'); return; }
+  const biz = DB.businesses.find(b=>b.id===bizId);
+  if(!biz){ toast('This store is no longer on Viyafaari','bad'); return; }
+  if(biz.ownerId===state.customerId){ toast('This is your own store'); return; }
+  if(!_chat.loaded) await loadChats();
+  let t = _chat.threads.find(x=>x.businessId===bizId && x.customerId===state.customerId);
+  if(!t){
+    if(!requireOnline()) return;
+    const row = { id: uid('ch'), business_id: bizId, customer_name: String(state.customerName||'').slice(0,80) || null };
+    const { error } = await sb.from('chat_threads').insert(row);
+    if(error && !/duplicate|unique/i.test(error.message||'')){ toast(chatErrText(error),'bad'); return; }
+    _chat.sig = ''; await loadChats();
+    t = _chat.threads.find(x=>x.businessId===bizId && x.customerId===state.customerId);
+    if(!t){ toast(chatErrText(error),'bad'); return; }
+  }
+  chatOpenThread(t.id, itemId || null);
+}
+async function chatOpenThread(tid, itemId){
+  _chat.open = true; _chat.min = false; _chat.view = 'thread'; _chat.tid = tid;
+  if(itemId !== undefined) _chat.itemId = itemId; 
+  chatDockRender(true);
+  if(!_chat.msgs[tid]) { await loadChatMsgs(tid); chatDockRender(); }
+  chatMarkRead(tid); chatStartPoll();
+  setTimeout(()=>{ const i = document.getElementById('cdInput'); if(i && window.innerWidth >= 1024) i.focus(); }, 60);
+}
+async function chatOpenList(){
+  if(!sb){ toast('Chat needs the live app'); return; }
+  if(!state.authed){ toast('Sign in to see your messages'); openSheet('signIn'); return; }
+  _chat.open = true; _chat.min = false; _chat.view = 'list'; _chat.tid = null; _chat.itemId = null;
+  chatDockRender(true);
+  await loadChats(); chatDockRender(true); chatStartPoll();
+}
+function chatMinimize(){ _chat.min = true; chatDockRender(true); }
+function chatRestore(){ _chat.min = false; chatDockRender(true); if(_chat.view==='thread' && _chat.tid){ chatMarkRead(_chat.tid); loadChatMsgs(_chat.tid).then(ch=>{ if(ch) chatDockRender(); }); } }
+function chatClose(){ _chat.open = false; _chat.min = false; _chat.itemId = null; clearInterval(_chat.poll); _chat.poll = null; chatDockRender(true); try{ render(); }catch(e){} }
+function chatBack(){ _chat.view = 'list'; _chat.tid = null; _chat.itemId = null; chatDockRender(true); loadChats().then(ch=>{ if(ch) chatDockRender(true); }); }
+async function chatMarkRead(tid){
+  const t = _chat.threads.find(x=>x.id===tid); if(!t || !sb) return;
+  const now = Date.now();
+  if(chatStoreSide(t)) t.storeReadAt = Math.max(now, t.lastAt); else t.customerReadAt = Math.max(now, t.lastAt);
+  try{ await sb.rpc('chat_mark_read', { p_thread: tid }); }catch(e){}
+  try{ render(); }catch(e){}
+}
+function chatStartPoll(){
+  clearInterval(_chat.poll);
+  _chat.poll = setInterval(async ()=>{
+    if(!_chat.open){ clearInterval(_chat.poll); _chat.poll = null; return; }
+    if(document.hidden || _chat.min) return;
+    if(_chat.view==='thread' && _chat.tid){
+      const ch = await loadChatMsgs(_chat.tid);
+      if(ch){ await loadChats(); chatDockRender(); chatMarkRead(_chat.tid); }
+    } else if(await loadChats()) chatDockRender(true);
+  }, 4000);
+}
+async function chatSend(){
+  const inp = document.getElementById('cdInput'); if(!inp || _chat.sending) return;
+  const body = inp.value.trim(); if(!body || !_chat.tid) return;
+  if(!requireOnline()) return;
+  _chat.sending = true;
+  const itemId = _chat.itemId && !(_chat.msgs[_chat.tid]||[]).some(m=>m.itemId===_chat.itemId) ? _chat.itemId : null;
+  const temp = { id: uid('cm'), threadId:_chat.tid, senderId:state.customerId, fromStore: chatStoreSide(_chat.threads.find(x=>x.id===_chat.tid)), body, itemId, createdAt: Date.now(), _sending:true };
+  (_chat.msgs[_chat.tid] = _chat.msgs[_chat.tid] || []).push(temp);
+  inp.value = ''; chatAutoGrow(inp); chatDockRender();
+  const { error } = await sb.from('chat_messages').insert({ id: temp.id, thread_id: _chat.tid, body, item_id: itemId });
+  _chat.sending = false;
+  if(error){
+    _chat.msgs[_chat.tid] = (_chat.msgs[_chat.tid]||[]).filter(m=>m.id!==temp.id);
+    inp.value = body; chatAutoGrow(inp); chatDockRender(); toast(chatErrText(error),'bad'); return;
+  }
+  if(itemId) _chat.itemId = null;
+  await loadChatMsgs(_chat.tid); _chat.sig = ''; await loadChats(); chatDockRender();
+}
+function chatKey(e){ if(e.key==='Enter' && !e.shiftKey && window.innerWidth >= 1024){ e.preventDefault(); chatSend(); } }
+function chatAutoGrow(el){ if(!el) return; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 110)+'px'; }
+function chatOpenItem(itemId){ chatMinimize(); openItemDetail(itemId); }
+function chatTime(ms){
+  const d = new Date(ms), now = new Date();
+  const same = d.toDateString()===now.toDateString();
+  return same ? d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }) : d.toLocaleDateString([], { day:'numeric', month:'short' }) + ', ' + d.toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+}
+function chatWho(t){
+  if(chatStoreSide(t)) return { name: t.customerName || 'Customer', sub: (chatBiz(t)||{}).name || 'Your store', avatar: `<span class="cd-av cd-av-init">${escapeAttr((t.customerName||'C').trim().charAt(0).toUpperCase()||'C')}</span>` };
+  const b = chatBiz(t);
+  return { name: b ? b.name : 'Store', sub: b ? (isPersonal(b) ? 'Personal seller' : 'Store') : '', avatar: b ? `<span class="cd-av">${storeLogoHTML(b, 36)}</span>` : `<span class="cd-av cd-av-init">S</span>` };
+}
+function chatItemCardHTML(itemId, small){
+  const it = DB.items.find(i=>i.id===itemId); if(!it) return '';
+  return `<button type="button" class="cd-item${small?' sm':''}" onclick="chatOpenItem('${escapeAttr(it.id)}')">
+    <span class="cd-item-ph">${itemThumbHTML(it)}</span>
+    <span class="cd-item-tx"><strong>${escapeAttr(it.name)}</strong><span>${itemPriceLine(it)}</span></span></button>`;
+}
+function chatListHTML(){
+  if(_chat.missing) return `<div class="cd-empty">${lineIcon('chat')}<p>Chat is not switched on yet.</p></div>`;
+  if(!_chat.loaded) return `<div class="cd-empty"><p>Loading…</p></div>`;
+  if(!_chat.threads.length) return `<div class="cd-empty">${lineIcon('chat')}<p><strong>No messages yet</strong></p><p>Tap Chat with the store on any item to ask about it.</p></div>`;
+  return _chat.threads.map(t=>{ const w = chatWho(t), un = chatUnread(t);
+    return `<button type="button" class="cd-row${un?' un':''}" onclick="chatOpenThread('${t.id}', null)">
+      ${w.avatar}
+      <span class="cd-row-tx"><span class="cd-row-top"><strong>${escapeAttr(w.name)}</strong><small>${t.lastAt ? chatTime(t.lastAt) : ''}</small></span>
+      <span class="cd-row-sub">${chatStoreSide(t) ? `<em>${escapeAttr(w.sub)}</em> · ` : ''}${t.lastText ? escapeAttr((t.lastFrom===(chatStoreSide(t)?'store':'customer') ? 'You: ' : '') + t.lastText) : 'No messages yet'}</span></span>
+      ${un ? '<span class="cd-dot" aria-label="New"></span>' : ''}</button>`; }).join('');
+}
+function chatMsgsHTML(){
+  const t = _chat.threads.find(x=>x.id===_chat.tid);
+  const list = _chat.msgs[_chat.tid];
+  const meStore = chatStoreSide(t);
+  let out = '';
+  if(_chat.itemId && !(list||[]).some(m=>m.itemId===_chat.itemId)) out += `<div class="cd-about"><span>Asking about</span>${chatItemCardHTML(_chat.itemId)}</div>`;
+  if(!list) return out + `<div class="cd-empty"><p>Loading…</p></div>`;
+  if(!list.length && !out) out += `<div class="cd-empty">${lineIcon('chat')}<p>Say hello and ask anything about their items.</p></div>`;
+  else if(!list.length) out += `<p class="cd-hint">Write your question below. The store gets a notification.</p>`;
+  let lastDay = '';
+  list.forEach(m=>{
+    const day = new Date(m.createdAt).toDateString();
+    if(day !== lastDay){ lastDay = day; out += `<div class="cd-day">${day===new Date().toDateString() ? 'Today' : new Date(m.createdAt).toLocaleDateString([], { weekday:'short', day:'numeric', month:'short' })}</div>`; }
+    const mine = m.fromStore === meStore;
+    out += `<div class="cd-msg ${mine?'me':'them'}${m._sending?' sending':''}">
+      ${m.itemId ? chatItemCardHTML(m.itemId, true) : ''}
+      <div class="cd-bub">${escapeAttr(m.body).replace(/\n/g,'<br>')}</div>
+      <small>${m._sending ? 'Sending…' : new Date(m.createdAt).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })}</small></div>`;
+  });
+  return out;
+}
+function chatHeadHTML(){
+  const t = _chat.view==='thread' ? _chat.threads.find(x=>x.id===_chat.tid) : null;
+  const w = t ? chatWho(t) : null;
+  const n = chatUnreadCount();
+  return `${t ? `<button type="button" class="cd-ib" onclick="chatBack()" aria-label="All messages">${ICON_BACK}</button>` : ''}
+    ${w ? w.avatar : `<span class="cd-av cd-av-ic">${lineIcon('chat')}</span>`}
+    <span class="cd-title"><strong>${w ? escapeAttr(w.name) : 'Messages'}</strong><small>${w ? escapeAttr(w.sub) : (n ? n+' new' : 'Chats with stores')}</small></span>
+    <button type="button" class="cd-ib" onclick="chatMinimize()" aria-label="Minimise"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+    <button type="button" class="cd-ib" onclick="chatClose()" aria-label="Close chat"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+}
+function chatBubbleHTML(){
+  const t = _chat.view==='thread' ? _chat.threads.find(x=>x.id===_chat.tid) : null;
+  const w = t ? chatWho(t) : null;
+  const n = chatUnreadCount();
+  return `<button type="button" class="cd-bubble" onclick="chatRestore()" aria-label="Open chat${n?', '+n+' new':''}">
+    ${w ? w.avatar : `<span class="cd-av cd-av-ic">${lineIcon('chat')}</span>`}
+    ${n ? `<span class="cd-bubble-n">${n>99?'99+':n}</span>` : ''}</button>`;
+}
+// Draws the dock. The input box is kept as it is (typed text, cursor, focus)
+// unless the window's shape changes (opened / minimised / another chat).
+function chatDockRender(force){
+  let dock = document.getElementById('chatDock');
+  if(!_chat.open || state.adminMode || !state.authed){
+    if(dock){ dock.innerHTML = ''; dock.className = ''; } _chat.shape = ''; document.body.classList.remove('chat-open'); return;
+  }
+  if(!dock){ dock = document.createElement('div'); dock.id = 'chatDock'; document.body.appendChild(dock); }
+  chatDockPos();
+  const shape = [_chat.min?'min':'open', _chat.view, _chat.tid||''].join('|');
+  document.body.classList.toggle('chat-open', !_chat.min);
+  if(_chat.min){
+    if(force || shape !== _chat.shape){ dock.className = 'cd-min'; }
+    dock.innerHTML = chatBubbleHTML(); _chat.shape = shape; return;
+  }
+  const atEnd = (()=>{ const b = document.getElementById('cdBody'); return !b || b.scrollHeight - b.scrollTop - b.clientHeight < 60; })();
+  if(force || shape !== _chat.shape || !document.getElementById('cdBody')){
+    dock.className = 'cd-open' + (shape !== _chat.shape ? ' cd-enter' : '');
+    dock.innerHTML = `<section class="cd-panel" role="dialog" aria-label="Chat">
+      <header class="cd-head" id="cdHead">${chatHeadHTML()}</header>
+      <div class="cd-body" id="cdBody">${_chat.view==='thread' ? chatMsgsHTML() : chatListHTML()}</div>
+      ${_chat.view==='thread' ? `<footer class="cd-foot"><textarea id="cdInput" rows="1" maxlength="2000" placeholder="Write a message" aria-label="Write a message" oninput="chatAutoGrow(this)" onkeydown="chatKey(event)"></textarea>
+        <button type="button" class="cd-send" onclick="chatSend()" aria-label="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg></button></footer>` : ''}
+    </section>`;
+    _chat.shape = shape;
+    const b = document.getElementById('cdBody'); if(b && _chat.view==='thread') b.scrollTop = b.scrollHeight;
+    return;
+  }
+  const head = document.getElementById('cdHead'); if(head) head.innerHTML = chatHeadHTML();
+  const body = document.getElementById('cdBody');
+  if(body){ body.innerHTML = _chat.view==='thread' ? chatMsgsHTML() : chatListHTML(); if(_chat.view==='thread' && atEnd) body.scrollTop = body.scrollHeight; }
+}
+// Sits just above the bottom tabs (and the store's quick actions bar) when they show.
+function chatDockPos(){
+  const dock = document.getElementById('chatDock'); if(!dock || !_chat.open) return;
+  let h = 0;
+  document.querySelectorAll('.bottomnav, .qa-bar').forEach(el=>{
+    const r = el.getBoundingClientRect(); if(!r.height || getComputedStyle(el).display==='none') return;
+    h = Math.max(h, (window.innerHeight - r.top) / pageZoom());
+  });
+  dock.style.bottom = Math.round(Math.max(h, 6) + 12) + 'px';
+}
+function chatStoreBtnHTML(biz, itemId, cls){
+  if(!biz || biz.deletedAt || (state.authed && biz.ownerId===state.customerId)) return '';
+  const short = /btn-sm/.test(cls||'');
+  return `<button class="btn btn-outline chat-store-btn ${cls||''}" onclick="openChatWithStore('${escapeAttr(biz.id)}'${itemId?`, '${escapeAttr(itemId)}'`:''})">${lineIcon('chat')}<span>${short ? 'Chat' : 'Chat with '+escapeAttr(biz.name)}</span></button>`;
+}
+// New messages in the pop-down banner.
+function chatHeadsUpItems(){
+  return _chat.threads.filter(chatUnread).map(t=>{ const w = chatWho(t);
+    return { key:'m:'+t.id+':'+t.lastAt, title: escapeAttr(w.name) + (chatStoreSide(t) ? ' · '+escapeAttr(w.sub) : ''), body: escapeAttr(String(t.lastText||'').slice(0,120)), icon: lineIcon('chat'),
+      open:()=>chatOpenThread(t.id, null) }; });
+}
+
 
 
 /* =================== BANK ACCOUNTS (stores + riders) =================== */
@@ -11240,7 +11584,7 @@ function applyDeepLink(search){
   const itemId = q.get('item'), storeId = q.get('store'), n = q.get('n');
   if(!itemId && !storeId && !n) return;
   if(search == null) history.replaceState(null, '', APP_URL);   // don't reopen it on every reload
-  if(n){ openPushTarget(n); return; }
+  if(n){ openPushTarget(n, q.get('t')); return; }
   if(itemId){
     const it = DB.items.find(i=>i.id===itemId && isApprovedItem(i));
     if(it){ state.role = 'customer'; state.screen = 'custHome'; openItemDetail(it.id); return; }
@@ -11258,10 +11602,11 @@ function applyDeepLink(search){
   }
 }
 // A tapped push notification (?n=…, see sw.js and the push triggers).
-function openPushTarget(n){
+function openPushTarget(n, t){
   if(state.sheet) closeSheet();
   state.notifOpen = false; state.drawerOpen = false;
   if(!state.authed){ go('custHome'); return; }
+  if(n === 'chat'){ loadChats().then(()=>{ if(t && _chat.threads.some(x=>x.id===t)) chatOpenThread(t, null); else chatOpenList(); }); return; }
   if(n === 'orders'){ state.role = 'customer'; go('custOrders'); return; }
   if(n === 'support'){ openSupport(); return; }
   if((n === 'bizorders' || n === 'bizitems') && goToOwnedBusiness()){ if(state.activeBizId) go(n === 'bizorders' ? 'bizOrders' : 'bizItems'); return; }
@@ -11299,6 +11644,7 @@ function headsUpItems(){
         icon:lineIcon('chat'), open:()=>headsUpOpenStore(b.id, 'comments') });
     });
   });
+  chatHeadsUpItems().forEach(x=>out.push(x));
   return out;
 }
 function headsUpOpenStore(bizId, what){
@@ -11490,26 +11836,29 @@ function commentActionsHTML(c, seller, mine){
   return b.length ? `<div class="qa-actions">${b.join('')}</div>` : '';
 }
 function itemCommentsHTML(item){
+  // Offers only (2026-12-23, the owner's ask: "Remove the questions part and keep
+  // offers only"): questions go to the private chat with the store
+  // (chatStoreBtnHTML() in itemActionsHTML()). Old public questions are no longer
+  // shown under the item; the store still sees them in Questions and offers.
   if(!_cmtLoaded[item.id]) loadItemComments(item.id);
   const seller = isMyItemBiz(item.businessId);
   // Offers are private: only the buyer who made one and the seller see it.
-  const list = itemComments(item.id).filter(c=>c.kind!=='offer' || seller || (state.authed && c.authorId===state.customerId));
+  const list = itemComments(item.id).filter(c=>c.kind==='offer' && (seller || (state.authed && c.authorId===state.customerId)));
   const canOffer = (item.listingType||'buy_now')==='buy_now' && !!item.offersEnabled && !isOutOfStock(item) && !seller;
-  const myPending = state.authed ? list.find(c=>c.kind==='offer' && c.authorId===state.customerId && c.offerStatus==='pending') : null;
+  const myPending = state.authed ? list.find(c=>c.authorId===state.customerId && c.offerStatus==='pending') : null;
   const acc = state.authed ? myAcceptedOffer(item.id) : null;
+  const sellerOffers = seller && (item.offersEnabled || list.length);
+  if(!canOffer && !acc && !list.length && !sellerOffers) return '';
   const shown = state.cmtShowAll===item.id ? list : list.slice(0,5);
   return `<section class="ip-card ip-qa" id="ipQA">
-    <div class="row between" style="gap:10px; align-items:baseline;"><h2>${canOffer || seller || list.some(c=>c.kind==='offer') ? 'Questions and offers' : 'Questions'}</h2>${list.length?`<span class="muted" style="font-size:.84em;">${list.length}</span>`:''}</div>
+    <div class="row between" style="gap:10px; align-items:baseline;"><h2>Offers</h2>${list.length?`<span class="muted" style="font-size:.84em;">${list.length}</span>`:''}</div>
     ${acc ? `<div class="qa-accepted"><p><strong>The seller accepted your offer of ${money(acc.offerAmount)}.</strong> You can buy one at that price.</p><button class="btn btn-primary btn-sm" onclick="buyAtOffer('${acc.id}')">Buy at ${money(acc.offerAmount)}</button></div>` : ''}
-    ${seller ? `<p class="muted" style="font-size:.86em;">This is your item. Answer questions and offers below.</p>` : `
-    <div class="qa-ask field">
-      <textarea id="qaText_${item.id}" rows="2" maxlength="500" placeholder="Ask the seller a question" aria-label="Ask the seller a question"></textarea>
-      <div class="row" style="gap:8px; justify-content:flex-end; align-items:center;">
-        ${canOffer && !acc ? (myPending ? `<span class="muted" style="font-size:.82em; margin-right:auto;">Your offer of ${money(myPending.offerAmount)} is waiting for the seller</span>` : `<button class="btn btn-outline btn-sm" onclick="openMakeOffer('${item.id}')">Make an offer</button>`) : ''}
-        <button class="btn btn-primary btn-sm" onclick="postQuestion('${item.id}')">Ask</button>
-      </div>
-    </div>`}
-    ${_cmtLoaded[item.id]!==true ? `<p class="muted" style="font-size:.86em;">Loading…</p>` : !list.length ? `<p class="muted" style="font-size:.86em; margin-top:10px;">No questions yet. Ask the seller anything${canOffer?', or offer a price':''}.</p>` : `<div class="qa-list">${shown.map(c=>commentHTML(c, seller)).join('')}</div>${list.length>5 && state.cmtShowAll!==item.id ? `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="state.cmtShowAll='${item.id}'; render();">Show all ${list.length}</button>` : ''}`}
+    ${seller ? `<p class="muted" style="font-size:.86em;">This is your item. Offers from buyers show here, only you and the buyer see them.</p>` : canOffer && !acc ? `
+    <div class="row" style="gap:10px; align-items:center; flex-wrap:wrap; margin-top:4px;">
+      <p class="muted" style="font-size:.86em; flex:1; min-width:180px; margin:0;">${myPending ? `Your offer of ${money(myPending.offerAmount)} is waiting for the seller.` : 'Think it is worth less? Send the seller your price. Only you and the seller see it.'}</p>
+      ${myPending ? '' : `<button class="btn btn-outline btn-sm" onclick="openMakeOffer('${item.id}')">Make an offer</button>`}
+    </div>` : ''}
+    ${_cmtLoaded[item.id]!==true ? (list.length ? '' : `<p class="muted" style="font-size:.86em;">Loading…</p>`) : !list.length ? (seller ? `<p class="muted" style="font-size:.86em; margin-top:10px;">No offers yet.</p>` : '') : `<div class="qa-list">${shown.map(c=>commentHTML(c, seller)).join('')}</div>${list.length>5 && state.cmtShowAll!==item.id ? `<button class="btn btn-ghost btn-sm" style="width:100%;" onclick="state.cmtShowAll='${item.id}'; render();">Show all ${list.length}</button>` : ''}`}
   </section>`;
 }
 function cmtErrText(e){
@@ -17084,14 +17433,14 @@ function appBadgeCount(){
   if(!sb || !state.authed || !state.customerId) return 0;
   let n = customerNotifications().filter(x=>!notifIsSeen(x)).length;
   DB.businesses.filter(b=>b.ownerId===state.customerId && !b.deletedAt).forEach(b=>{ n += storeAlertCount(b); });
-  return n;
+  return n + chatUnreadAsCustomer();
 }
 // What waits for a store owner in one store: orders / slips to approve and
 // questions / offers not answered. Shown on the My store button while shopping
 // and per store on Your stores (2026-12-14, the owner's ask).
 function storeAlertCount(b){
   if(!b || !sb || !state.authed) return 0;
-  return DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o)).length + sellerOpenComments(b.id).length;
+  return DB.orders.filter(o=>o.businessId===b.id && bizAwaitingApproval(o)).length + sellerOpenComments(b.id).length + chatUnreadForStore(b.id);
 }
 function myStoresAlertCount(){ return myStores().filter(b=>!b.deletedAt).reduce((n,b)=>n+storeAlertCount(b), 0); }
 function countBubbleHTML(n, cls){ return n > 0 ? `<span class="${cls||'mode-count'}" aria-hidden="true">${n > 99 ? '99+' : n}</span>` : ''; }
@@ -18405,6 +18754,7 @@ function itemActionsHTML(item){
       <button class="btn btn-outline" style="margin-top:8px;" onclick="closeSheet(); openFeedItem('${item.id}');">Visit ${biz?biz.name:'store'}</button>
     ` : ''}
     ${!isAuction || ended ? `<button class="btn btn-outline" onclick="closeSheet(); openFeedItem('${item.id}');">Visit ${biz?biz.name:'store'}</button>` : ''}
+    ${chatStoreBtnHTML(biz, item.id)}
   </div>`;
 }
 function sheetItemDetail(){
@@ -19263,7 +19613,7 @@ function renderCustStore(){
     ${heroSlides.length ? sfSlidesHTML(biz, heroSlides, false, true) : topbar(`<span class="store-head">${storeLogoHTML(biz, 32)}<span>${escapeAttr(biz.name)}</span></span>`, '', { badge:`<button class="iconbtn" aria-label="Share this store" onclick="openShare('store','${biz.id}')">${ICON_SHARE}</button>` })}
     ${editing ? sfxHeaderBarHTML(biz, heroSlides, sfSlides.length) : ''}
     <div style="padding:4px 0 0;" class="${editing?'sfx-on':''}">
-      ${!editing && followBtnHTML(biz) ? `<div class="store-follow-row"><span class="muted">${followerCount(biz.id) ? `${likeCountText(followerCount(biz.id))} follower${followerCount(biz.id)===1?'':'s'}` : 'Follow to see their new items first'}</span>${followBtnHTML(biz, '', true)}</div>` : ''}
+      ${!editing && followBtnHTML(biz) ? `<div class="store-follow-row"><span class="muted">${followerCount(biz.id) ? `${likeCountText(followerCount(biz.id))} follower${followerCount(biz.id)===1?'':'s'}` : 'Follow to see their new items first'}</span><span class="store-follow-acts">${chatStoreBtnHTML(biz, null, 'btn-sm')}${followBtnHTML(biz, '', true)}</span></div>` : ''}
       <div class="tabs biz-types" role="tablist" aria-label="Listing type">${[['buyNow','Buy now','bag',buyNowItems],['auction','Auction','gavel',auctionItems],['rental','Rental','repeat',rentalItems]].map(([k,l,ic,list])=>{ const on = state.storeTab===k;
         return `<button class="tab bt ${on?'active on':''}" role="tab" aria-selected="${on}" onclick="setStoreTab('${k}')">${lineIcon(ic)}<span>${l}</span><b>${list.length}</b></button>`; }).join('')}</div>
       ${editing && state.storeTab!=='buyNow' ? `<div class="card notice-info" style="margin:10px 0;"><p style="font-size:.88em;">Page sections (rows, grids, banners) show on the <strong>Buy now</strong> tab. Here customers see your ${state.storeTab==='auction'?'auctions':'rentals'} as listed.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="setStoreTab('buyNow')">Edit Buy now sections</button></div>` : ''}
@@ -22170,6 +22520,7 @@ async function signOutCustomer(){
   applySession(null);
   _screenHistory = [];
   state.favourites = {}; _likePrice = {}; _cmt.clear(); _myCmtSig = ''; state.recent = []; state.follows = {};
+  _chat.open = false; _chat.threads = []; _chat.msgs = {}; _chat.sig = ''; _chat.for = null; chatDockRender();
   state.cart = {}; state.cartSelected = {}; _cartFor = null; _cartSynced = '{}'; clearTimeout(_cartSaveT);   // the cart stays with the account
   state.role='customer'; state.activeBizId=null; state.activeDelId=null; state.drawerOpen=false;
   go('custHome');
