@@ -1421,6 +1421,17 @@
   .pf-ic{font-size:1.6em; line-height:1;}
   .pf-tv{position:absolute; top:6px; right:8px; font-size:.78em; color:var(--lagoon-700); font-weight:800;}
   .pf-earn{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .pf-earn:empty{display:none;}
+  .pf-stores{display:grid; gap:8px; margin-bottom:10px;}
+  @media (min-width:768px){ .pf-stores{grid-template-columns:1fr 1fr;} }
+  .pf-store{display:flex; align-items:center; gap:12px; width:100%; padding:10px 12px; border:1px solid rgba(15,150,138,.18); border-radius:18px; background:linear-gradient(150deg,#EBF7F6,#D6F0EC); text-align:left; color:var(--ink); cursor:pointer;}
+  .pf-store-t{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px;}
+  .pf-store-t strong{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .pf-store-t small{color:var(--ink-dim); font-size:.76em;}
+  .pf-store-t em{font-style:normal; color:#C2410C; font-weight:700;}
+  .pf-store-n{min-width:22px; height:22px; padding:0 6px; border-radius:999px; background:#E0412B; color:#fff; font-size:.72em; font-weight:800; display:inline-flex; align-items:center; justify-content:center;}
+  .pf-store-go{font-size:1.4em; color:var(--lagoon-700);}
+  .pf-store-add{width:100%; margin-bottom:10px;}
   .pf-earn-b{display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:14px; border-radius:18px; border:none; text-align:left; color:var(--ink);}
   .pf-earn-b span{font-size:1.6em; margin-bottom:4px;}
   .pf-earn-b small{color:var(--ink-dim); font-size:.76em;}
@@ -3836,6 +3847,7 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .auc-tdd .tdd-btn{height:36px; border-radius:999px; padding:0 12px 0 14px; font-size:.84em; border:1px solid rgba(11,122,112,.28); box-shadow:0 1px 4px rgba(11,34,51,.08); background:rgba(255,255,255,.85);}
   .auc-tdd{max-width:56vw;}
   .auc-tdd .tdd-menu{left:auto; right:0;}
+  .home-all > .section-head, .home-all > .desk-sec-head{position:relative; z-index:30;}
   .auc-tdd.on .tdd-btn{background:var(--tab-accent, var(--lagoon-700)); border-color:transparent; color:#fff;}
 
   /* Install the app popup (2026-12-15) */
@@ -10132,6 +10144,7 @@ function enterRole(role){
 // stores/profiles still picks one, same as tapping "List your business" from
 // the drawer would show (enterRole()) - there's no single obvious one to
 // land them on. Returns false (does nothing) if they don't have one at all.
+function openMyStoreFromProfile(bizId){ _screenHistory = []; state.role = 'business'; go('bizHome', { activeBizId:bizId }); }
 function goToOwnedBusiness(){
   const mine = DB.businesses.filter(b=>b.ownerId===state.customerId);
   if(!mine.length) return false;
@@ -15288,6 +15301,7 @@ function renderCustProfile(){
   const addrs = (DB.addresses||[]).filter(a=>!sb || a.customerId===state.customerId).length;
   const toReview = signedIn ? itemsToReview() : [];
   const myBiz = sb ? DB.businesses.filter(b=>b.ownerId===state.customerId) : [];
+  const liveBiz = myBiz.filter(b=>!b.deletedAt);
   const myDel = sb ? DB.delivery.filter(d=>d.userId===state.customerId) : [];
   const def = (DB.addresses||[]).find(a=>a.isDefault && (!sb || a.customerId===state.customerId));
   const tile = (ic, label, val, act)=>`<button class="pf-tile" onclick="${act}"><span class="pf-ic" aria-hidden="true">${ic}</span><span class="pf-tl">${label}</span>${val!=null?`<span class="pf-tv">${val}</span>`:''}</button>`;
@@ -15339,8 +15353,10 @@ function renderCustProfile(){
 
       <section class="pf-card">
         <h3>Earn with Viyafaari</h3>
+        ${liveBiz.length ? `<div class="pf-stores">${liveBiz.map(b=>{ const n = storeAlertCount(b); return `<button class="pf-store" onclick="openMyStoreFromProfile('${b.id}')">${storeLogoHTML(b, 40)}<span class="pf-store-t"><strong>${escapeAttr(b.name)}</strong><small>${isPersonal(b) ? 'Personal seller' : 'Store'} · ${DB.items.filter(i=>i.businessId===b.id).length} items${n ? ` · <em>${n} waiting for you</em>` : ''}</small></span>${countBubbleHTML(n, 'pf-store-n')}<span class="pf-store-go" aria-hidden="true">›</span></button>`; }).join('')}</div>
+        ${canOpenStore() ? `<button class="btn btn-outline btn-sm pf-store-add" onclick="openBizSignup()">+ Register another store</button>` : ''}` : ''}
         <div class="pf-earn">
-          <button class="pf-earn-b sell" onclick="${myBiz.length ? 'goToOwnedBusiness()' : "enterRole('business')"}"><span aria-hidden="true">🏪</span><strong>${myBiz.length ? 'Your store' : 'Sell on Viyafaari'}</strong><small>${myBiz.length ? escapeAttr(myBiz[0].name) : 'Open a store and list items'}</small></button>
+          ${liveBiz.length ? '' : `<button class="pf-earn-b sell" onclick="enterRole('business')"><span aria-hidden="true">🏪</span><strong>Sell on Viyafaari</strong><small>Open a store and list items</small></button>`}
           ${DELIVERY_ON ? `<button class="pf-earn-b ride" onclick="${myDel.length ? 'goToOwnedDelivery()' : "enterRole('delivery')"}"><span aria-hidden="true">🛵</span><strong>${myDel.length ? 'Your deliveries' : 'Deliver with us'}</strong><small>${myDel.length ? 'Jobs and payouts' : 'Earn per delivery'}</small></button>` : ''}
         </div>
       </section>
@@ -18688,7 +18704,31 @@ function homeAllOrder(list, prof){
   }
   return sorted;
 }
-function homeOrderKey(){ return _lastHomeKey + '|' + _homeSeed + '|' + ((state.homeListingType==='auction' && state.aucSort) || ''); }
+function homeOrderKey(){ return _lastHomeKey + '|' + _homeSeed + '|' + ((state.homeListingType==='auction' ? state.aucSort : state.homeSort) || ''); }
+// Buy now / Rentals: a Sort drop-down over All items and search results (2026-12-23, the owner's ask).
+function homeSorts(){
+  const buy = (state.homeListingType||'buy_now')==='buy_now';
+  return [['rec','Recommended'], buy && ['best','Bestsellers'], ['new','Newest first'], ['low','Price: low to high'], ['high','Price: high to low'],
+    buy && ['sale','Biggest discount'], ['liked','Most liked'], ['az','Name: A to Z']].filter(Boolean);
+}
+function homeSortedList(list){
+  const s = state.homeSort || 'rec';
+  if(s==='rec' || !homeSorts().some(([k])=>k===s)) return null;
+  const rows = list.map((it, i)=>({ it, i, p: effectivePrice(it) }));
+  const by = { best:(x,y)=>unitsSold(y.it.id)-unitsSold(x.it.id), 'new':(x,y)=>itemAddedAt(y.it)-itemAddedAt(x.it),
+    low:(x,y)=>x.p-y.p, high:(x,y)=>y.p-x.p, sale:(x,y)=>saleOff(y.it)-saleOff(x.it) || x.p-y.p,
+    liked:(x,y)=>likeCount(y.it.id)-likeCount(x.it.id), az:(x,y)=>String(x.it.name).localeCompare(String(y.it.name)) }[s];
+  return rows.sort((x,y)=>by(x,y) || (x.i-y.i)).map(r=>r.it);
+}
+function setHomeSort(v){
+  state.homeSort = v === 'rec' ? '' : v; _homeShown = 0; _homeOrder = null; render();
+  const g = document.getElementById('homeAll') || document.getElementById('deskGrid');
+  if(g && g.getBoundingClientRect().top < 0) g.scrollIntoView({ block:'start' });
+}
+function homeSortHTML(){
+  const opts = homeSorts(), cur = opts.some(([k])=>k===state.homeSort) ? state.homeSort : 'rec';
+  return themedDropHTML('homeSort', opts, cur, 'setHomeSort', { icon:'sort', cls:'auc-tdd'+(cur!=='rec'?' on':''), label:'Sort' });
+}
 // Auctions: a Sort / filter drop-down over All auctions (2026-12-09, the owner's ask).
 const AUC_SORTS = [
   ['rec', 'Recommended'], ['ending', 'Ending soon'], ['24h', 'Ending in 24 hours'], ['new', 'Newly listed'],
@@ -18716,7 +18756,7 @@ function aucSortHTML(){
   return themedDropHTML('aucSort', AUC_SORTS.filter(([k])=>k!=='mine' || state.authed || !sb), cur, 'setAucSort', { cls:'auc-tdd'+(cur!=='rec'?' on':''), label:'Sort or filter auctions' });
 }
 function homeAllList(filtered, prof){
-  return ((state.homeListingType==='auction' && aucSortedList(filtered)) || homeAllOrder(filtered, prof));
+  return ((state.homeListingType==='auction' ? aucSortedList(filtered) : homeSortedList(filtered)) || homeAllOrder(filtered, prof));
 }
 function homeGridCols(){
   const g = document.getElementById('homeGrid');
@@ -18759,13 +18799,13 @@ function homeAllHTML(list, prof, desk){
   const title = state.homeSearch ? `Results for “${escapeAttr(state.homeSearch)}”`
     : state.homeCategory!=='All' ? escapeAttr(state.homeCategory) + (state.homeSubcat ? ' · ' + escapeAttr(state.homeSubcat) : '')
     : type==='auction' ? 'All auctions' : 'All items';
-  const auc = type==='auction', sortOn = auc && !!state.aucSort;
+  const auc = type==='auction', sortOn = auc ? !!state.aucSort : !!homeSortedList([]);
   const sub = plain && !sortOn ? `<p class="muted home-all-sub">${prof ? 'Picked for you and new arrivals first' : 'New arrivals first'}</p>` : '';
   const more = list.length > shown || (_itemsPartial && sb);
   const empty = sortOn && ['24h','nobids','mine'].includes(state.aucSort) ? ({ '24h':'No auctions end in the next 24 hours', nobids:'Every auction here has bids', mine:"You haven't bid on any of these auctions" })[state.aucSort]
     : desk ? 'Nothing here yet. Try another category or clear the search.' : 'No items match';
   return `<${desk?'section':'div'} class="${desk?'desk-sec':'section'} home-all" id="${desk?'deskGrid':'homeAll'}">
-        <div class="${desk?'desk-sec-head':'section-head'}"><div><h2>${title}</h2>${sub}</div><div class="home-all-acts">${auc ? aucSortHTML() : ''}${desk && !plain ? `<button class="link-btn" onclick="state.homeSearch=''; deskPickCategory('All')">Clear filter</button>` : ''}</div></div>
+        <div class="${desk?'desk-sec-head':'section-head'}"><div><h2>${title}</h2>${sub}</div><div class="home-all-acts">${auc ? aucSortHTML() : homeSortHTML()}${desk && !plain ? `<button class="link-btn" onclick="state.homeSearch=''; deskPickCategory('All')">Clear filter</button>` : ''}</div></div>
         <div class="top-grid${desk?' desk-grid':''}" id="homeGrid">
           ${list.length ? list.slice(0, shown).map(i=>topSellingCardHTML(i)).join('') : `<div class="empty" style="grid-column:1/-1;"><span class="ic">📭</span>${empty}</div>`}
         </div>
@@ -18797,7 +18837,7 @@ function renderCustHome(){
       <div class="cat-bar${state.homeCategory!=='All' ? '' : ' empty'}">
         ${state.homeCategory!=='All' ? `<button class="cat-chip" onclick="setHomeCategory('All')" aria-label="Clear ${escapeAttr(state.homeCategory)} filter">${categoryIcon(state.homeCategory)} ${escapeAttr(state.homeCategory)}${state.homeSubcat?` · ${escapeAttr(state.homeSubcat)}`:''} <span aria-hidden="true">✕</span></button>` : ''}
       </div>
-      ${state.homeListingType==='rental' ? rentalSectionsHTML(filtered) : `
+      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${featured.length && featured.length <= featPerView() ? featFewHTML(featured) : featured.length ? `
       <div class="section feat-panel${sponsoredBgClass()}" ${sponsoredBgStyle()}>
         <h2 class="feat-title">Sponsored</h2>
