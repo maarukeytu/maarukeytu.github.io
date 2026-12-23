@@ -3336,6 +3336,9 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
 .bid-go{width:auto !important; flex-shrink:0; align-self:stretch; min-height:48px; padding:0 26px !important; margin:0 !important;}
 .bid-info{margin:6px 2px 10px; font-size:.82em; color:var(--ink-600,#284256);}
 .bid-info strong{color:var(--ink-900,#0B2233);}
+.auc-bn{display:flex; align-items:center; gap:10px; max-width:440px; margin-top:2px;}
+.auc-bn-or{font-size:.8em; color:var(--ink-600,#284256); text-transform:uppercase; letter-spacing:.08em;}
+.auc-bn-btn{flex:1; border-color:#0F968A; color:#0B7A70; font-weight:700;}
 
 /* PC category row: the picked one is clearly selected (2026-12-10, the owner's ask:
    "can't know which one is selected"). Gold pill like other selected chips. */
@@ -6029,7 +6032,7 @@ function toDbRow(part, o){
   if(part==='items') return { id:o.id, business_id:o.businessId, name:o.name, price:o.price, stock:o.stock, category:o.category, category_other_name:o.categoryOtherName||null, image_url:o.imageUrl||null, listing_type:o.listingType||'buy_now', free_delivery:o.freeDelivery!==false, extra_delivery_fee:o.extraDeliveryFee||0, discount_percent:o.discountPercent||0, rental_deposit:o.rentalDeposit||0, rental_fulfillment:o.rentalFulfillment||'deliver', pickup_location:o.pickupLocation||null, rental_availability:o.rentalAvailability||'now', available_from:o.availableFrom||null, description:o.description||null, rental_rate_period:o.rentalRatePeriod||'day' , lease_months:o.leaseMonths||null, advance_months:o.leaseMonths?(o.advanceMonths||null):null, options: (o.options && Object.keys(o.options).length) ? o.options : null, images: (o.images && o.images.length) ? o.images.slice(0,5) : null, paused: !!o.paused , ...(o.photoPrints === undefined ? {} : { photo_prints: (o.photoPrints && o.photoPrints.some(Boolean)) ? o.photoPrints.map(x=>x||null) : null }), ...(o.photoHashes && o.photoHashes.some(Boolean) ? { photo_hashes: o.photoHashes.map(x=>x||null) } : {}), ...(o.condition!==undefined ? { condition: o.condition||null } : {}), ...(o.offersEnabled!==undefined ? { offers_enabled: !!o.offersEnabled } : {}), ...(o.discountUntil!==undefined ? { discount_until: o.discountUntil ? new Date(o.discountUntil).toISOString() : null } : {}) };
   if(part==='delivery') return { id:o.id, user_id:o.userId, name:o.name, phone:o.phone, island:o.island||null, online:!!o.online, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, location_updated_at:o.locationUpdatedAt?new Date(o.locationUpdatedAt).toISOString():null };
   if(part==='orders') return { id:o.id, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone, items:o.items, items_total:o.itemsTotal, delivery_fee:o.deliveryFee, extra_delivery_fee:o.extraDeliveryFee||0, total:o.total, zone:o.zone, delivery_person_id:o.deliveryPersonId, delivery_person_name:o.deliveryPersonName, payment_method:o.paymentMethod, payment_status:o.paymentStatus, status:o.status, slip_url:o.slipDataUrl, created_at:new Date(o.createdAt).toISOString(), delivery_type:o.deliveryType||'zone', delivery_partner_payout:o.deliveryPartnerPayout!=null?o.deliveryPartnerPayout:null, payout_status:o.payoutStatus||null, delivery_target_type:o.deliveryTargetType||'person', receiver_name:o.receiverName||null, receiver_phone:o.receiverPhone||null, receiver_address:o.receiverAddress||null, boat_departure_at:o.boatDepartureAt?new Date(o.boatDepartureAt).toISOString():null, rental_item_id:o.rentalItemId||null, rental_days:o.rentalDays||null, rental_fulfillment:o.rentalFulfillment||null, pickup_location:o.pickupLocation||null, needs_delivery_partner:!!o.needsDeliveryPartner, rental_payout_timing:o.rentalPayoutTiming||null, rental_fee_amount:o.rentalFeeAmount||null, rental_fee_timing:o.rentalFeeTiming||null, rental_returned_at:o.rentalReturnedAt?new Date(o.rentalReturnedAt).toISOString():null, rental_return_fee_status:o.rentalReturnFeeStatus||null, origin_island:o.originIsland||null, dest_island:o.destIsland||null, route:o.route||null, ...(o.leaseMonths ? { lease_months:o.leaseMonths, lease_start:o.leaseStart||null } : {}) };
-  if(part==='auctions') return { id:o.id, item_id:o.itemId, business_id:o.businessId, starting_price:o.startingPrice, bid_increment:o.bidIncrement, start_time:new Date(o.startTime).toISOString(), end_time:new Date(o.endTime).toISOString(), current_highest_bid:o.currentHighestBid, current_highest_bidder:o.currentHighestBidder, bid_count:o.bidCount||0, status:o.status, order_id:o.orderId||null, ...(o.payHours ? { pay_hours:o.payHours } : {}) };
+  if(part==='auctions') return { id:o.id, item_id:o.itemId, business_id:o.businessId, starting_price:o.startingPrice, bid_increment:o.bidIncrement, start_time:new Date(o.startTime).toISOString(), end_time:new Date(o.endTime).toISOString(), current_highest_bid:o.currentHighestBid, current_highest_bidder:o.currentHighestBidder, bid_count:o.bidCount||0, status:o.status, order_id:o.orderId||null, ...(o.payHours ? { pay_hours:o.payHours } : {}), ...(o.buyNowPrice ? { buy_now_price:o.buyNowPrice } : {}) };
   if(part==='bookings') return { id:o.id, item_id:o.itemId, item_name:o.itemName, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone||'', requested_date:o.requestedDate, days:o.days||1, note:o.note||null, status:o.status||'pending', booking_charge:o.bookingCharge!=null?o.bookingCharge:null, charge_status:o.chargeStatus||null, created_at:new Date(o.createdAt).toISOString(), decided_at:o.decidedAt?new Date(o.decidedAt).toISOString():null };
   if(part==='bids') return { id:o.id, auction_id:o.auctionId, bidder_id:o.bidderId, bid_amount:o.bidAmount, created_at:new Date(o.createdAt).toISOString() };
   if(part==='categoryRequests') return { id:o.id, business_id:o.businessId, business_name:o.businessName, category_name:o.categoryName, status:o.status, created_at:new Date(o.createdAt).toISOString(), resolved_at:o.resolvedAt?new Date(o.resolvedAt).toISOString():null, resolved_by:o.resolvedBy||null };
@@ -6044,7 +6047,7 @@ function fromDbRow(part, r){
     swipeFee:r.swipe_fee!=null?Number(r.swipe_fee):null, platformFee:r.platform_fee!=null?Number(r.platform_fee):null,
     platformFeeDue:r.platform_fee_due!=null?Number(r.platform_fee_due):null, feeSettledAt:r.fee_settled_at?new Date(r.fee_settled_at).getTime():null,
     originIsland:r.origin_island||null, destIsland:r.dest_island||null, route:r.route||null , billId:r.bill_id||null, cancelledAt: r.cancelled_at ? new Date(r.cancelled_at).getTime() : null, expiredAt: r.expired_at ? new Date(r.expired_at).getTime() : null, refundDueAt: r.refund_due_at ? new Date(r.refund_due_at).getTime() : null, refundedAt: r.refunded_at ? new Date(r.refunded_at).getTime() : null };
-  if(part==='auctions') return { id:r.id, itemId:r.item_id, businessId:r.business_id, startingPrice:Number(r.starting_price), bidIncrement:Number(r.bid_increment), startTime:new Date(r.start_time).getTime(), endTime:new Date(r.end_time).getTime(), currentHighestBid:r.current_highest_bid!=null?Number(r.current_highest_bid):null, currentHighestBidder:r.current_highest_bidder, bidCount:Number(r.bid_count||0), status:r.status, orderId:r.order_id, payHours:Number(r.pay_hours||48), offerRound:Number(r.offer_round||0), offerStartedAt:r.offer_started_at?new Date(r.offer_started_at).getTime():null, passedBidders:r.passed_bidders||[] };
+  if(part==='auctions') return { id:r.id, itemId:r.item_id, businessId:r.business_id, startingPrice:Number(r.starting_price), bidIncrement:Number(r.bid_increment), startTime:new Date(r.start_time).getTime(), endTime:new Date(r.end_time).getTime(), currentHighestBid:r.current_highest_bid!=null?Number(r.current_highest_bid):null, currentHighestBidder:r.current_highest_bidder, bidCount:Number(r.bid_count||0), status:r.status, orderId:r.order_id, payHours:Number(r.pay_hours||48), offerRound:Number(r.offer_round||0), offerStartedAt:r.offer_started_at?new Date(r.offer_started_at).getTime():null, passedBidders:r.passed_bidders||[], buyNowPrice:r.buy_now_price!=null?Number(r.buy_now_price):null };
   if(part==='bookings') return { id:r.id, itemId:r.item_id, itemName:r.item_name, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone||'', requestedDate:r.requested_date, days:Number(r.days||1), note:r.note||'', status:r.status||'pending', bookingCharge:r.booking_charge!=null?Number(r.booking_charge):null, chargeStatus:r.charge_status||null, slipDataUrl:r.slip_url||null, slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null, createdAt:new Date(r.created_at).getTime(), decidedAt:r.decided_at?new Date(r.decided_at).getTime():null };
   if(part==='bids') return { id:r.id, auctionId:r.auction_id, bidderId:r.bidder_id, bidAmount:Number(r.bid_amount), createdAt:new Date(r.created_at).getTime() };
   if(part==='categoryRequests') return { id:r.id, businessId:r.business_id, businessName:r.business_name, categoryName:r.category_name, status:r.status, createdAt:new Date(r.created_at).getTime(), resolvedAt:r.resolved_at?new Date(r.resolved_at).getTime():null, resolvedBy:r.resolved_by };
@@ -6106,7 +6109,7 @@ async function loadDB(opts){
     DB.items = (i.data||[]).map(r=>fromDbRow('items',r));
     _itemsPartial = useSample; _fullItemsP = null;
     _homeLead = useSample ? new Set(DB.items.map(x=>x.id)) : null;
-    DB.auctions = (au.data||[]).map(r=>fromDbRow('auctions',r));
+    DB.auctions = (au.data||[]).filter(r=>r.status!=='withdrawn').map(r=>fromDbRow('auctions',r));
     DB.delivery = (d.data||[]).map(r=>fromDbRow('delivery',r));
     DB.customCategories = (cc.data||[]).map(r=>r.name).filter(Boolean);
     DB.featuredRequests = (fr.data||[]).map(featReqFromRow).sort((a,b2)=>b2.createdAt-a.createdAt);
@@ -6951,7 +6954,7 @@ async function refreshLiveListings(){
     _liveSeen = true;
     if(i && !(await refreshItemsLight(i.data||[]))) return;   // a failed top-up: try again next time
     if(b){ const sw = new Map(DB.businesses.map(x=>[x.id, x.swipeConnected])); DB.businesses = (b.data||[]).filter(r=>!r.deleted_at).map(r=>{ const x = fromDbRow('businesses',r); x.swipeConnected = sw.get(x.id); return x; }); }
-    if(au) DB.auctions = (au.data||[]).map(r=>fromDbRow('auctions',r));
+    if(au) DB.auctions = (au.data||[]).filter(r=>r.status!=='withdrawn').map(r=>fromDbRow('auctions',r));
     DB.orders = await Promise.all((o.data||[]).map(async r=>{ const ord=fromDbRow('orders',r); await decryptOrderRow(ord, r); return ord; }));
     // Only auto-render on the screens that actually read this data, and never
     // while a sheet is open or the person is mid-typing (a search box, a sign-in/
@@ -7102,7 +7105,7 @@ function sheetCompleteAuctionOrder(){
   <h2>Complete your order</h2>
   ${(()=>{ const au = (DB.auctions||[]).find(a=>a.orderId===o.id); return au ? itemLinkCardHTML(au.itemId, ((o.items||[])[0]||{}).name) : ''; })()}
   ${(()=>{ const au = (DB.auctions||[]).find(a=>a.orderId===o.id); return au ? `<p class="auc-payby">${lineIcon('clock')} Pay by <strong>${fmtDateTime(auctionPayDeadline(au))}</strong>. After that the seller can offer it to the next bidder.</p>` : ''; })()}
-  <p class="muted" style="margin-bottom:14px;">You won this auction for ${money(o.itemsTotal)}. ${DELIVERY_ON ? 'Choose your delivery zone and how you\'ll pay to finish placing the order.' : 'Choose how you\'ll pay to finish placing the order.'}</p>
+  <p class="muted" style="margin-bottom:14px;">${/· Buy it now$/.test(((o.items||[])[0]||{}).name||'') ? 'You bought it now for' : 'You won this auction for'} ${money(o.itemsTotal)}. ${DELIVERY_ON ? 'Choose your delivery zone and how you\'ll pay to finish placing the order.' : 'Choose how you\'ll pay to finish placing the order.'}</p>
   ${DELIVERY_ON ? `<div class="field">
     <label id="cao_zone_lbl">Destination</label>
     ${zoneRouteHTML('cao_zone', 'refreshCompleteOrderTotals', o.deliveryType==='free')}
@@ -7423,6 +7426,68 @@ function sheetBidConfirm(){
     <button class="btn btn-ghost" style="flex:1;" onclick="closeSheet()">Cancel</button>
     <button class="btn btn-primary" style="flex:1;" onclick="const a='${auction.id}', v=${Number(d.amount)}; closeSheet(); placeBid(a, v);">Place bid</button>
   </div>`;
+}
+// Buy it now on an auction (2026-12-24, the owner's ask): an auction made from a
+// Buy now item can keep a Buy it now price, open until the first bid.
+function auctionBuyNowOpen(a){ return !!(a && a.buyNowPrice > 0 && a.status==='active' && Date.now() < a.endTime && !(a.bidCount > 0) && !a.orderId); }
+function auctionBuyNowHTML(a){
+  if(!auctionBuyNowOpen(a)) return '';
+  return `<div class="auc-bn"><span class="auc-bn-or">or</span><button class="btn btn-outline auc-bn-btn" onclick="askAuctionBuyNow('${a.id}')">Buy it now · ${money(a.buyNowPrice)}</button></div>
+  <p class="bid-info">Buy it now is open until the first bid.</p>`;
+}
+function askAuctionBuyNow(auctionId){
+  if(sb && !state.authed){ openSheet('signIn'); return; }
+  const a = DB.auctions.find(x=>x.id===auctionId); if(!a) return;
+  const biz = DB.businesses.find(b=>b.id===a.businessId);
+  if(biz && biz.ownerId===state.customerId){ toast("You can't buy from your own store",'bad'); return; }
+  if(!auctionBuyNowOpen(a)){ toast('Buy it now is no longer open: someone has bid','bad'); render(); return; }
+  openSheet('aucBuyNow', auctionId);
+}
+function sheetAucBuyNow(){
+  const a = DB.auctions.find(x=>x.id===state.sheetData);
+  if(!a) return `<p class="muted">Auction not found.</p>`;
+  const item = DB.items.find(i=>i.id===a.itemId);
+  return `<h2>Buy it now</h2>
+  <div class="bid-conf">
+    ${item?`<div class="bc-item"><span class="bc-thumb">${itemThumbHTML(item)}</span><strong>${escapeAttr(item.name)}</strong></div>`:''}
+    <div class="bc-amt"><span class="muted">You pay</span><strong>${money(a.buyNowPrice)}</strong></div>
+    <div class="bc-row"><span class="muted">Starting price</span><span>${money(a.startingPrice)}</span></div>
+  </div>
+  <p class="muted" style="font-size:.86em; margin:10px 0 16px;">This ends the auction and the item is yours. Next you choose how you'll pay, and pay within ${auctionPayLabel(a.payHours||48)}.</p>
+  <div class="row" style="gap:8px;">
+    <button class="btn btn-ghost" style="flex:1;" onclick="closeSheet()">Cancel</button>
+    <button class="btn btn-primary" style="flex:1;" onclick="const a='${a.id}'; closeSheet(); auctionBuyNow(a);">Buy it now</button>
+  </div>`;
+}
+async function auctionBuyNow(auctionId){
+  const a = DB.auctions.find(x=>x.id===auctionId); if(!a) return;
+  const item = DB.items.find(i=>i.id===a.itemId);
+  const biz = DB.businesses.find(b=>b.id===a.businessId);
+  if(!item || !biz) return;
+  const order = {
+    id: uid('ord'), businessId: biz.id, businessName: biz.name,
+    customerId: state.customerId, customerEmail: state.customerEmail, customerName: state.customerName, customerPhone: '',
+    deliveryTargetType: 'person', receiverName: null, receiverPhone: null, receiverAddress: null,
+    items: [{itemId:item.id, name:item.name+' · Buy it now', price:a.buyNowPrice, qty:1}],
+    itemsTotal: a.buyNowPrice, deliveryFee: 0, extraDeliveryFee: DELIVERY_ON ? (item.extraDeliveryFee||0) : 0, total: a.buyNowPrice,
+    zone: null, deliveryType: item.freeDelivery ? 'free' : 'zone', deliveryPartnerPayout: null, payoutStatus: null,
+    deliveryPersonId:null, deliveryPersonName:null, paymentMethod:null, paymentStatus:'awaiting_completion', status:'placed',
+    createdAt: Date.now(), slipDataUrl:null
+  };
+  if(sb){
+    const { data, error } = await sb.rpc('auction_buy_now', { p_auction_id: a.id, p_order_id: order.id, p_customer_name: state.customerName||'', p_customer_email: state.customerEmail||null });
+    if(error || !data || !data.length){
+      const m = String((error&&error.message)||'');
+      toast(/bid_blocked/.test(m) ? "You can't buy auctions for now: an earlier win wasn't paid in time" : /buy_now_unavailable/.test(m) ? 'Buy it now is no longer open: someone has bid' : "Couldn't buy it. Try again", 'bad');
+      refreshLiveListings && refreshLiveListings(); return;
+    }
+    const row = fromDbRow('orders', data[0]); await decryptOrderRow(row, data[0]);
+    Object.assign(order, row);
+  }
+  DB.orders.unshift(order);
+  Object.assign(a, { status:'settled', orderId:order.id, endTime:Date.now(), currentHighestBid:a.buyNowPrice, currentHighestBidder:state.customerId });
+  toast(`It's yours for ${money(a.buyNowPrice)}. Complete your order to finish.`);
+  openSheet('completeAuctionOrder', order.id);
 }
 async function placeBid(auctionId, confirmedAmount){
   if(sb && !state.authed){ openSheet('signIn'); return; }
@@ -10583,6 +10648,7 @@ function sheetHTML(){
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
+  else if(state.sheet==='aucBuyNow') body = sheetAucBuyNow();
   else if(state.sheet==='installApp') body = sheetInstallApp();
   else if(state.sheet==='pickOptions') body = sheetPickOptions();
   else if(state.sheet==='auctionLapse') body = sheetAuctionLapse();
@@ -13618,25 +13684,103 @@ async function submitBulkItems(){
   render();
   const top = document.querySelector('.sheet'); if(top) top.scrollTop = 0;
 }
+// Edit item: switch between Buy now, Auction and Rental (2026-12-24, the owner's ask).
+// The name, photos, category, options and details stay; each type shows its own fields.
+// Why the type can't change now ('' = it can).
+function editTypeLock(item){
+  if(item.listingType==='auction'){
+    const a = auctionForItem(item.id);
+    if(a && (a.bidCount>0 || a.orderId || a.status==='settled')) return 'This auction has bids, so it stays an auction.';
+  }
+  if(item.listingType==='rental'){ const r = deleteBlockReason(item); if(r) return `It stays a rental while ${r}.`; }
+  return '';
+}
+// The same item listed again under another type (a Buy now item and its 1-piece auction copy).
+function itemTwins(item){
+  const k = nameKey(item.name);
+  return DB.items.filter(i=>i.businessId===item.businessId && i.id!==item.id && nameKey(i.name)===k && i.listingType!==item.listingType);
+}
+function setEditItemListingType(t){
+  const item = DB.items.find(i=>i.id===state.sheetData); if(!item) return;
+  const lock = editTypeLock(item);
+  if(lock && t!==item.listingType){ toast(lock,'bad'); return; }
+  const biz = DB.businesses.find(b=>b.id===item.businessId);
+  if(t==='auction' && item.listingType!=='auction' && personalAuctionUsed(biz)){ toast(`You've listed this month's auction. Your next one can go up from ${nextAuctionDate()}`,'bad'); return; }
+  document.getElementById('e_listing_type').value = t;
+  ['buy_now','auction','rental'].forEach(x=>{ const b = document.getElementById('e_tab_'+x); if(b){ b.classList.toggle('active', x===t); b.setAttribute('aria-pressed', x===t); } });
+  const show = (id, on)=>{ const el = document.getElementById(id); if(el) el.classList.toggle('hidden', !on); };
+  show('e_bnFields', t==='buy_now'); show('e_aucFields', t==='auction'); show('e_rentFields', t==='rental');
+  show('e_offersField', t==='buy_now'); show('e_freeDelField', t!=='rental');
+  const nn = document.getElementById('e_xfNoteNormal'), nr = document.getElementById('e_xfNoteRental');
+  if(nn) nn.style.display = t==='rental' ? 'none' : ''; if(nr) nr.style.display = t==='rental' ? '' : 'none';
+  const ch = document.getElementById('e_typeHint');
+  if(ch) ch.textContent = t===item.listingType ? 'Switch how it’s sold. The name, photos and details stay.' : `It will be ${t==='buy_now'?'sold with Buy now':t==='auction'?'auctioned':'rented out'} once you save.`;
+}
+function editKeepBnNote(){
+  const item = DB.items.find(i=>i.id===state.sheetData); if(!item) return;
+  const on = !!(document.getElementById('e_keep_bn')||{}).checked, n = Number(item.stock)||0;
+  const w = document.getElementById('e_bnPriceWrap'); if(w) w.classList.toggle('hidden', !on);
+  const h = document.getElementById('e_keepBnHint'); if(!h) return;
+  h.textContent = on
+    ? (n>1 ? `You have ${n}. One goes to the auction and the other ${n-1} ${n-1===1?'stays':'stay'} on Buy now. Buyers can also buy the auction one at this price until the first bid.` : 'Buyers see the starting price and can bid, or buy it at this price until the first bid.')
+    : 'It is sold by auction only, as one piece.';
+}
 function sheetEditItem(){
   const item = DB.items.find(i=>i.id===state.sheetData);
   if(!item) return `<h2>Item not found</h2>`;
-  const isAuction = item.listingType==='auction';
-  const isRental = item.listingType==='rental';
+  const biz = DB.businesses.find(b=>b.id===item.businessId);
+  const personal = isPersonal(biz);
+  const type = item.listingType || 'buy_now';
+  const isAuction = type==='auction';
+  const isRental = type==='rental';
+  const curAuc = isAuction ? auctionForItem(item.id) : null;
+  const lock = editTypeLock(item);
+  const types = [['buy_now','Buy now'],['auction','Auction'],['rental','Rental']].filter(([t])=>t!=='rental' || !personal || isRental);
+  const bnPrice = isRental ? '' : (isAuction ? ((curAuc && curAuc.buyNowPrice) || item.price) : item.price);
   return `
   <h2>Edit item</h2>
-  ${isAuction? `<p class="muted" style="margin-bottom:10px; font-size:.85em;">This is an auction listing — price, bid increment, and duration can't be changed after it's created.</p>`:''}
-  <div class="field"><label>Item name</label><input id="e_name" value="${item.name}"></div>
-  ${conditionFieldHTML('e', item.condition||'', isPersonal(DB.businesses.find(b=>b.id===item.businessId)))}
+  <div class="field"><label>How it's sold</label>
+    <div class="tabs" role="group" aria-label="How it's sold">${types.map(([t,l])=>`<button type="button" class="tab ${t===type?'active':''}" id="e_tab_${t}" aria-pressed="${t===type}" style="flex:1; text-align:center;${lock && t!==type ? ' opacity:.45;' : ''}" onclick="setEditItemListingType('${t}')">${l}</button>`).join('')}</div>
+    <p class="muted hint" id="e_typeHint">${lock || 'Switch how it’s sold. The name, photos and details stay.'}</p>
+  </div>
+  <input type="hidden" id="e_listing_type" value="${type}">
+  <div class="field"><label>Item name</label><input id="e_name" value="${escapeAttr(item.name)}"></div>
+  ${conditionFieldHTML('e', item.condition||'', personal)}
   <div class="field"><label>More details (optional)</label><textarea id="e_desc" rows="3">${item.description||''}</textarea></div>
   ${itemCatFieldHTML('e', item.category, item.categoryOtherName)}
   ${optionsEditorHTML('e', item.category, itemOptions(item))}
-  ${!isAuction && !isRental? `
-  <div class="field"><label>Price (MVR)</label><input id="e_price" type="number" value="${item.price}"></div>
-  <div class="field"><label>Stock quantity</label><input id="e_stock" type="number" value="${item.stock}"></div>
-  <div class="field"><label>Discount % (optional)</label><input id="e_discount" type="number" min="0" max="90" value="${item.discountPercent||0}"></div>
-  <div class="field"><label>Sale ends (optional)</label><div class="dt-clip"><input id="e_disc_until" type="datetime-local" value="${saleEndInputValue(item.discountUntil)}"></div><p class="muted hint">${item.discountUntil && item.discountUntil <= Date.now() && item.discountPercent>0 ? 'This sale has ended: buyers see the full price. Clear or change the date to run it again.' : 'Shows a countdown to buyers. Leave empty to keep the sale on.'}</p></div>` : ''}
-  ${isRental? `
+  <div id="e_bnFields" class="${type==='buy_now'?'':'hidden'}">
+    <div class="field"><label>Price (MVR)</label><input id="e_price" type="number" value="${bnPrice}"></div>
+    <div class="field"><label>Stock quantity</label><input id="e_stock" type="number" value="${isRental ? (item.stock||1) : (item.stock||0)}"></div>
+    <div class="field"><label>Discount % (optional)</label><input id="e_discount" type="number" min="0" max="90" value="${item.discountPercent||0}"></div>
+    <div class="field"><label>Sale ends (optional)</label><div class="dt-clip"><input id="e_disc_until" type="datetime-local" value="${saleEndInputValue(item.discountUntil)}"></div><p class="muted hint">${item.discountUntil && item.discountUntil <= Date.now() && item.discountPercent>0 ? 'This sale has ended: buyers see the full price. Clear or change the date to run it again.' : 'Shows a countdown to buyers. Leave empty to keep the sale on.'}</p></div>
+  </div>
+  <div id="e_aucFields" class="${isAuction?'':'hidden'}">
+    ${isAuction && curAuc ? `<div class="card tight" style="margin-bottom:12px;">
+      <p class="muted" style="font-size:.85em; margin-bottom:8px;">The starting price, bid step and end time can't be changed while the auction runs. Relist it to change them.</p>
+      <div class="row between"><span class="muted">Starting price</span><strong>${money(curAuc.startingPrice)}</strong></div>
+      <div class="row between"><span class="muted">Bid step</span><strong>+${money(curAuc.bidIncrement)}</strong></div>
+      ${curAuc.buyNowPrice ? `<div class="row between"><span class="muted">Buy it now</span><strong>${money(curAuc.buyNowPrice)}</strong></div>` : ''}
+      <div class="row between"><span class="muted">Ends</span><strong>${fmtDateTime(curAuc.endTime)}</strong></div>
+    </div>` : `
+    ${personal ? `<p class="muted" style="font-size:.82em; margin-bottom:10px;">You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Viyafaari takes 5% of the winning price.</p>` : ''}
+    <div class="field"><label for="e_start_price">Starting price (MVR)</label><input id="e_start_price" type="number" placeholder="0.00"></div>
+    <div class="field"><label for="e_bid_increment">Bid increment (MVR)</label><input id="e_bid_increment" type="number" placeholder="5.00"></div>
+    <div class="field"><label for="e_auc_end">Auction ends</label>
+      <div class="dt-clip"><input id="e_auc_end" type="datetime-local" oninput="aucEndHint('e')" min="${saleEndInputValue(Date.now()+AUCTION_MIN_MS)}" max="${saleEndInputValue(Date.now()+AUCTION_MAX_MS)}"></div>
+      <div class="auc-quick" role="group" aria-label="Quick end times">${AUCTION_QUICK.map(([h,l])=>`<button type="button" class="chip" onclick="setAucEnd(${h},'e')">${l}</button>`).join('')}</div>
+      <p class="muted hint" id="e_aucEndHint">Pick when bidding closes: at least 6 hours and at most 10 days from now.</p>
+    </div>
+    <div class="field"><label for="e_pay_hours">Winner must pay within</label>
+      <select id="e_pay_hours">${AUCTION_PAY_HOURS.map(h=>`<option value="${h}" ${h===48?'selected':''}>${auctionPayLabel(h)}</option>`).join('')}</select>
+    </div>
+    ${type==='buy_now' ? `<div class="field">
+      ${chkRowHTML('e_keep_bn', true, 'Keep the Buy now price', 'onchange="editKeepBnNote()"')}
+      <div id="e_bnPriceWrap" style="margin-top:8px;"><label for="e_bn_price">Buy it now price (MVR)</label><input id="e_bn_price" type="number" value="${effectivePrice(item)}"></div>
+      <p class="muted hint" id="e_keepBnHint">${Number(item.stock)>1 ? `You have ${item.stock}. One goes to the auction and the other ${item.stock-1} ${item.stock-1===1?'stays':'stay'} on Buy now. Buyers can also buy the auction one at this price until the first bid.` : 'Buyers see the starting price and can bid, or buy it at this price until the first bid.'}</p>
+    </div>` : ''}`}
+  </div>
+  <div id="e_rentFields" class="${isRental?'':'hidden'}">
   <div class="field">
     <label id="e_rent_rate_label">${item.rentalRatePeriod==='month' ? 'Monthly rate (MVR)' : 'Daily rate (MVR)'}</label>
     <div class="tabs" id="e_rentPeriodTabs" style="margin-bottom:8px;${monthlyRentCat(item.category)?'':' display:none;'}">
@@ -13644,11 +13788,11 @@ function sheetEditItem(){
       <button type="button" class="tab ${item.rentalRatePeriod==='month'?'active':''}" id="e_rentPeriodTabMonth" style="flex:1; text-align:center;" onclick="setRentRatePeriod('e','month')">Monthly</button>
     </div>
     <input type="hidden" id="e_rent_rate_period" value="${item.rentalRatePeriod==='month'?'month':'day'}">
-    <input id="e_rent_rate" type="number" value="${item.price}">
+    <input id="e_rent_rate" type="number" value="${isRental ? item.price : ''}" placeholder="0.00">
   </div>
   ${leaseFieldsHTML('e', item)}<input type="hidden" id="e_lease_cat" value="${escapeAttr(item.category||'')}">
   <div class="field"${leaseCat(item.category) && item.rentalRatePeriod==='month' ? ' style="display:none;"' : ''}><label id="e_rent_deposit_label">${monthlyRentCat(item.category) ? 'Deposit / advance payment (MVR, optional)' : 'Refundable deposit (MVR, optional)'}</label><input id="e_rent_deposit" type="number" value="${item.rentalDeposit||0}"></div>
-  <div class="field"><label>Units available to rent</label><input id="e_rent_stock" type="number" value="${item.stock}"></div>
+  <div class="field"><label>Units available to rent</label><input id="e_rent_stock" type="number" value="${isRental ? item.stock : Math.max(1, Number(item.stock)||1)}"></div>
   <div class="field"${DELIVERY_ON?'':' style="display:none;"'}>
     <label>How do renters get this item?</label>
     <div class="tabs">
@@ -13658,7 +13802,7 @@ function sheetEditItem(){
   </div>
   <input type="hidden" id="e_rent_fulfillment" value="${item.rentalFulfillment==='pickup'||!DELIVERY_ON?'pickup':'deliver'}">
   <div id="e_rentPickupFields" class="${item.rentalFulfillment==='pickup'||!DELIVERY_ON?'':'hidden'}">
-    <div class="field"><label id="e_rent_pickup_location_label">${monthlyRentCat(item.category) ? 'Location' : 'Pickup location'}</label><input id="e_rent_pickup_location" value="${escapeAttr(item.pickupLocation||storePickupDefault(DB.businesses.find(b=>b.id===item.businessId)))}" placeholder="Where renters should pick this up"></div>
+    <div class="field"><label id="e_rent_pickup_location_label">${monthlyRentCat(item.category) ? 'Location' : 'Pickup location'}</label><input id="e_rent_pickup_location" value="${escapeAttr(item.pickupLocation||storePickupDefault(biz))}" placeholder="Where renters should pick this up"></div>
   </div>
   <div id="e_rentDeliverFields" class="${item.rentalFulfillment==='pickup'||!DELIVERY_ON?'hidden':''}">
     <p class="muted" style="font-size:.78em; margin-bottom:10px;">Renters enter who to deliver to at checkout — you handle the delivery yourself.</p>
@@ -13674,21 +13818,19 @@ function sheetEditItem(){
   <div id="e_availableFromFields" class="${item.rentalAvailability==='soon'?'':'hidden'}">
     <div class="field"><label>Available from</label><input type="date" id="e_available_from" min="${todayISODate()}" value="${item.availableFrom||''}"></div>
     <p class="muted" style="font-size:.78em; margin-bottom:10px;">Shown in its own "Available soon" section instead of "Available for rent" — renters can still open it and send a booking request for that date.</p>
-  </div>` : ''}
-  ${!isAuction && !isRental ? `
-  <div class="field">
+  </div>
+  </div>
+  <div class="field${type==='buy_now'?'':' hidden'}" id="e_offersField">
     ${chkRowHTML('e_offers', !!item.offersEnabled, 'Accept price offers')}
     <p class="muted" style="font-size:.78em; margin-top:6px;">Buyers can send you a private offer below your price. Offers already waiting can still be answered if you switch this off.</p>
-  </div>` : ''}
-  ${!isRental? `
-  <div class="field">
+  </div>
+  <div class="field${isRental?' hidden':''}" id="e_freeDelField">
     ${chkRowHTML('e_free_delivery', item.freeDelivery!==false, 'Free delivery for buyer', DELIVERY_ON ? '' : `onchange="togglePickupPlace(this,'e_pickup_place')"`)}
-    ${!DELIVERY_ON ? `<p class="muted" style="font-size:.78em; margin-top:6px;">${PICKUP_ONLY_HELP}</p>${pickupPlaceFieldHTML('e_pickup_place', item, DB.businesses.find(b=>b.id===item.businessId))}` : ''}
-  </div>` : ''}
+    ${!DELIVERY_ON ? `<p class="muted" style="font-size:.78em; margin-top:6px;">${PICKUP_ONLY_HELP}</p>${pickupPlaceFieldHTML('e_pickup_place', item, biz)}` : ''}
+  </div>
   <div class="field"${DELIVERY_ON?'':' style="display:none;"'}><label>Extra fee (optional)</label><input id="e_extra_fee" type="number" min="0" value="${item.extraDeliveryFee||0}">
-    ${isRental
-      ? `<p class="muted" style="font-size:.78em; margin-top:6px;">Rentals never use the delivery-partner network, so there's no zone fee. Add an amount here only if you want to charge extra on top of the daily rate — it's charged to the renter and comes to you.</p>`
-      : `<p class="muted" style="font-size:.78em; margin-top:6px;">The MVR 15–25 zone fee is fixed and goes to the delivery partner. Add an extra amount here — for a bulky, fragile, or heavy item — that's charged to the buyer on top and comes to you.</p>`}
+    <p class="muted" id="e_xfNoteRental" style="font-size:.78em; margin-top:6px;${isRental?'':' display:none;'}">Rentals never use the delivery-partner network, so there's no zone fee. Add an amount here only if you want to charge extra on top of the daily rate — it's charged to the renter and comes to you.</p>
+    <p class="muted" id="e_xfNoteNormal" style="font-size:.78em; margin-top:6px;${isRental?' display:none;':''}">The MVR 15–25 zone fee is fixed and goes to the delivery partner. Add an extra amount here — for a bulky, fragile, or heavy item — that's charged to the buyer on top and comes to you.</p>
   </div>
   <div class="field file">
     <label>Photos (up to ${PHOTO_MAX})</label>
@@ -13703,41 +13845,75 @@ function sheetEditItem(){
   ${isApprovedItem(item) ? `<button class="btn btn-ghost" style="margin-top:8px;" onclick="openShare('item','${item.id}')">${ICON_SHARE} Share this item</button>` : ''}
   ${editItemFeaturedHTML(item)}`;
 }
+let _editSaving = false;
 async function submitEditItem(itemId){
+  if(_editSaving) return;
   const item = DB.items.find(i=>i.id===itemId);
   if(!item) return;
+  const biz = DB.businesses.find(b=>b.id===item.businessId);
   const name = val('e_name');
   if(!name){ fieldErr('e_name','Enter an item name'); return; }
+  const twins = itemTwins(item).map(i=>i.id);
   const dupE = storeItemByName(item.businessId, name, item.id);
-  if(dupE){ toast(`You already have an item called “${dupE.name}”. Use a different name`,'bad'); return; }
-  const printsE = await slotPrintsOrBlock(item.businessId, [item.id]);
+  if(dupE && !twins.includes(dupE.id)){ toast(`You already have an item called “${dupE.name}”. Use a different name`,'bad'); return; }
+  // A change of type: check it can happen and read the new type's fields first, before anything changes.
+  const oldType = item.listingType || 'buy_now';
+  const newType = val('e_listing_type') || oldType;
+  let conv = null;
+  if(newType!==oldType){
+    const lk = editTypeLock(item); if(lk){ toast(lk,'bad'); return; }
+    if(newType==='rental' && isPersonal(biz)){ toast('Personal sellers can sell with Buy now or Auction','bad'); return; }
+    if(newType==='auction'){
+      if(personalAuctionUsed(biz)){ toast(`You've listed this month's auction. Your next one can go up from ${nextAuctionDate()}`,'bad'); return; }
+      const sp = Number(val('e_start_price')), inc = Number(val('e_bid_increment'));
+      if(!(sp > 0)){ fieldErr('e_start_price','Enter a starting price'); return; }
+      if(!(inc > 0)){ fieldErr('e_bid_increment','Enter a bid increment'); return; }
+      const end = readAuctionEnd('e_auc_end'); if(end === false) return;
+      const pay = AUCTION_PAY_HOURS.includes(Number(val('e_pay_hours'))) ? Number(val('e_pay_hours')) : 48;
+      const keep = oldType==='buy_now' && !!(document.getElementById('e_keep_bn')||{}).checked;
+      let bn = null;
+      if(keep){
+        bn = Number(val('e_bn_price'));
+        if(!(bn > 0)){ fieldErr('e_bn_price','Enter the Buy it now price'); return; }
+        if(bn < sp + inc){ fieldErr('e_bn_price',`Make it at least the first bid, ${money(sp + inc)}`); return; }
+      }
+      const split = keep && Number(item.stock) > 1;
+      if(split && DB.items.filter(i=>i.businessId===item.businessId).length >= storeItemLimit(biz)){ openSheet('itemLimit'); return; }
+      conv = { type:'auction', sp, inc, end, pay, bn, split };
+    } else conv = { type:newType };
+  }
+  const printsE = await slotPrintsOrBlock(item.businessId, [item.id, ...twins]);
   if(!printsE) return;
+  const before = { ...item };
+  // The type this item itself ends up as (a split keeps it on Buy now and lists one piece as a new auction).
+  const T = conv && !conv.split ? conv.type : oldType;
   if(item.approvalStatus==='rejected'){ item.approvalStatus = 'pending'; item.approvalNote = ''; }
   item.name = name;
   item.category = val('e_cat') || 'General';
   item.categoryOtherName = item.category==='Other' ? (val('e_cat_other')||'') : '';
-  if(item.categoryOtherName) await submitCategoryRequest(currentBiz(), item.categoryOtherName);
   if(document.getElementById('e_cond')){
     const c = val('e_cond');
-    if(!c && isPersonal(DB.businesses.find(b=>b.id===item.businessId))){ toast('Pick the condition of your item','bad'); return; }
+    if(!c && isPersonal(biz)){ Object.assign(item, before); toast('Pick the condition of your item','bad'); return; }
     if(c || item.condition) item.condition = c || null;
   }
   item.description = val('e_desc');
   if(document.getElementById('e_opts')) item.options = readOptionsEditor('e');
-  if(item.listingType==='rental'){
+  const fail = msg=>{ Object.assign(item, before); if(msg) toast(msg,'bad'); return; };
+  if(T==='rental'){
     const price = Number(val('e_rent_rate')), stock = Number(val('e_rent_stock')||0);
-    if(!price){ toast('Enter a daily rate','bad'); return; }
+    if(!price){ fail(); fieldErr('e_rent_rate','Enter a rental rate'); return; }
+    if(oldType!=='rental' && !(stock > 0)){ fail(); fieldErr('e_rent_stock','Enter units available to rent'); return; }
     const rentalFulfillment = val('e_rent_fulfillment') || 'deliver';
     let pickupLocation = item.pickupLocation || '';
     if(rentalFulfillment==='pickup'){
       pickupLocation = val('e_rent_pickup_location');
-      if(!pickupLocation){ fieldErr('e_rent_pickup_location','Enter a pickup location'); return; }
+      if(!pickupLocation){ fail(); fieldErr('e_rent_pickup_location','Enter a pickup location'); return; }
     }
     const rentalAvailability = val('e_rent_availability') || 'now';
     let availableFrom = item.availableFrom || '';
     if(rentalAvailability==='soon'){
       availableFrom = val('e_available_from');
-      if(!availableFrom){ fieldErr('e_available_from','Enter the date this item will be available from'); return; }
+      if(!availableFrom){ fail(); fieldErr('e_available_from','Enter the date this item will be available from'); return; }
     }
     item.price = price; item.stock = stock; item.rentalDeposit = Number(val('e_rent_deposit')||0);
     item.rentalRatePeriod = (monthlyRentCat(item.category) && val('e_rent_rate_period')==='month') ? 'month' : 'day';
@@ -13745,29 +13921,74 @@ async function submitEditItem(itemId){
     if(item.leaseMonths) item.rentalDeposit = item.advanceMonths * item.price;
     item.rentalFulfillment = rentalFulfillment; item.pickupLocation = pickupLocation;
     item.rentalAvailability = rentalAvailability; item.availableFrom = availableFrom;
-  } else if(item.listingType!=='auction'){
-    const price = Number(val('e_price')), stock = Number(val('e_stock')||0);
-    if(!price){ toast('Enter a price','bad'); return; }
+    if(oldType!=='rental'){ item.discountPercent = 0; item.discountUntil = null; if(item.offersEnabled) item.offersEnabled = false; }
+  } else if(T==='buy_now'){
+    const price = Number(val('e_price')); let stock = Number(val('e_stock')||0);
+    if(!price){ fail(); fieldErr('e_price','Enter a price'); return; }
+    if(conv && conv.split) stock = Math.max(0, stock - 1);   // one piece goes to the auction
     item.price = price; item.stock = stock;
     item.discountPercent = Math.min(90, Math.max(0, Number(val('e_discount')||0)));
-    const du = readSaleEnd('e_disc_until', item.discountPercent); if(du === false) return;
+    const du = readSaleEnd('e_disc_until', item.discountPercent); if(du === false){ fail(); return; }
     item.discountUntil = du;
+  } else if(conv){   // becomes an auction
+    item.price = conv.sp; item.stock = 1; item.discountPercent = 0; item.discountUntil = null;
+    if(item.offersEnabled) item.offersEnabled = false;
   }
   const freeDeliveryEl = document.getElementById('e_free_delivery');
-  if(freeDeliveryEl) item.freeDelivery = freeDeliveryEl.checked;
-  if(freeDeliveryEl && !DELIVERY_ON && item.listingType!=='rental'){
-    if(!freeDeliveryEl.checked){ const pl = val('e_pickup_place'); if(!pl){ toast('Enter the pickup location','bad'); return; } item.pickupLocation = pl; }
+  if(freeDeliveryEl && T!=='rental') item.freeDelivery = freeDeliveryEl.checked;
+  if(freeDeliveryEl && !DELIVERY_ON && T!=='rental'){
+    if(!freeDeliveryEl.checked){ const pl = val('e_pickup_place'); if(!pl){ fail('Enter the pickup location'); return; } item.pickupLocation = pl; }
   }
   const offersEl = document.getElementById('e_offers');
-  if(offersEl && (offersEl.checked || item.offersEnabled)) item.offersEnabled = offersEl.checked;
+  if(T==='buy_now' && offersEl && (offersEl.checked || item.offersEnabled)) item.offersEnabled = offersEl.checked;
   item.extraDeliveryFee = Math.max(0, Number(val('e_extra_fee')||0));
-  if(_photoSlots.some(ph=>ph.file)) toast('Saving photos…');
-  const hashesE = await slotHashes(item);
-  const imgs = await uploadPhotoSlots();
-  item.images = imgs; item.imageUrl = imgs[0] || null; item.photoPrints = printsE.slice(0, imgs.length); item.photoHashes = hashesE.slice(0, imgs.length);
-  if(await saveDB('items', [item]) === false) return;
-  _itemPhotoFile = null;
-  closeSheet(); toast('Item updated'); render();
+  _editSaving = true;
+  try{
+    // An auction that becomes Buy now / Rental is taken down first, so nobody can bid on it.
+    const oldAuc = oldType==='auction' && T!=='auction' ? auctionForItem(item.id) : null;
+    if(oldAuc && sb){
+      const { error } = await sb.rpc('auction_withdraw', { p_auction_id: oldAuc.id });
+      if(error){ fail(/auction_has_bids/.test(error.message) ? 'This auction has bids, so it stays an auction' : "Couldn't change the auction. Try again"); return; }
+    }
+    if(oldAuc) DB.auctions = DB.auctions.filter(a=>a.id!==oldAuc.id);
+    item.listingType = T;
+    if(_photoSlots.some(ph=>ph.file)) toast('Saving photos…');
+    const hashesE = await slotHashes(item);
+    const imgs = await uploadPhotoSlots();
+    item.images = imgs; item.imageUrl = imgs[0] || null; item.photoPrints = printsE.slice(0, imgs.length); item.photoHashes = hashesE.slice(0, imgs.length);
+    if(await saveDB('items', [item]) === false){ fail(); render(); return; }
+    if(item.categoryOtherName) await submitCategoryRequest(biz, item.categoryOtherName);
+    if(conv && conv.type==='auction'){
+      let aucItem = item;
+      if(conv.split){
+        // One piece listed on its own as an auction, with the same name, photos and details.
+        aucItem = { ...item, id:uid('it'), listingType:'auction', stock:1, price:conv.sp, discountPercent:0, discountUntil:null, offersEnabled:false,
+          approvalStatus: sb ? 'pending' : 'approved', approvalNote:'', submittedAt:Date.now(), featuredUntil:null, paused:false };
+        ['_slim','heldAt','photoDueAt','createdAt'].forEach(k=>delete aucItem[k]);
+        DB.items.push(aucItem);
+        if(await saveDB('items', [aucItem]) === false){ DB.items = DB.items.filter(i=>i.id!==aucItem.id); toast('Saved, but the auction copy could not be added','bad'); closeSheet(); render(); return; }
+      }
+      const now = Date.now();
+      const auction = { id:uid('auc'), itemId:aucItem.id, businessId:item.businessId, startingPrice:conv.sp, bidIncrement:conv.inc, payHours:conv.pay, startTime:now, endTime:Math.max(conv.end, now + AUCTION_MIN_MS), currentHighestBid:null, currentHighestBidder:null, bidCount:0, status:'active', orderId:null, buyNowPrice:conv.bn || null };
+      if(sb){
+        const { error } = await sb.from('auction_listings').insert(toDbRow('auctions', auction));
+        if(error){
+          console.error(error);
+          if(conv.split){ DB.items = DB.items.filter(i=>i.id!==aucItem.id); await sb.from('items').delete().eq('id', aucItem.id); }
+          else { Object.assign(item, before); await saveDB('items', [item]); }
+          toast(/auction_length/.test(error.message) ? 'An auction must end 6 hours to 10 days from now' : "Couldn't start the auction. Try again",'bad'); render(); return;
+        }
+      }
+      DB.auctions.push(auction);
+      if(isPersonal(biz)) biz.lastAuctionAt = now;
+      _itemPhotoFile = null;
+      closeSheet();
+      toast(conv.split ? `Saved. 1 piece goes up for auction once Viyafaari approves it; ${item.stock} stay on Buy now` : conv.bn ? `It's an auction now, with Buy it now at ${money(conv.bn)}` : "It's an auction now");
+      render(); return;
+    }
+    _itemPhotoFile = null;
+    closeSheet(); toast(conv ? (T==='rental' ? "It's a rental now" : "It's a Buy now item now") : 'Item updated'); render();
+  } finally { _editSaving = false; }
 }
 
 // Surfaces as the badge on the business's Orders tab in bottomNav() - the
@@ -16846,15 +17067,15 @@ function aucLengthText(ms){
   const h = Math.round(ms/3600000); if(h < 48) return `${h} hour${h===1?'':'s'}`;
   const d = Math.floor(h/24), r = h%24; return `${d} day${d===1?'':'s'}${r?` ${r} h`:''}`;
 }
-function setAucEnd(hours){
-  const el = document.getElementById('i_auc_end'); if(!el) return;
+function setAucEnd(hours, p='i'){
+  const el = document.getElementById(p+'_auc_end'); if(!el) return;
   // 6 hours exactly would fall under the minimum by the time the form is sent
   const ms = Date.now() + hours*3600000 + (hours*3600000 <= AUCTION_MIN_MS ? 5*60000 : 0);
   el.value = saleEndInputValue(Math.min(ms, Date.now() + AUCTION_MAX_MS - 60000));
-  aucEndHint();
+  aucEndHint(p);
 }
-function aucEndHint(){
-  const el = document.getElementById('i_auc_end'), h = document.getElementById('aucEndHint'); if(!el || !h) return;
+function aucEndHint(p='i'){
+  const el = document.getElementById(p+'_auc_end'), h = document.getElementById(p==='i' ? 'aucEndHint' : p+'_aucEndHint'); if(!el || !h) return;
   const t = el.value ? new Date(el.value).getTime() : NaN;
   if(isNaN(t)){ h.textContent = 'Pick when bidding closes: at least 6 hours and at most 10 days from now.'; h.classList.remove('bad-txt'); return; }
   const ms = t - Date.now();
@@ -18759,6 +18980,7 @@ function itemActionsHTML(item){
     ${isAuction && !ended && auction ? `
       <div class="bid-bar">${bidInputHTML(auction)}<button class="btn btn-primary bid-go" onclick="askBid('${auction.id}')">Bid</button></div>
       ${bidInfoHTML(auction)}
+      ${auctionBuyNowHTML(auction)}
       <button class="btn btn-outline" style="margin-top:8px;" onclick="closeSheet(); openFeedItem('${item.id}');">Visit ${biz?biz.name:'store'}</button>
     ` : ''}
     ${!isAuction || ended ? `<button class="btn btn-outline" onclick="closeSheet(); openFeedItem('${item.id}');">Visit ${biz?biz.name:'store'}</button>` : ''}
@@ -20218,6 +20440,7 @@ function auctionCard(item, auction){
     <div class="auc-bid">
       <div class="bid-bar">${bidInputHTML(auction)}<button class="btn btn-primary bid-go" onclick="askBid('${auction.id}')">Bid</button></div>
       ${bidInfoHTML(auction)}
+      ${auctionBuyNowHTML(auction)}
     </div>`}
   </div>`;
 }
