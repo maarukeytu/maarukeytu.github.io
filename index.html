@@ -3957,7 +3957,7 @@ body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
 .vw-art.has-photo{background:linear-gradient(180deg, rgba(5,17,27,.55), rgba(5,17,27,.75)), var(--aa-img) center / cover no-repeat;}
 .vw-waves{position:absolute; left:0; top:0; width:100%; height:78%; z-index:-1;}
 .vw-rib{transform-origin:100% 0; transition:transform .8s cubic-bezier(.6,0,.2,1);}
-.vw-up .vw-rib{transform:translate(16px,-64px) rotate(-10deg) scale(.6);}
+.vw-up .vw-rib{transform:translate(0,-10px) scale(1.1,.62);}
 .vw-up .vw-waves{height:100%;}
 .vw-top{position:absolute; left:20px; right:64px; top:calc(16px + env(safe-area-inset-top)); display:flex; align-items:center; min-height:36px;}
 .vw-brand{display:flex; align-items:center; gap:9px; font-family:'Poiret One', 'Sora', sans-serif; font-size:21px; letter-spacing:.05em; color:#CFEAE7; -webkit-text-stroke:.4px #CFEAE7;}
@@ -4005,11 +4005,11 @@ body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
 .vw-enter .vw-rib{animation:vwRibIn 1s cubic-bezier(.2,.8,.2,1) both;}
 @keyframes vwRibIn{from{transform:translate(-60px,-40px) rotate(6deg); opacity:0;} to{transform:none; opacity:1;}}
 .vw-enter.vw-up .vw-rib{animation-name:vwRibInUp;}
-@keyframes vwRibInUp{from{transform:translate(40px,-120px) rotate(-10deg) scale(.6); opacity:0;} to{transform:translate(16px,-64px) rotate(-10deg) scale(.6); opacity:1;}}
+@keyframes vwRibInUp{from{transform:translate(0,-60px) scale(1.1,.62); opacity:0;} to{transform:translate(0,-10px) scale(1.1,.62); opacity:1;}}
 .vw-from-in .vw-rib{animation:vwRibToUp .8s cubic-bezier(.6,0,.2,1) both;}
-@keyframes vwRibToUp{from{transform:none;} to{transform:translate(16px,-64px) rotate(-10deg) scale(.6);}}
+@keyframes vwRibToUp{from{transform:none;} to{transform:translate(0,-10px) scale(1.1,.62);}}
 .vw-from-up .vw-rib{animation:vwRibToIn .8s cubic-bezier(.6,0,.2,1) both;}
-@keyframes vwRibToIn{from{transform:translate(16px,-64px) rotate(-10deg) scale(.6);} to{transform:none;}}
+@keyframes vwRibToIn{from{transform:translate(0,-10px) scale(1.1,.62);} to{transform:none;}}
 .vw-from-in::before, .vw-from-up::before{content:""; position:absolute; inset:0; z-index:-2; pointer-events:none; animation:vwFade .8s ease both;}
 .vw-from-in::before{background:linear-gradient(180deg, #081A28 0%, #05111B 100%);}
 .vw-from-up::before{background:linear-gradient(165deg, #0B7A70 0%, #0A3D62 100%);}
@@ -4028,7 +4028,7 @@ body:has(.sheet-wrap) .qa-bar, body:has(.overlay.show) .qa-bar{display:none;}
 @media (min-width:640px){
   .sheet-wrap.auth-wrap{padding:24px !important; align-items:center !important; justify-content:center;}
   .auth-wrap .sheet.glass.auth-sheet{width:min(440px, 100%) !important; height:auto; max-height:calc(100vh - 48px) !important; border-radius:28px; box-shadow:0 40px 100px rgba(5,17,27,.45);}
-  .vw-art{height:300px !important;} .vw-art.vw-up{height:250px !important;}
+  .vw-art{height:300px !important;} .vw-art.vw-up{height:270px !important;} .vw-up .vw-rib{transform:translate(0,-26px) scale(1.1,.62);}
   .vw-top{top:18px;}
   .auth-sheet .sheet-close{top:14px !important;}
   .auth-wrap .auth-form{padding:14px 32px 28px !important;}
