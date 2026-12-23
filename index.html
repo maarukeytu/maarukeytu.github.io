@@ -4045,6 +4045,9 @@ body.lg-amb #lgAmbient{display:block;}
 #lgAmbient .lga-wash{position:absolute; inset:0;
   background:linear-gradient(180deg, rgba(242,248,247,.18) 0%, rgba(242,248,247,.46) 38%, rgba(242,248,247,.66) 70%, rgba(242,248,247,.74) 100%);}
 body.site-desk #lgAmbient .lga-wash{background:linear-gradient(180deg, rgba(242,248,247,.42), rgba(242,248,247,.74) 50%, rgba(242,248,247,.82));}
+/* Phone Home: one fixed lagoon colour, never the photo on screen */
+body.lg-home #lgAmbient{background:linear-gradient(180deg, #5BA3A2 0%, #69AFAD 21%, #88C2BF 45%, #8FC5C3 50%, #A6D0CE 68%, #AFD5D3 79%, #B4D8D6 100%) !important;}
+body.lg-home #lgAmbient .lga-l, body.lg-home #lgAmbient .lga-wash{display:none;}
 @keyframes lgDrift{from{transform:scale(1.12) translate(0,0);} to{transform:scale(1.22) translate(-3%, 2%);}}
 
 /* Glass everywhere the backdrop shows through */
@@ -23237,7 +23240,11 @@ function lgAmbientSync(){
   lgAmbientInit(); if(!_lgAmb) return;
   const on = !state.adminMode && state.role === 'customer';
   document.body.classList.toggle('lg-amb', on);
-  if(!on) return;
+  // Home on phones keeps one fixed lagoon colour (the owner's ask, 2026-12-23:
+  // "In home screen keep the colour as this, don't change"): no photo there.
+  const homeFixed = on && state.screen === 'custHome' && !isDesktop();
+  document.body.classList.toggle('lg-home', homeFixed);
+  if(!on || homeFixed) return;
   let src = '';
   try{ src = lgAmbientSource(); }catch(e){}
   if(state.screen === 'custHome' && src) _lgHomeSrc = src;
