@@ -6877,7 +6877,7 @@ const LIVE_REFRESH_MS = 8000;
 let _liveRefreshTimer = null;
 let _liveTick = 1;            // the first refresh after startup skips listings (they were just loaded)
 const _liveSig = {}; let _liveSeen = false;   // last data seen by the live refresh (see refreshLiveListings)
-const LIVE_LISTINGS_EVERY = 8;  // items/stores/auctions every 8th tick (~64 s)
+const LIVE_LISTINGS_EVERY = 23;  // items/stores/auctions every 23rd tick (~3 min; was ~64 s, 2026-12-24 to save data)
 // The live check asks only for these small columns of every item, then
 // downloads full rows just for items that are new or changed (refreshItemsLight).
 const ITEM_SLIM_COLS = 'id,name,image_url,price,stock,discount_percent,discount_until,approval_status,paused,held_at,featured_until,submitted_at,listing_type,category,photo_due_at';
@@ -6909,6 +6909,7 @@ async function refreshItemsLight(slim){
   fresh.forEach((r, id)=>{ if(!have.has(id)){ const n = fromDbRow('items', r); n._slim = _slimKey(slimById.get(id)); DB.items.push(n); } });
   return true;
 }
+function custHasOpenOrder(){ return (DB.orders||[]).some(o=>o.customerId===state.customerId && !custOrderFinished(o)); }
 async function refreshLiveListings(){
   if(!sb || !state.authed) return;
   try{
@@ -6942,9 +6943,10 @@ async function refreshLiveListings(){
       listings && !_itemsPartial && state.role !== 'delivery' ? selectAll('items', 'id', { cols: ITEM_SLIM_COLS, pages: 3 }) : null,
       listings ? selectAll('businesses') : null,
       listings ? selectAll('auction_listings') : null,
-      selectAll('orders')
+      // a shopper with nothing in progress doesn't need orders every 8 s
+      (listings || state.role !== 'customer' || custHasOpenOrder()) ? selectAll('orders') : null
     ]);
-    if((i && i.error) || (b && b.error) || (au && au.error) || o.error) return; // silent - background refresh, not a user action
+    if((i && i.error) || (b && b.error) || (au && au.error) || (o && o.error)) return; // silent - background refresh, not a user action
     // Redraw only if something actually changed: an unchanged screen used to be
     // rebuilt every 8 s, which made every photo on it blink.
     const sig = x=>{ const t = JSON.stringify(x||null); let h = 2166136261; for(let k=0;k<t.length;k++){ h ^= t.charCodeAt(k); h = Math.imul(h, 16777619); } return (h>>>0) + ':' + t.length; };
@@ -6955,7 +6957,7 @@ async function refreshLiveListings(){
     if(i && !(await refreshItemsLight(i.data||[]))) return;   // a failed top-up: try again next time
     if(b){ const sw = new Map(DB.businesses.map(x=>[x.id, x.swipeConnected])); DB.businesses = (b.data||[]).filter(r=>!r.deleted_at).map(r=>{ const x = fromDbRow('businesses',r); x.swipeConnected = sw.get(x.id); return x; }); }
     if(au) DB.auctions = (au.data||[]).filter(r=>r.status!=='withdrawn').map(r=>fromDbRow('auctions',r));
-    DB.orders = await Promise.all((o.data||[]).map(async r=>{ const ord=fromDbRow('orders',r); await decryptOrderRow(ord, r); return ord; }));
+    if(o) DB.orders = await Promise.all((o.data||[]).map(async r=>{ const ord=fromDbRow('orders',r); await decryptOrderRow(ord, r); return ord; }));
     // Only auto-render on the screens that actually read this data, and never
     // while a sheet is open or the person is mid-typing (a search box, a sign-in/
     // checkout field) - a surprise full re-render would otherwise blow away focus
@@ -7926,10 +7928,73 @@ let _itemsPartial = false, _homeLead = null, _homeLeadSeed = null;
 // only when the person does something that needs it, which saves most of the
 // download for people who just look at Home.
 let _fullItemsP = null;
+// Only what is open is downloaded (2026-12-24, the owner's ask: "don't download
+// unopened areas of the app"). The whole item list is fetched only where every
+// item is needed: the admin, a store owner / rider, a search, the PC category
+// panel and the Stores list (and Home's Show more). Everything else loads just
+// its own items: a store page that store's, a category that category's, an item
+// page the item and the same kind of thing, the cart / saved / orders their items.
 function fullCatalogueNeeded(){
-  return isDesktop() || state.adminMode || state.role !== 'customer' || state.screen !== 'custHome'
-    || !!state.homeSearch || state.homeCategory !== 'All' || !!state.homeSubcat || !!state.deskCatsOpen || !!state.deskPanel
-    || Object.keys(state.cart || {}).length > 0;
+  return state.adminMode || state.role !== 'customer' || !!state.deskCatsOpen
+    || state.screen === 'custStoresList';
+}
+const _areaItems = {};   // key -> 1 while loading, then the time it loaded
+const AREA_ITEMS_FRESH_MS = 5 * 60000;
+function loadAreaItems(key, build, max){
+  if(!_itemsPartial || !sb) return;
+  const t = _areaItems[key]; if(t === 1 || (t && Date.now() - t < AREA_ITEMS_FRESH_MS)) return;
+  _areaItems[key] = 1;
+  (async()=>{
+    const rows = [];
+    const cap = max || 5000, step = Math.min(PAGE_ROWS, cap);
+    for(let from = 0; from < cap; from += step){
+      const { data, error } = await build(sb.from('items').select(ITEM_COLS).eq('approval_status','approved')).order(max ? 'submitted_at' : 'id', { ascending:!max }).range(from, from + step - 1);
+      if(error){ delete _areaItems[key]; console.error('loadAreaItems:', key, error); return; }
+      rows.push(...(data||[]));
+      if(!data || data.length < step) break;
+    }
+    _areaItems[key] = Date.now();
+    if(!_itemsPartial) return;
+    // newer copies replace what was there, so prices and stock stay current
+    const byId = new Map(DB.items.map((x, k)=>[x.id, k])); let changed = 0;
+    rows.forEach(r=>{ const n = fromDbRow('items', r), k = byId.get(r.id);
+      if(k == null){ DB.items.push(n); changed++; return; }
+      const o = DB.items[k]; if(n.photoPrints === undefined){ n.photoPrints = o.photoPrints; n.photoHashes = o.photoHashes; }
+      if(JSON.stringify(n) !== JSON.stringify(o)){ DB.items[k] = n; changed++; } });
+    const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+    if(changed && storageReady && !state.sheet && !typing){ try{ render(); }catch(e){ console.error(e); } }
+  })();
+}
+function loadOpenAreaItems(){
+  if(!_itemsPartial || !sb || !storageReady) return;
+  if(state.screen === 'custStore' && state.browseBizId){ const id = state.browseBizId; loadAreaItems('biz:'+id, q=>q.eq('business_id', id)); }
+  // A search: only the matching items (name, or the store's name), asked a moment after typing stops
+  const sq = (state.homeSearch||'').trim().toLowerCase().replace(/[%_*,()."'\\]/g,' ').replace(/\s+/g,' ').trim();
+  if(sq.length >= 2 && !_areaItems['q:'+sq]){
+    clearTimeout(loadOpenAreaItems._t);
+    loadOpenAreaItems._t = setTimeout(()=>{
+      if((state.homeSearch||'').trim().toLowerCase().replace(/[%_*,()."'\\]/g,' ').replace(/\s+/g,' ').trim() !== sq) return;
+      const bizIds = DB.businesses.filter(b=>String(b.name||'').toLowerCase().includes(sq)).map(b=>b.id).slice(0, 50);
+      loadAreaItems('q:'+sq, q=>q.or(`name.ilike.*${sq}*` + (bizIds.length ? `,business_id.in.(${bizIds.join(',')})` : '')));
+    }, 350);
+  }
+  if(state.screen === 'custHome' && state.homeCategory && state.homeCategory !== 'All'){ const c = state.homeCategory; loadAreaItems('cat:'+c, q=>q.eq('category', c)); }
+  if(state.screen === 'custItem' && state.viewItemId){
+    const it = DB.items.find(x=>x.id===state.viewItemId);
+    if(!it){ ensureItemsLoaded([state.viewItemId]).then(n=>{ if(n) render(); }); }
+    else {
+      // Related products and More from <store>: a few dozen each, not the whole category or store
+      const k = relKind(it.name);
+      if(k && k.length >= 3) loadAreaItems('kind:'+k, q=>q.ilike('name', '%'+k.replace(/[%_,()]/g,'')+'%'), 60);
+      if(it.category && !_areaItems['cat:'+it.category]) loadAreaItems('catTop:'+it.category, q=>q.eq('category', it.category), 30);
+      if(!_areaItems['biz:'+it.businessId]) loadAreaItems('bizTop:'+it.businessId, q=>q.eq('business_id', it.businessId), 30);
+    }
+  }
+  // what the person has in the cart, saved, or in orders
+  const ids = [...Object.keys(state.cart||{}).map(k=>String(k).split('::')[0]), ...Object.keys(state.favourites||{}),
+    ...(DB.orders||[]).filter(o=>o.customerId===state.customerId).flatMap(o=>(o.items||[]).map(l=>l.itemId))];
+  if(ids.length){ const have = new Set(DB.items.map(i=>i.id)); const miss = [...new Set(ids)].filter(id=>id && !have.has(id) && !_areaItems['id:'+id]);
+    if(miss.length){ miss.forEach(id=>_areaItems['id:'+id] = 1); ensureItemsLoaded(miss).then(n=>{ if(n && !state.sheet) render(); }); } }
 }
 function needAllItems(){
   if(!_itemsPartial || !sb) return Promise.resolve();
@@ -7946,10 +8011,7 @@ function needAllItems(){
   }).catch(e=>{ _fullItemsP = null; console.error('needAllItems:', e); });
   return _fullItemsP;
 }
-// Scrolling well down Home (past the first batch's rows) or starting to type
-// a search also fetches it.
-window.addEventListener('scroll', ()=>{ if(_itemsPartial && storageReady && pageScrollY() > innerHeight * 1.2) needAllItems(); }, { passive:true, capture:true });
-document.addEventListener('focusin', e=>{ if(_itemsPartial && e.target && e.target.matches && e.target.matches('input[type="search"], .home-search-wrap input, .site-search input')) needAllItems(); });
+// Home's Show more fetches it; a search asks the server for its matches (loadOpenAreaItems).
 
 function viewShuffle(list, salt){
   const seed = (_homeSeed ^ (salt||0))>>>0;
@@ -8089,6 +8151,7 @@ function render(){
   { const sp = app.querySelector('.splash');
     if(sp && !matchMedia('(prefers-reduced-motion: reduce)').matches){ const ov = sp.cloneNode(true); ov.classList.add('sp-out'); ov.removeAttribute('role'); ov.setAttribute('aria-hidden','true'); document.body.appendChild(ov); setTimeout(()=>ov.remove(), 1000); } }
   if(_itemsPartial && fullCatalogueNeeded()) needAllItems();   // the opening screen (already in the page on first load)
+  if(_itemsPartial && !fullCatalogueNeeded()) loadOpenAreaItems();
   const _sheetSnap = snapSheetFields();
   const _imgKeep = keepImgsBefore(), _selFlip = selFlipBefore();
   if(state.adminMode) renderAdmin();
@@ -11662,8 +11725,8 @@ function applyDeepLink(search){
   if(itemId){
     const it = DB.items.find(i=>i.id===itemId && isApprovedItem(i));
     if(it){ state.role = 'customer'; state.screen = 'custHome'; openItemDetail(it.id); return; }
-    if(_itemsPartial){   // not in Home's first batch: fetch the rest, then open it
-      needAllItems().then(()=>{ const it2 = DB.items.find(i=>i.id===itemId && isApprovedItem(i));
+    if(_itemsPartial){   // not in Home's first batch: fetch just that item, then open it
+      ensureItemsLoaded([itemId]).then(()=>{ const it2 = DB.items.find(i=>i.id===itemId && isApprovedItem(i));
         if(it2){ state.role = 'customer'; state.screen = 'custHome'; openItemDetail(it2.id); } else toast('That item is no longer listed','bad'); });
       return;
     }
