@@ -16,6 +16,13 @@
 //   { action:'change', phone, code }              (signed in)
 //        -> saves it as the account's mobile number; { ok, phone }
 //        (2026-12-13: the app can't change a saved number any other way)
+//   { action:'send', phone, purpose:'store', business_id }   (signed in)
+//        -> texts a code to a store's NEW contact number (2026-12-24)
+//   { action:'store', phone, code, business_id }              (signed in)
+//        -> saves it as that store's phone; { ok, phone }. The database
+//           refuses any other change of a store's number, except to the
+//           owner's own account number or a number on another of their
+//           stores (businesses_phone_guard).
 //
 // Secrets (Supabase -> Edge Functions -> Secrets):
 //   MSGOWL_API_KEY            MsgOwl API key
@@ -150,7 +157,7 @@ Deno.serve(async (req) => {
   // Sign-up checks the number even without SMS (2026-12-13): the app then
   // signs up by email, and a number already on an account must stop it there,
   // not after the email link.
-  const signupSend = action === "send" && body.purpose !== "reset" && body.purpose !== "change";
+  const signupSend = action === "send" && body.purpose !== "reset" && body.purpose !== "change" && body.purpose !== "store";
   if (!ready() && !signupSend) return fail("SMS codes aren't set up yet", 503, "sms_not_configured");
 
   const phone = localPhone(body.phone);
@@ -162,11 +169,20 @@ Deno.serve(async (req) => {
     return fail("SMS codes aren't set up yet", 503, "sms_not_configured");
   }
 
-  const me = (action === "change" || body.purpose === "change") ? await signedInUser(req) : null;
-  if ((action === "change" || body.purpose === "change") && !me) return fail("Sign in again, then try once more", 401, "signed_out");
+  const needsMe = action === "change" || body.purpose === "change" || action === "store" || body.purpose === "store";
+  const me = needsMe ? await signedInUser(req) : null;
+  if (needsMe && !me) return fail("Sign in again, then try once more", 401, "signed_out");
+  // A store's number (2026-12-24): only its owner, only a live store.
+  let biz: { id: string; phone: string | null } | null = null;
+  if (action === "store" || body.purpose === "store") {
+    const { data: b } = await db.from("businesses").select("id,phone,owner_id,deleted_at").eq("id", String(body.business_id ?? "")).maybeSingle();
+    if (!b || b.deleted_at || b.owner_id !== me!.uid) return fail("Only the store's owner can change its number", 403, "not_owner");
+    biz = b;
+    if (localPhone(b.phone) === phone) return fail("That's already the store's number", 409, "same_phone");
+  }
 
   if (action === "send") {
-    const purpose = body.purpose === "reset" ? "reset" : body.purpose === "change" ? "change" : "signup";
+    const purpose = body.purpose === "reset" ? "reset" : body.purpose === "change" ? "change" : body.purpose === "store" ? "store" : "signup";
     if (purpose === "signup" && prof) return fail("This number already has an account. Sign in, or use Forgot password", 409, "phone_taken");
     if (purpose === "change" && prof && prof.user_id === me!.uid) return fail("That's already your number", 409, "same_phone");
     if (purpose === "change" && prof) return fail("This number belongs to another account", 409, "phone_taken");
@@ -190,15 +206,15 @@ Deno.serve(async (req) => {
       expires_at: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(),
     });
     if (error) { console.error(error); return fail("Could not send the code. Try again", 500); }
-    const what = purpose === "reset" ? "reset your password" : purpose === "change" ? "change your mobile number" : "create your account";
+    const what = purpose === "reset" ? "reset your password" : purpose === "change" ? "change your mobile number" : purpose === "store" ? "change your store's number" : "create your account";
     const sent = await sendSms(phone, `${code} is your Viyafaari code to ${what}. It expires in ${CODE_MINUTES} minutes. Don't share it with anyone.`);
     if (!sent) return fail("The text message couldn't be sent. Try again in a minute", 502, "sms_failed");
     return json({ ok: true, seconds: RESEND_SECONDS });
   }
 
-  if (action !== "signup" && action !== "reset" && action !== "change") return fail("Unknown action");
+  if (action !== "signup" && action !== "reset" && action !== "change" && action !== "store") return fail("Unknown action");
   const password = String(body.password ?? "");
-  if (action !== "change" && password.length < 6) return fail("Use a password with at least 6 characters");
+  if (action !== "change" && action !== "store" && password.length < 6) return fail("Use a password with at least 6 characters");
 
   // Check the code: the newest unused one for this number and purpose.
   const code = String(body.code ?? "").replace(/\D/g, "");
@@ -216,6 +232,12 @@ Deno.serve(async (req) => {
   const { data: claimed } = await db.from("phone_otps").update({ used_at: new Date().toISOString() })
     .eq("id", otp.id).is("used_at", null).select("id");
   if (!claimed || !claimed.length) return fail("This code was already used. Tap Send a new code", 400, "code_expired");
+
+  if (action === "store") {
+    const { error: sErr } = await db.from("businesses").update({ phone }).eq("id", biz!.id).eq("owner_id", me!.uid);
+    if (sErr) { console.error("store", sErr); return fail("Could not save the number. Try again", 500); }
+    return json({ ok: true, phone });
+  }
 
   if (action === "change") {
     if (prof && prof.user_id !== me!.uid) return fail("This number belongs to another account", 409, "phone_taken");
