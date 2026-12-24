@@ -82,7 +82,8 @@
 .svc-ord-note .muted{font-size:.82em;}
 
 /* Home: what to show, as one drop-down (2026-12-24) */
-.htd{margin:12px 0 6px; position:relative; z-index:90;}
+.htd{margin:12px 0 6px; position:relative; z-index:2;}
+.htd.open{z-index:90;}
 .htd .htd-btn{height:50px; border-radius:16px; padding:0 16px; font-size:1.02em; background:rgba(255,255,255,.82); border:1px solid rgba(255,255,255,.7); box-shadow:0 4px 16px rgba(10,61,98,.10); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
 .htd .htd-ic{display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:10px; background:rgba(15,150,138,.14); color:var(--lagoon-700);}
 .htd .htd-ic svg.li{width:17px; height:17px; color:currentColor;}
@@ -10859,7 +10860,7 @@ function wrapShell(role, active, contentHTML, extra=''){
   `;
 }
 
-function toggleDrawer(v){ state.drawerOpen = v; render(); }
+function toggleDrawer(v){ state.drawerOpen = v; if(v) state.ddOpen = null; render(); }
 // The Viyafaari logo always goes back to Home: the shop front for
 // customers (search and filters cleared), the dashboard / jobs list for
 // stores and riders. Scrolls to the top.
