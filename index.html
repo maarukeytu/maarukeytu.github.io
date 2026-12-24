@@ -80,6 +80,18 @@
 .svc-ord{display:flex; flex-direction:column; gap:6px; font-size:.9em;}
 .svc-ord-note{display:flex; flex-direction:column; gap:2px; line-height:1.45;}
 .svc-ord-note .muted{font-size:.82em;}
+
+/* Home: what to show, as one drop-down (2026-12-24) */
+.htd{margin:12px 0 6px; position:relative; z-index:90;}
+.htd .htd-btn{height:50px; border-radius:16px; padding:0 16px; font-size:1.02em; background:rgba(255,255,255,.82); border:1px solid rgba(255,255,255,.7); box-shadow:0 4px 16px rgba(10,61,98,.10); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
+.htd .htd-ic{display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:10px; background:rgba(15,150,138,.14); color:var(--lagoon-700);}
+.htd .htd-ic svg.li{width:17px; height:17px; color:currentColor;}
+.htd.picked .htd-btn .htd-ic{background:var(--tab-accent, var(--lagoon-700)); color:#fff;}
+.htd .htd-menu{width:100%; max-width:none; max-height:none;}
+.htd .tdd-opt{justify-content:flex-start; min-height:48px;}
+.htd .tdd-opt .htd-l{flex:1;}
+.htd .tdd-opt .htd-n{font-size:.82em; font-weight:700; opacity:.6;}
+.htd .tdd-opt.on .htd-ic{background:rgba(255,255,255,.6);}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&display=swap" rel="stylesheet">
@@ -7830,7 +7842,7 @@ let state = {
   pendingItemAction: null,  // {type:'rent'|'book'|'checkout', itemId} - set when a guest's tap on Rent/Book/Checkout is redirected to sign in, so that same sheet reopens (instead of just vanishing) once auth resolves (see resolvePendingIntent)
   pendingFavItemId: null,   // set by toggleFavourite() when a guest taps a heart - that item is favourited once auth resolves (see resolvePendingIntent)
   storeTab: 'buyNow',       // 'buyNow' | 'auction' — which tab is showing on the customer store-browse screen
-  homeListingType: 'buy_now', // 'buy_now' | 'auction' | 'rental' — which the home feed's Featured/Top-selling sections show
+  homeListingType: 'all', // 'all' | 'buy_now' | 'auction' | 'rental' | 'service' — Home shows every listing until one type is picked (2026-12-24)
   homeSwitcherOpen: false,  // whether the home feed's Buy now/Auctions dropdown pill is open
   homeCategory: 'All',      // item category filter on the home feed
   homeSearch: '',           // free-text search on the home feed (matches item name or store name)
@@ -8568,8 +8580,8 @@ function accentForWhiteText(r, g, b){
 // main colour with a little difference"): Auctions blue-teal, Rentals green-teal, Services slate-teal.
 const TAB_ACCENT_FALLBACK = { auction:'#0D6C86', rental:'#16764F', service:'#3B6C78' };
 function applyHomeAccent(){
-  const t = state.homeListingType || 'buy_now';
-  const on = state.role === 'customer' && state.screen === 'custHome' && !state.adminMode && t !== 'buy_now';
+  const t = homeType();
+  const on = state.role === 'customer' && state.screen === 'custHome' && !state.adminMode && t !== 'buy_now' && t !== 'all';
   let col = '';
   if(on) col = TAB_ACCENT_FALLBACK[t];
   document.body.classList.toggle('tab-tinted', !!col);
@@ -9644,7 +9656,7 @@ function hourSeed(){ return Math.floor(Date.now()/3600000); }
 function seededRank(id, seed){ let h = 2166136261 ^ seed; for(let k=0;k<id.length;k++){ h ^= id.charCodeAt(k); h = Math.imul(h, 16777619); } h ^= h>>>16; h = Math.imul(h, 0x85ebca6b); h ^= h>>>13; h = Math.imul(h, 0xc2b2ae35); h ^= h>>>16; return (h>>>0); }   // FNV-1a + final mix so similar ids spread out
 function featuredItemsNow(type){
   const seed = hourSeed();
-  return DB.items.filter(i=>isFeaturedNow(i) && (!type || (i.listingType||'buy_now')===type))
+  return DB.items.filter(i=>isFeaturedNow(i) && (!type || type==='all' || (i.listingType||'buy_now')===type))
     .filter(i=>!(i.listingType==='auction' && (()=>{ const a = auctionForItem(i.id); return !a || a.status!=='active' || Date.now()>=a.endTime; })()))
     .sort((a,b)=>seededRank(a.id,seed)-seededRank(b.id,seed));
 }
@@ -16576,14 +16588,14 @@ function renderCustStoresList(){
   const fol = state.storesFilter==='following' && Object.keys(state.follows||{}).length;
   // Follows the Buy now / Auctions / Rentals tab (2026-12-10, the owner's ask):
   // each store shows only its listings of that type; stores without any are left out.
-  const type = state.homeListingType || 'buy_now';
+  const type = homeType();
   const storeTab = type==='auction' ? 'auction' : type==='rental' ? 'rental' : type==='service' ? 'service' : 'buyNow';
-  const ofType = i => (i.listingType||'buy_now')===type && (type!=='auction' || (()=>{ const a = auctionForItem(i.id); return a && a.status==='active' && Date.now() < a.endTime; })());
+  const ofType = i => homeTypeHas(i, type) && (i.listingType!=='auction' || (()=>{ const a = auctionForItem(i.id); return a && a.status==='active' && Date.now() < a.endTime; })());
   const stores = DB.businesses.filter(b=>!isPersonal(b) && (!fol || isFollowing(b.id)))
     .map(b=>({ biz:b, items: DB.items.filter(i=>i.businessId===b.id && isApprovedItem(i) && ofType(i)) }))
     .filter(s=>s.items.length)
     .sort((a,b)=>b.items.length - a.items.length);
-  const typeWord = type==='auction' ? 'auctions' : type==='rental' ? 'rentals' : 'Buy now items';
+  const typeWord = type==='auction' ? 'auctions' : type==='rental' ? 'rentals' : type==='service' ? 'services' : type==='all' ? 'listings' : 'Buy now items';
   const nFol = Object.keys(state.follows||{}).length;
   const canPick = b=>!(b.ownerId && b.ownerId===state.customerId);
   _stVisible = stores.filter(s=>canPick(s.biz)).map(s=>s.biz.id);
@@ -16601,7 +16613,7 @@ function renderCustStoresList(){
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     ${topbar('Stores', `${stores.length} store${stores.length===1?'':'s'} with ${typeWord}`)}
     <div style="padding:4px 0 0;">
-      <div class="tabs biz-types stores-types" role="tablist" aria-label="Listing type">${Object.keys(LISTING_TYPE_META).map(k=>`<button class="tab bt ${k===type?'active on':''}" role="tab" aria-selected="${k===type}" onclick="state.homeListingType='${k}'; state.homeCategory='All'; render()"><span aria-hidden="true">${LISTING_TYPE_META[k].icon}</span><span>${LISTING_TYPE_META[k].label}</span></button>`).join('')}</div>
+      <div class="tabs biz-types stores-types" role="tablist" aria-label="Listing type">${['all', ...Object.keys(LISTING_TYPE_META)].map(k=>`<button class="tab bt ${k===type?'active on':''}" role="tab" aria-selected="${k===type}" onclick="state.homeListingType='${k}'; state.homeCategory='All'; render()"><span aria-hidden="true">${k==='all' ? lineIcon('grid') : LISTING_TYPE_META[k].icon}</span><span>${k==='all' ? 'All' : LISTING_TYPE_META[k].label}</span></button>`).join('')}</div>
       ${nFol ? `<div class="chips stores-chips"><button class="chip ${fol?'':'active'}" onclick="state.storesFilter='all'; render()">All stores</button><button class="chip ${fol?'active':''}" onclick="state.storesFilter='following'; render()">Following (${nFol})</button></div>` : ''}
       ${_stVisible.length ? rpSelAllHTML(sall, ssel, _stVisible.length, 'stSelAll()', _stSelMode, 'or slide a store right') : ''}
       ${stores.length ? stores.map(s=>{ const pick = canPick(s.biz), on = !!_stSel[s.biz.id]; return `
@@ -16761,7 +16773,10 @@ const SERVICE_CATEGORIES = ['Tuition & Classes','Home Repairs','Cleaning','Beaut
 const SERVICE_UNITS = [['job','per job'],['hour','per hour'],['session','per session'],['day','per day'],['week','per week'],['month','per month']];
 const SERVICE_WHERE = [['online','Online'],['customer','At your place'],['seller','At our place']];
 function isService(i){ return !!i && i.listingType==='service'; }
-function catListFor(type){ return type==='service' ? SERVICE_CATEGORIES : MARKETPLACE_CATEGORIES; }
+function catListFor(type){ return type==='service' ? SERVICE_CATEGORIES : type==='all' ? [...MARKETPLACE_CATEGORIES.filter(c=>c!=='Other'), ...SERVICE_CATEGORIES, 'Other'] : MARKETPLACE_CATEGORIES; }
+// Home's type: 'all' (every listing, the default since 2026-12-24) or one listing type.
+function homeType(){ return state.homeListingType || 'all'; }
+function homeTypeHas(i, type){ type = type || homeType(); return type==='all' || (i.listingType||'buy_now')===type; }
 function serviceUnitText(u){ const f = SERVICE_UNITS.find(x=>x[0]===u); return f && u!=='job' ? f[1] : ''; }
 // "From MVR 300 / month" style price for a service.
 function servicePriceHTML(i, plain){
@@ -17554,8 +17569,8 @@ function itemInSubcat(i, cat, sc){
 }
 // Subcategories with items for the listing type on screen, with counts.
 function subcatsFor(cat){
-  const type = state.homeListingType || 'buy_now';
-  const items = DB.items.filter(i=>isApprovedItem(i) && (i.listingType||'buy_now')===type && (i.category||'General')===cat);
+  const type = homeType();
+  const items = DB.items.filter(i=>isApprovedItem(i) && homeTypeHas(i, type) && (i.category||'General')===cat);
   const out = (SUBCATS[cat]||[]).map(s=>({ name:s[0], n:items.filter(i=>itemInSubcat(i, cat, s[0])).length })).filter(x=>x.n);
   const rest = items.filter(i=>itemInSubcat(i, cat, SUBCAT_REST)).length;
   if(out.length && rest) out.push({ name:SUBCAT_REST, n:rest });
@@ -17567,9 +17582,9 @@ function subcatsFor(cat){
 // listed, then A–Z. Rentals don't count as sales, so they go by how many are
 // listed. Other always stays last.
 function catsBySales(type){
-  type = type || state.homeListingType || 'buy_now';
+  type = type || homeType();
   const sold = {}, listed = {};
-  DB.items.forEach(i=>{ if((i.listingType||'buy_now')!==type) return; const c = i.category||'General';
+  DB.items.forEach(i=>{ if(!homeTypeHas(i, type)) return; const c = i.category||'General';
     sold[c] = (sold[c]||0) + unitsSold(i.id); if(isApprovedItem(i)) listed[c] = (listed[c]||0) + 1; });
   return catListFor(type).filter(c=>c!=='Other')
     .sort((a,b)=>(sold[b]||0)-(sold[a]||0) || (listed[b]||0)-(listed[a]||0) || a.localeCompare(b));
@@ -17610,11 +17625,10 @@ function deskPickSubcat(c, sc){
 }
 function homeFilteredItems(){
   const q = (state.homeSearch||'').trim().toLowerCase();
-  const wantType = state.homeListingType || 'buy_now';
+  const wantType = homeType();
   return DB.items.filter(i=>{
     if(!isApprovedItem(i)) return false;
-    const itemType = i.listingType || 'buy_now';
-    if(itemType !== wantType) return false;
+    if(!homeTypeHas(i, wantType)) return false;
     // A settled/ended (or expired-but-not-yet-settled) auction has nothing left to bid
     // on, so it drops out of the Auctions feed the moment it's no longer live - the
     // per-store auction card is still reachable for anyone with a direct link/history.
@@ -17895,7 +17909,7 @@ function saleCountdownHTML(item, cls){
 }
 // The rows on Home, in the order wanted; where = 'top' (after Sponsored) or 'bottom' (after the main grid)
 function personalRowsHTML(where){
-  if((state.homeListingType||'buy_now')!=='buy_now' || state.homeSearch || state.homeCategory!=='All') return '';
+  if(!['buy_now','all'].includes(homeType()) || state.homeSearch || state.homeCategory!=='All') return '';
   const rows = where==='top'
     ? [['deals', 'Deals ending soon', dealsEndingItems()], ['recent', 'Recently viewed', recentlyViewedItems()]]
     : [['again', 'Buy again', buyAgainItems()], ['follow', 'New from stores you follow', followedNewItems()]];
@@ -18866,7 +18880,7 @@ function heroSlidePhotos(){
   return [...new Set(list)];
 }
 function heroSlidesHTML(){
-  if(isDesktop() || (state.homeListingType||'buy_now') !== 'buy_now') return '';
+  if(isDesktop() || !['buy_now','all'].includes(homeType())) return '';
   const ph = heroSlidePhotos(); if(ph.length < 2) return '';
   if(_heroSlide >= ph.length) _heroSlide = 0;
   setTimeout(ensureHeroSlideTimer, 0);
@@ -18922,7 +18936,7 @@ window.addEventListener('scroll', updatePhHeader, { passive:true });
 // gold / sunset / ocean wash with its icon.
 const PH_BANNER_ICON = { lagoon:'bag', sunset:'gavel', ocean:'repeat' };
 function phBannerHTML(){
-  const t = state.homeListingType || 'buy_now';
+  const t = homeType();
   const list = t === 'auction' ? [DESK_BANNERS[1]] : t === 'rental' ? [DESK_BANNERS[2]] : DESK_BANNERS;
   if(_heroSlide >= list.length) _heroSlide = 0;
   const many = list.length > 1;
@@ -18931,7 +18945,7 @@ function phBannerHTML(){
   return `<section class="ph-banner" aria-roledescription="carousel" aria-label="Highlights">
     <div class="hero-slides">${list.map((b,i)=>{
       const photo = deskBannerPhoto(b), on = !many || i===_heroSlide;
-      const cta = t === 'buy_now' && b.art !== 'scene';
+      const cta = (t === 'buy_now' || t === 'all') && b.art !== 'scene';
       return `<div class="hs-slide tone-${b.tone}${photo?' has-photo':''}${on?' on':''}" ${on?'':'aria-hidden="true"'} ${photo?`style="background-image:url('${escapeAttr(photo)}')"`:''}>
         ${photo ? '' : `<span class="phb-art" aria-hidden="true">${lineIcon(PH_BANNER_ICON[b.tone]||'bag')}</span>`}
         <div class="phb-copy"><h2>${b.title}</h2>${cta ? `<button class="phb-cta" onclick="${b.act}" ${on?'':'tabindex="-1"'}>${b.cta}</button>` : ''}</div>
@@ -18939,6 +18953,19 @@ function phBannerHTML(){
     ${many ? `<div class="hs-bars" role="group" aria-label="Banner pictures">${list.map((_,i)=>`<button class="hs-bar${i===_heroSlide?' on':''}${i<_heroSlide?' done':''}" aria-label="Picture ${i+1} of ${list.length}" onclick="heroSlideGo(${i})" style="--slide-ms:${HERO_SLIDE_MS}ms"></button>`).join('')}</div>` : ''}
     ${hdrAdLayerHTML()}
   </section>`;
+}
+// Buy now / Auctions / Rentals / Services as one drop-down on phone Home (2026-12-24,
+// the owner's ask: "show all the items listed on the app" with the types "a dropdown
+// to select separately"). 'all' shows every listing.
+function homeTypeCount(t){ return DB.items.filter(i=>isApprovedItem(i) && homeTypeHas(i, t) && !(i.listingType==='auction' && (()=>{ const a = auctionForItem(i.id); return !a || a.status!=='active' || Date.now()>=a.endTime; })())).length; }
+function homeTypeDropHTML(){
+  const cur = homeType(), open = state.ddOpen === 'homeType';
+  const opts = [['all', 'All items', lineIcon('grid')], ...Object.keys(LISTING_TYPE_META).map(k=>[k, LISTING_TYPE_META[k].label, LISTING_TYPE_META[k].icon])];
+  const c = opts.find(o=>o[0]===cur) || opts[0];
+  return `<div class="tdd htd ${open?'open':''} ${cur!=='all'?'picked':''}" data-noswipe>
+    <button class="tdd-btn htd-btn" type="button" aria-haspopup="listbox" aria-expanded="${open}" onclick="ddToggle('homeType')"><span class="htd-ic" aria-hidden="true">${c[2]}</span><span class="tdd-cur"><small>Showing</small> ${c[1]}</span>${ICON_CHEVRON_DOWN}</button>
+    ${open ? `<div class="tdd-menu htd-menu" role="listbox" aria-label="What to show">${opts.map(([v,l,ic])=>`<button type="button" role="option" aria-selected="${v===cur}" class="tdd-opt ${v===cur?'on':''}" onclick="ddPick('homeType', setHomeListingType, '${v}')"><span class="htd-ic" aria-hidden="true">${ic}</span><span class="htd-l">${l}</span><span class="htd-n">${homeTypeCount(v)}</span>${v===cur?lineIcon('check'):''}</button>`).join('')}</div>` : ''}
+  </div>`;
 }
 function heroTabsHTML(){
   const cur = state.homeListingType || 'buy_now';
@@ -19892,7 +19919,7 @@ function homeAllOrder(list, prof){
 function homeOrderKey(){ return _lastHomeKey + '|' + _homeSeed + '|' + ((state.homeListingType==='auction' ? state.aucSort : state.homeSort) || ''); }
 // Buy now / Rentals: a Sort drop-down over All items and search results (2026-12-23, the owner's ask).
 function homeSorts(){
-  const buy = (state.homeListingType||'buy_now')==='buy_now';
+  const buy = ['buy_now','all'].includes(homeType());
   return [['rec','Recommended'], buy && ['best','Bestsellers'], ['new','Newest first'], ['low','Price: low to high'], ['high','Price: high to low'],
     buy && ['sale','Biggest discount'], ['liked','Most liked'], ['az','Name: A to Z']].filter(Boolean);
 }
@@ -19971,19 +19998,20 @@ function homeRailHTML(key, title, list, link, min){
 // Bestsellers (sold through the app) and For you, only on the plain Home view.
 function homeRowsHTML(list, prof){
   if(state.homeSearch || state.homeCategory!=='All') return '';
-  const type = state.homeListingType||'buy_now';
-  const best = type==='buy_now' ? list.filter(i=>unitsSold(i.id)>0).sort((a,b)=>unitsSold(b.id)-unitsSold(a.id)) : [];
+  const type = homeType();
+  const buyish = type==='buy_now' || type==='all';
+  const best = buyish ? list.filter(i=>unitsSold(i.id)>0).sort((a,b)=>unitsSold(b.id)-unitsSold(a.id)) : [];
   const fy = prof ? list.filter(i=>!prof.seen.has(i.id) && !(state.cart||{})[i.id]).map(it=>[it, forYouScore(prof, it)]).filter(x=>x[1] > 0.4).sort((a,b)=>b[1]-a[1]).map(x=>x[0]) : [];
-  const deals = type==='buy_now' ? dealsEndingItems() : [];   // back under For you (2026-12-09, the owner's ask)
+  const deals = buyish ? dealsEndingItems() : [];   // back under For you (2026-12-09, the owner's ask)
   return homeRailHTML('best', 'Bestsellers', best) + homeRailHTML('foryou', 'For you', fy) + homeRailHTML('deals', lineIcon('zap')+' Deals ending soon', deals, '', 1);
 }
 function homeAllHTML(list, prof, desk){
   _homeOrder = { key: homeOrderKey(), len: list.length, ids: list.slice(0, homeShownCount()).map(it=>it.id) };
-  const shown = homeShownCount(), type = state.homeListingType||'buy_now';
+  const shown = homeShownCount(), type = homeType();
   const plain = !state.homeSearch && state.homeCategory==='All';
   const title = state.homeSearch ? `Results for “${escapeAttr(state.homeSearch)}”`
     : state.homeCategory!=='All' ? escapeAttr(state.homeCategory) + (state.homeSubcat ? ' · ' + escapeAttr(state.homeSubcat) : '')
-    : type==='auction' ? 'All auctions' : 'All items';
+    : type==='auction' ? 'All auctions' : type==='rental' ? 'All rentals' : type==='service' ? 'All services' : type==='buy_now' ? 'All Buy now items' : 'All items';
   const auc = type==='auction', sortOn = auc ? !!state.aucSort : !!homeSortedList([]);
   const sub = plain && !sortOn ? `<p class="muted home-all-sub">${prof ? 'Picked for you and new arrivals first' : 'New arrivals first'}</p>` : '';
   const more = list.length > shown || (_itemsPartial && sb);
@@ -20002,8 +20030,8 @@ function renderCustHome(){
   if(isDesktop()) return renderDeskHome();
   const filtered0 = homeFilteredItems();
   const mixed0 = viewShuffle(filtered0);   // new order every visit; anything that has sold stays first, by sales
-  const filtered = (state.homeListingType||'buy_now')==='buy_now' ? sortByAppSales(mixed0) : mixed0;
-  const featured = viewShuffle(featuredItemsNow(state.homeListingType||'buy_now').filter(i=>filtered.includes(i)), 7);
+  const filtered = ['buy_now','all'].includes(homeType()) ? sortByAppSales(mixed0) : mixed0;
+  const featured = viewShuffle(featuredItemsNow(homeType()).filter(i=>filtered.includes(i)), 7);
   const prof = forYouProfile();
   // Fixed master list (see MARKETPLACE_CATEGORIES) rather than only categories that
   // already have an item in them - so a shopper can browse into a category before
@@ -20016,7 +20044,7 @@ function renderCustHome(){
     <h1 class="ph-sr">Viyafaari.app</h1>
     <div class="ph-home">
       ${phBannerHTML()}
-      ${heroTabsHTML()}
+      ${homeTypeDropHTML()}
       ${homeScreenTipHTML()}
       ${addressPromptHTML()}
       <div class="cat-bar${state.homeCategory!=='All' ? '' : ' empty'}">
@@ -20099,7 +20127,7 @@ function siteHeaderHTML(active){
     </div></div>
     <nav class="site-cats" aria-label="Categories"><div class="site-wrap ${_sideAnim.cs==='out'?'back-in':''}">
       <button class="sc-allcats ${state.deskCatsOpen?'on':''}" aria-expanded="${!!state.deskCatsOpen}" onclick="toggleDeskCats(event)"><span aria-hidden="true">☰</span> All categories</button>
-      ${Object.keys(LISTING_TYPE_META).map(k=>`<button class="sc-link type ${state.homeListingType===k && active==='custHome'?'on':''}" aria-pressed="${state.homeListingType===k && active==='custHome'}" onclick="deskListing('${k}')">${LISTING_TYPE_META[k].label}</button>`).join('')}
+      ${['all', ...Object.keys(LISTING_TYPE_META)].map(k=>`<button class="sc-link type ${homeType()===k && active==='custHome'?'on':''}" aria-pressed="${homeType()===k && active==='custHome'}" onclick="deskListing('${k}')">${k==='all' ? 'All items' : LISTING_TYPE_META[k].label}</button>`).join('')}
       <span class="sc-sep"></span>
       ${navCats.map(c=>`<button class="sc-link ${state.homeCategory===c && active==='custHome'?'on':''}" aria-pressed="${state.homeCategory===c && active==='custHome'}" onclick="deskPickCategory('${escapeAttr(c)}')">${c}</button>`).join('')}
       <button class="sc-link sc-stores ${state.screen==='custStores'?'on':''}" aria-pressed="${state.screen==='custStores'}" onclick="go('custStores')">All stores</button>
@@ -20174,14 +20202,14 @@ function deskBannerHTML(){
 }
 const DESK_TILE_TINTS = ['#DDF5F2','#FFE6DE','#E2ECFF','#E3F4E7','#E3F5F2','#F0E6FF','#E4F1FA','#FCE7F0'];
 function renderDeskHome(){
-  const filtered = (state.homeListingType||'buy_now')==='buy_now' ? sortByAppSales(viewShuffle(homeFilteredItems())) : viewShuffle(homeFilteredItems());
+  const filtered = ['buy_now','all'].includes(homeType()) ? sortByAppSales(viewShuffle(homeFilteredItems())) : viewShuffle(homeFilteredItems());
   const prof = forYouProfile();
-  const allOfType = DB.items.filter(i=>(i.listingType||'buy_now')===(state.homeListingType||'buy_now'));
-  const featNow = viewShuffle(featuredItemsNow(state.homeListingType||'buy_now'), 7);
+  const allOfType = DB.items.filter(i=>homeTypeHas(i));
+  const featNow = viewShuffle(featuredItemsNow(homeType()), 7);
   const featShow = featNow.length;   // all sponsored items: 4 on screen, slide for more
   const picks = featNow.length ? featNow.slice(0, featShow) : viewShuffle(allOfType.filter(i=>isApprovedItem(i)).filter(i=>saleOff(i)>0), 3).concat(viewShuffle(allOfType.filter(i=>isApprovedItem(i) && !(saleOff(i)>0)), 5)).slice(0, 6);
   const tiles = catsBySales().slice(0, 14);   // best sellers first
-  const typeLabel = (LISTING_TYPE_META[state.homeListingType]||LISTING_TYPE_META.buy_now).label;
+  const typeLabel = homeType()==='all' ? 'All items' : (LISTING_TYPE_META[state.homeListingType]||LISTING_TYPE_META.buy_now).label;
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     <div class="desk-home">
       ${state.homeSearch || state.homeCategory!=='All' ? '' : deskBannerHTML()}
