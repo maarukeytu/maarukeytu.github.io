@@ -9593,7 +9593,7 @@ async function adminResolveCategoryRequest(reqId, approve){
       if(!DB.customCategories.includes(req.categoryName)) DB.customCategories.push(req.categoryName);
       mergeCustomCategories();
     }
-    for(const r of reqs){ try{ await graduateApprovedCategory(known && known!==r.categoryName ? Object.assign({}, r, { categoryName: known }) : r); }catch(e){ console.error(e); } }
+    try{ await graduateApprovedCategory({ categoryName: known || req.categoryName }); }catch(e){ console.error(e); }
   }
   toast(approve ? `"${req.categoryName}" added as a category` : 'Dismissed');
   render();
@@ -9606,21 +9606,19 @@ async function adminResolveCategoryRequest(reqId, approve){
 // that separately picked the plain "Other" bucket (with no matching name of
 // their own) is left alone.
 async function graduateApprovedCategory(req){
-  const biz = DB.businesses.find(b=>b.id===req.businessId);
-  if(!biz) return;
-  const bizCats = String(biz.category||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const idx = bizCats.indexOf('Other');
-  if(idx!==-1 && String(biz.categoryOtherName||'').toLowerCase()===req.categoryName.toLowerCase()){
-    if(!bizCats.includes(req.categoryName)) bizCats[idx] = req.categoryName; else bizCats.splice(idx,1);
-    biz.category = bizCats.join(', ');
+  const name = String(req.categoryName||'').trim(), key = name.toLowerCase();
+  if(!name) return;
+  const { error } = await sb.rpc('admin_move_category', { p_name: name });
+  if(error){ toast('Category added, but items under Other could not be moved: '+(/admin_move_category|schema cache|does not exist/i.test(error.message||'') ? 'run the new SQL first' : error.message),'bad'); return; }
+  // mirror it here, every store
+  DB.items.forEach(i=>{ if(i.category==='Other' && String(i.categoryOtherName||'').trim().toLowerCase()===key){ i.category = name; i.categoryOtherName = ''; } });
+  DB.businesses.forEach(biz=>{
+    if(String(biz.categoryOtherName||'').trim().toLowerCase()!==key) return;
+    const cats = String(biz.category||'').split(',').map(s=>s.trim()).filter(Boolean);
+    if(!cats.includes('Other')) return;
+    biz.category = [...new Set(cats.map(c=>c==='Other' ? name : c))].join(', ');
     biz.categoryOtherName = '';
-    await sb.from('businesses').update({ category: biz.category, category_other_name: null }).eq('id', biz.id);
-  }
-  const affectedItems = DB.items.filter(i=>i.businessId===biz.id && i.category==='Other' && String(i.categoryOtherName||'').toLowerCase()===req.categoryName.toLowerCase());
-  for(const it of affectedItems){
-    it.category = req.categoryName;
-    await sb.from('items').update({ category: it.category }).eq('id', it.id);
-  }
+  });
 }
 
 // ---------- Item approval & featured ----------
