@@ -82,7 +82,8 @@
 .svc-ord-note .muted{font-size:.82em;}
 
 /* Home: what to show, as one drop-down (2026-12-24) */
-.htd{margin:12px 0 6px; position:relative; z-index:90;}
+.htd{margin:12px 0 6px; position:relative; z-index:2;}
+.htd.open{z-index:90;}
 .htd .htd-btn{height:50px; border-radius:16px; padding:0 16px; font-size:1.02em; background:rgba(255,255,255,.82); border:1px solid rgba(255,255,255,.7); box-shadow:0 4px 16px rgba(10,61,98,.10); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
 .htd .htd-ic{display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:10px; background:rgba(15,150,138,.14); color:var(--lagoon-700);}
 .htd .htd-ic svg.li{width:17px; height:17px; color:currentColor;}
@@ -6676,9 +6677,10 @@ function pickupPlaceFieldHTML(id, item, biz){
 function togglePickupPlace(chk, id){ const w = document.getElementById(id+'_wrap'); if(w) w.hidden = chk.checked; }
 const PICKUP_ONLY_HELP = "Untick for pickup only: the buyer collects it from you. They see your pickup place only after you confirm their order.";
 // Pickup only = a Buy now / auction item with Free delivery unticked; rentals are always picked up while delivery is off.
-function itemPickupOnly(item){ return !!item && (item.listingType==='rental' ? (!DELIVERY_ON || item.rentalFulfillment==='pickup') : item.freeDelivery===false); }
+function itemPickupOnly(item){ return !!item && item.listingType!=='service' && (item.listingType==='rental' ? (!DELIVERY_ON || item.rentalFulfillment==='pickup') : item.freeDelivery===false); }
 // The buyer sees the pickup place only once the seller has confirmed the order, and only when something in it is pickup only.
 function orderShowsPickup(o){
+  if(isServiceOrder(o)) return false;   // a service has no pickup place
   if(o.deliveryTargetType!=='pickup' || o.status==='declined' || o.cancelledAt) return false;
   if(o.rentalItemId) return ['paid','settled','pending_cash'].includes(o.paymentStatus) || ['handed_over','delivered','returned'].includes(o.status);
   if(o.paymentStatus==='awaiting_approval') return false;
@@ -6689,7 +6691,7 @@ function orderHasPickupItems(o){
   return (o.items||[]).some(l=>itemPickupOnly((DB.items||[]).find(i=>i.id===l.itemId)));
 }
 // Store: change where the buyer collects an order (at approval, or later until it's handed over).
-function orderPickupEditable(o){ return !DELIVERY_ON && o.deliveryTargetType==='pickup' && !['delivered','declined','cancelled'].includes(o.status) && !o.cancelledAt; }
+function orderPickupEditable(o){ return !isServiceOrder(o) && !DELIVERY_ON && o.deliveryTargetType==='pickup' && !['delivered','declined','cancelled'].includes(o.status) && !o.cancelledAt; }
 function orderPickupFieldHTML(o, withSave){
   const biz = DB.businesses.find(b=>b.id===o.businessId);
   const v = o.pickupLocation || storePickupDefault(biz);
@@ -10858,7 +10860,7 @@ function wrapShell(role, active, contentHTML, extra=''){
   `;
 }
 
-function toggleDrawer(v){ state.drawerOpen = v; render(); }
+function toggleDrawer(v){ state.drawerOpen = v; if(v) state.ddOpen = null; render(); }
 // The Viyafaari logo always goes back to Home: the shop front for
 // customers (search and filters cleared), the dashboard / jobs list for
 // stores and riders. Scrolls to the top.
@@ -14869,7 +14871,7 @@ function orderDetailBizBody(o){
     <h2>Order #${o.id.slice(-5).toUpperCase()}</h2>
     <p class="muted" style="margin-bottom:8px;">${o.receiverName && o.receiverName!==o.customerName ? `${o.customerName} → ${o.receiverName}` : o.customerName} · ${new Date(o.createdAt).toLocaleString()}</p>
     ${contactHTML(o.customerPhone || o.receiverPhone, 'Customer')}
-    ${o.status==='declined' ? '' : o.deliveryTargetType==='pickup' && (DELIVERY_ON || o.pickupLocation || orderHasPickupItems(o)) ? `
+    ${o.status==='declined' || isServiceOrder(o) ? '' : o.deliveryTargetType==='pickup' && (DELIVERY_ON || o.pickupLocation || orderHasPickupItems(o)) ? `
     <div class="glass card tight" style="margin-bottom:12px;">
       <p class="muted handover-lbl" style="font-size:.78em; margin-bottom:4px;">${lineIcon('box')}<span>Pickup from</span></p>
       ${orderPickupEditable(o) && o.paymentStatus!=='awaiting_approval' ? orderPickupFieldHTML(o, true) : `<p style="font-weight:700;">${escapeAttr(o.pickupLocation||'—')}</p>`}
