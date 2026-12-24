@@ -71,6 +71,15 @@
 /* Apartment leases (2026-12-20) */
 .ip-lease{display:flex;align-items:center;gap:6px;margin:6px 0 4px;font-size:.86em;font-weight:600;color:var(--lagoon-700)}
 .ip-lease svg.li{width:16px;height:16px;flex:none}
+
+/* ---------- Services (2026-12-24) ---------- */
+.sv-from{font-size:.72em; font-weight:600; opacity:.75; margin-right:3px;}
+.sv-unit{font-size:.72em; font-weight:600; opacity:.75; margin-left:2px;}
+.svc-where{display:flex; flex-wrap:wrap; gap:4px 14px;}
+.svc-acts .contact-row{margin-top:2px;}
+.svc-ord{display:flex; flex-direction:column; gap:6px; font-size:.9em;}
+.svc-ord-note{display:flex; flex-direction:column; gap:2px; line-height:1.45;}
+.svc-ord-note .muted{font-size:.82em;}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&display=swap" rel="stylesheet">
@@ -3120,6 +3129,7 @@
   .notif-dropdown .nd-tag{display:block; font-size:.74em; font-weight:700; letter-spacing:.04em; text-transform:uppercase; margin-bottom:1px; color:var(--lagoon-700);}
   .notif-dropdown .nd-tag.t-auction{color:#9A2F2B;}
   .notif-dropdown .nd-tag.t-rental{color:#1A5BC4;}
+  .notif-dropdown .nd-tag.t-service{color:#B5531B;}
   .notif-dropdown .notif-row:not(.fresh) .notif-txt{color:var(--ink-600);}
   .nd-chev{flex:0 0 auto; color:#309087; font-size:1.3em; line-height:1;}
   .nd-empty{display:flex; align-items:center; gap:12px; padding:14px 10px;}
@@ -6070,9 +6080,9 @@ async function decryptOrderRow(order, dbRow){
 
 function toDbRow(part, o){
   if(part==='businesses') return { id:o.id, owner_id:o.ownerId, name:o.name, owner_name:o.ownerName, phone:o.phone, account_number:o.accountNumber, account_name:o.accountName, tier:o.tier, join_date:new Date(o.joinDate).toISOString(), paid_at:o.paidAt?new Date(o.paidAt).toISOString():null, category:o.category, category_other_name:o.categoryOtherName||null, rating:o.rating!=null?o.rating:null, address:o.address||null, island:o.island||null, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, ...(o.storefront?{storefront:o.storefront}:{}), ...(o.logoUrl!==undefined?{logo_url:o.logoUrl||null}:{}), ...(o.kind?{kind:o.kind}:{}) };
-  if(part==='items') return { id:o.id, business_id:o.businessId, name:o.name, price:o.price, stock:o.stock, category:o.category, category_other_name:o.categoryOtherName||null, image_url:o.imageUrl||null, listing_type:o.listingType||'buy_now', free_delivery:o.freeDelivery!==false, extra_delivery_fee:o.extraDeliveryFee||0, discount_percent:o.discountPercent||0, rental_deposit:o.rentalDeposit||0, rental_fulfillment:o.rentalFulfillment||'deliver', pickup_location:o.pickupLocation||null, rental_availability:o.rentalAvailability||'now', available_from:o.availableFrom||null, description:o.description||null, rental_rate_period:o.rentalRatePeriod||'day' , lease_months:o.leaseMonths||null, advance_months:o.leaseMonths?(o.advanceMonths||null):null, options: (o.options && Object.keys(o.options).length) ? o.options : null, images: (o.images && o.images.length) ? o.images.slice(0,5) : null, paused: !!o.paused , ...(o.photoPrints === undefined ? {} : { photo_prints: (o.photoPrints && o.photoPrints.some(Boolean)) ? o.photoPrints.map(x=>x||null) : null }), ...(o.photoHashes && o.photoHashes.some(Boolean) ? { photo_hashes: o.photoHashes.map(x=>x||null) } : {}), ...(o.condition!==undefined ? { condition: o.condition||null } : {}), ...(o.offersEnabled!==undefined ? { offers_enabled: !!o.offersEnabled } : {}), ...(o.discountUntil!==undefined ? { discount_until: o.discountUntil ? new Date(o.discountUntil).toISOString() : null } : {}) };
+  if(part==='items') return { id:o.id, business_id:o.businessId, name:o.name, price:o.price, stock:o.stock, category:o.category, category_other_name:o.categoryOtherName||null, image_url:o.imageUrl||null, listing_type:o.listingType||'buy_now', free_delivery:o.freeDelivery!==false, extra_delivery_fee:o.extraDeliveryFee||0, discount_percent:o.discountPercent||0, rental_deposit:o.rentalDeposit||0, rental_fulfillment:o.rentalFulfillment||'deliver', pickup_location:o.pickupLocation||null, rental_availability:o.rentalAvailability||'now', available_from:o.availableFrom||null, description:o.description||null, rental_rate_period:o.rentalRatePeriod||'day' , lease_months:o.leaseMonths||null, advance_months:o.leaseMonths?(o.advanceMonths||null):null, options: (o.options && Object.keys(o.options).length) ? o.options : null, images: (o.images && o.images.length) ? o.images.slice(0,5) : null, paused: !!o.paused , ...(o.photoPrints === undefined ? {} : { photo_prints: (o.photoPrints && o.photoPrints.some(Boolean)) ? o.photoPrints.map(x=>x||null) : null }), ...(o.photoHashes && o.photoHashes.some(Boolean) ? { photo_hashes: o.photoHashes.map(x=>x||null) } : {}), ...(o.condition!==undefined ? { condition: o.condition||null } : {}), ...(o.offersEnabled!==undefined ? { offers_enabled: !!o.offersEnabled } : {}), ...(o.discountUntil!==undefined ? { discount_until: o.discountUntil ? new Date(o.discountUntil).toISOString() : null } : {}), ...(o.listingType==='service' ? { service_unit: o.serviceUnit||null, service_from: !!o.serviceFrom, service_where: (o.serviceWhere||[]).join(',')||null, service_booking: o.serviceBooking!==false } : {}) };
   if(part==='delivery') return { id:o.id, user_id:o.userId, name:o.name, phone:o.phone, island:o.island||null, online:!!o.online, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, location_updated_at:o.locationUpdatedAt?new Date(o.locationUpdatedAt).toISOString():null };
-  if(part==='orders') return { id:o.id, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone, items:o.items, items_total:o.itemsTotal, delivery_fee:o.deliveryFee, extra_delivery_fee:o.extraDeliveryFee||0, total:o.total, zone:o.zone, delivery_person_id:o.deliveryPersonId, delivery_person_name:o.deliveryPersonName, payment_method:o.paymentMethod, payment_status:o.paymentStatus, status:o.status, slip_url:o.slipDataUrl, created_at:new Date(o.createdAt).toISOString(), delivery_type:o.deliveryType||'zone', delivery_partner_payout:o.deliveryPartnerPayout!=null?o.deliveryPartnerPayout:null, payout_status:o.payoutStatus||null, delivery_target_type:o.deliveryTargetType||'person', receiver_name:o.receiverName||null, receiver_phone:o.receiverPhone||null, receiver_address:o.receiverAddress||null, boat_departure_at:o.boatDepartureAt?new Date(o.boatDepartureAt).toISOString():null, rental_item_id:o.rentalItemId||null, rental_days:o.rentalDays||null, rental_fulfillment:o.rentalFulfillment||null, pickup_location:o.pickupLocation||null, needs_delivery_partner:!!o.needsDeliveryPartner, rental_payout_timing:o.rentalPayoutTiming||null, rental_fee_amount:o.rentalFeeAmount||null, rental_fee_timing:o.rentalFeeTiming||null, rental_returned_at:o.rentalReturnedAt?new Date(o.rentalReturnedAt).toISOString():null, rental_return_fee_status:o.rentalReturnFeeStatus||null, origin_island:o.originIsland||null, dest_island:o.destIsland||null, route:o.route||null, ...(o.leaseMonths ? { lease_months:o.leaseMonths, lease_start:o.leaseStart||null } : {}) };
+  if(part==='orders') return { id:o.id, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone, items:o.items, items_total:o.itemsTotal, delivery_fee:o.deliveryFee, extra_delivery_fee:o.extraDeliveryFee||0, total:o.total, zone:o.zone, delivery_person_id:o.deliveryPersonId, delivery_person_name:o.deliveryPersonName, payment_method:o.paymentMethod, payment_status:o.paymentStatus, status:o.status, slip_url:o.slipDataUrl, created_at:new Date(o.createdAt).toISOString(), delivery_type:o.deliveryType||'zone', delivery_partner_payout:o.deliveryPartnerPayout!=null?o.deliveryPartnerPayout:null, payout_status:o.payoutStatus||null, delivery_target_type:o.deliveryTargetType||'person', receiver_name:o.receiverName||null, receiver_phone:o.receiverPhone||null, receiver_address:o.receiverAddress||null, boat_departure_at:o.boatDepartureAt?new Date(o.boatDepartureAt).toISOString():null, rental_item_id:o.rentalItemId||null, rental_days:o.rentalDays||null, rental_fulfillment:o.rentalFulfillment||null, pickup_location:o.pickupLocation||null, needs_delivery_partner:!!o.needsDeliveryPartner, rental_payout_timing:o.rentalPayoutTiming||null, rental_fee_amount:o.rentalFeeAmount||null, rental_fee_timing:o.rentalFeeTiming||null, rental_returned_at:o.rentalReturnedAt?new Date(o.rentalReturnedAt).toISOString():null, rental_return_fee_status:o.rentalReturnFeeStatus||null, origin_island:o.originIsland||null, dest_island:o.destIsland||null, route:o.route||null, ...(o.leaseMonths ? { lease_months:o.leaseMonths, lease_start:o.leaseStart||null } : {}), ...(o.serviceNote || o.serviceAt ? { service_note:o.serviceNote||null, service_at:o.serviceAt?new Date(o.serviceAt).toISOString():null } : {}) };
   if(part==='auctions') return { id:o.id, item_id:o.itemId, business_id:o.businessId, starting_price:o.startingPrice, bid_increment:o.bidIncrement, start_time:new Date(o.startTime).toISOString(), end_time:new Date(o.endTime).toISOString(), current_highest_bid:o.currentHighestBid, current_highest_bidder:o.currentHighestBidder, bid_count:o.bidCount||0, status:o.status, order_id:o.orderId||null, ...(o.payHours ? { pay_hours:o.payHours } : {}), ...(o.buyNowPrice ? { buy_now_price:o.buyNowPrice } : {}), ...(o.returnItemId ? { return_item_id:o.returnItemId, return_opts:o.returnOpts||null } : {}) };
   if(part==='bookings') return { id:o.id, item_id:o.itemId, item_name:o.itemName, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone||'', requested_date:o.requestedDate, days:o.days||1, note:o.note||null, status:o.status||'pending', booking_charge:o.bookingCharge!=null?o.bookingCharge:null, charge_status:o.chargeStatus||null, created_at:new Date(o.createdAt).toISOString(), decided_at:o.decidedAt?new Date(o.decidedAt).toISOString():null };
   if(part==='bids') return { id:o.id, auction_id:o.auctionId, bidder_id:o.bidderId, bid_amount:o.bidAmount, created_at:new Date(o.createdAt).toISOString() };
@@ -6081,13 +6091,13 @@ function toDbRow(part, o){
 }
 function fromDbRow(part, r){
   if(part==='businesses') return { id:r.id, ownerId:r.owner_id, name:r.name, ownerName:r.owner_name, phone:r.phone, accountNumber:r.account_number, accountName:r.account_name, tier:r.tier, joinDate:new Date(r.join_date).getTime(), paidAt:r.paid_at?new Date(r.paid_at).getTime():null, category:r.category, categoryOtherName:r.category_other_name||'', rating:r.rating!=null?Number(r.rating):null, address:r.address||'', island:r.island||null, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, storefront:r.storefront||null, logoUrl:r.logo_url||null, itemLimit:r.item_limit!=null?Number(r.item_limit):null, kind:r.kind||undefined, extensionUntil:r.extension_until?new Date(r.extension_until).getTime():null, itemsHeldAt:r.items_held_at?new Date(r.items_held_at).getTime():null, lastAuctionAt:r.last_auction_at?new Date(r.last_auction_at).getTime():null };
-  if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , leaseMonths:r.lease_months?Number(r.lease_months):null, advanceMonths:r.advance_months?Number(r.advance_months):null, approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null), photoDueAt: r.photo_due_at ? new Date(r.photo_due_at).getTime() : null };
+  if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , leaseMonths:r.lease_months?Number(r.lease_months):null, advanceMonths:r.advance_months?Number(r.advance_months):null, approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null), photoDueAt: r.photo_due_at ? new Date(r.photo_due_at).getTime() : null, serviceUnit: r.service_unit||null, serviceFrom: !!r.service_from, serviceWhere: r.service_where ? String(r.service_where).split(',').filter(Boolean) : [], serviceBooking: r.service_booking!==false };
   if(part==='delivery') return { id:r.id, userId:r.user_id, name:r.name, phone:r.phone, island:r.island||null, online:!!r.online, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, locationUpdatedAt:r.location_updated_at?new Date(r.location_updated_at).getTime():null };
   if(part==='orders') return { id:r.id, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone, items:r.items, itemsTotal:Number(r.items_total), deliveryFee:Number(r.delivery_fee), extraDeliveryFee:Number(r.extra_delivery_fee||0), total:Number(r.total), zone:r.zone, deliveryPersonId:r.delivery_person_id, deliveryPersonName:r.delivery_person_name, paymentMethod:r.payment_method, paymentStatus:r.payment_status, status:r.status, slipDataUrl:r.slip_url, createdAt:new Date(r.created_at).getTime(), deliveryType:r.delivery_type||'zone', deliveryPartnerPayout:r.delivery_partner_payout!=null?Number(r.delivery_partner_payout):Number(r.delivery_fee), payoutStatus:r.payout_status||null, deliveryTargetType:r.delivery_target_type||'person', receiverName:r.receiver_name||null, receiverPhone:r.receiver_phone||null, receiverAddress:r.receiver_address||null, boatDepartureAt:r.boat_departure_at?new Date(r.boat_departure_at).getTime():null, rentalItemId:r.rental_item_id||null, rentalDays:r.rental_days||null, leaseMonths:r.lease_months?Number(r.lease_months):null, leaseStart:r.lease_start||null, rentalFulfillment:r.rental_fulfillment||null, pickupLocation:r.pickup_location||null, needsDeliveryPartner:!!r.needs_delivery_partner, rentalPayoutTiming:r.rental_payout_timing||null, readyForPickup:!!r.ready_for_pickup, selfDelivery:!!r.self_delivery, handoffPhotoUrl:r.handoff_photo_url||null, rentalFeeAmount:r.rental_fee_amount!=null?Number(r.rental_fee_amount):null, rentalFeeTiming:r.rental_fee_timing||null, rentalReturnedAt:r.rental_returned_at?new Date(r.rental_returned_at).getTime():null, rentalReturnFeeStatus:r.rental_return_fee_status||null, pendingRiderId:r.pending_rider_id||null, discountAmount:Number(r.discount_amount||0), slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null,
     swipeReference:r.swipe_reference||null, swipePaymentLink:r.swipe_payment_link||null, paidAt:r.paid_at?new Date(r.paid_at).getTime():null, rentalHandedAt:r.rental_handed_at?new Date(r.rental_handed_at).getTime():null,
     swipeFee:r.swipe_fee!=null?Number(r.swipe_fee):null, platformFee:r.platform_fee!=null?Number(r.platform_fee):null,
     platformFeeDue:r.platform_fee_due!=null?Number(r.platform_fee_due):null, feeSettledAt:r.fee_settled_at?new Date(r.fee_settled_at).getTime():null,
-    originIsland:r.origin_island||null, destIsland:r.dest_island||null, route:r.route||null , billId:r.bill_id||null, cancelledAt: r.cancelled_at ? new Date(r.cancelled_at).getTime() : null, expiredAt: r.expired_at ? new Date(r.expired_at).getTime() : null, refundDueAt: r.refund_due_at ? new Date(r.refund_due_at).getTime() : null, refundedAt: r.refunded_at ? new Date(r.refunded_at).getTime() : null };
+    originIsland:r.origin_island||null, destIsland:r.dest_island||null, route:r.route||null , billId:r.bill_id||null, cancelledAt: r.cancelled_at ? new Date(r.cancelled_at).getTime() : null, expiredAt: r.expired_at ? new Date(r.expired_at).getTime() : null, refundDueAt: r.refund_due_at ? new Date(r.refund_due_at).getTime() : null, refundedAt: r.refunded_at ? new Date(r.refunded_at).getTime() : null, serviceAt: r.service_at ? new Date(r.service_at).getTime() : null, serviceNote: r.service_note || '' };
   if(part==='auctions') return { id:r.id, itemId:r.item_id, businessId:r.business_id, startingPrice:Number(r.starting_price), bidIncrement:Number(r.bid_increment), startTime:new Date(r.start_time).getTime(), endTime:new Date(r.end_time).getTime(), currentHighestBid:r.current_highest_bid!=null?Number(r.current_highest_bid):null, currentHighestBidder:r.current_highest_bidder, bidCount:Number(r.bid_count||0), status:r.status, orderId:r.order_id, payHours:Number(r.pay_hours||48), offerRound:Number(r.offer_round||0), offerStartedAt:r.offer_started_at?new Date(r.offer_started_at).getTime():null, passedBidders:r.passed_bidders||[], buyNowPrice:r.buy_now_price!=null?Number(r.buy_now_price):null, returnItemId:r.return_item_id||null, returnOpts:r.return_opts||null, returnedAt:r.returned_at?new Date(r.returned_at).getTime():null };
   if(part==='bookings') return { id:r.id, itemId:r.item_id, itemName:r.item_name, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone||'', requestedDate:r.requested_date, days:Number(r.days||1), note:r.note||'', status:r.status||'pending', bookingCharge:r.booking_charge!=null?Number(r.booking_charge):null, chargeStatus:r.charge_status||null, slipDataUrl:r.slip_url||null, slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null, createdAt:new Date(r.created_at).getTime(), decidedAt:r.decided_at?new Date(r.decided_at).getTime():null };
   if(part==='bids') return { id:r.id, auctionId:r.auction_id, bidderId:r.bidder_id, bidAmount:Number(r.bid_amount), createdAt:new Date(r.created_at).getTime() };
@@ -6212,7 +6222,7 @@ async function selectAll(table, orderCol = 'id', opts = {}){
 // Items without their photo fingerprints (photo_prints / photo_hashes): only
 // a store owner's duplicate-photo checks use those, and they were a fifth of
 // the download. loadBizPrints() fetches them for the owner's own store.
-const ITEM_COLS = 'id,business_id,name,price,stock,category,category_other_name,image_url,listing_type,free_delivery,extra_delivery_fee,discount_percent,rental_deposit,rental_fulfillment,pickup_location,rental_availability,available_from,description,rental_rate_period,lease_months,advance_months,approval_status,approval_note,submitted_at,featured_until,featured_source,options,images,paused,condition,offers_enabled,created_at,held_at,discount_until,photo_due_at';
+const ITEM_COLS = 'id,business_id,name,price,stock,category,category_other_name,image_url,listing_type,free_delivery,extra_delivery_fee,discount_percent,rental_deposit,rental_fulfillment,pickup_location,rental_availability,available_from,description,rental_rate_period,lease_months,advance_months,approval_status,approval_note,submitted_at,featured_until,featured_source,options,images,paused,condition,offers_enabled,created_at,held_at,discount_until,photo_due_at,service_unit,service_from,service_where,service_booking';
 function selectItems(){ return selectAll('items', 'id', { cols: ITEM_COLS, pages: 3 }); }
 async function loadBizPrints(bizId){
   if(!sb) return;
@@ -6417,6 +6427,14 @@ async function declineOrderRequest(id){
 // Store: approve / decline a new Buy now order (Swipe or transfer).
 function orderApprovalHTML(o){
   const who = o.customerName || 'The customer';
+  if(isServiceOrder(o)) return `
+    <div class="glass card tight" style="margin-bottom:10px;">${serviceOrderInfoHTML(o)}</div>
+    <div class="card tight notice-warn"><p style="font-size:.88em;">New booking. Check what ${escapeAttr(who)} needs and when (chat or call them if anything's unclear), then accept it so they can pay ${money(o.total)} by bank transfer.</p></div>
+    <div class="row" style="gap:8px; margin-top:10px; flex-wrap:wrap;">
+      <button class="btn btn-primary" style="flex:2;" onclick="approveOrderRequest('${o.id}')">Accept booking</button>
+      <button class="btn btn-outline" style="flex:1;" onclick="declineOrderRequest('${o.id}')">Decline</button>
+    </div>
+    <button class="btn btn-ghost" style="margin-top:8px;" onclick="openSheet('servicePrice','${o.id}')">Change the price first</button>`;
   const how = o.paymentMethod==='swipe' ? 'pay with Swipe' : 'pay by bank transfer';
   return `
     ${routeNeedsStoreCharge(o.route) ? `
@@ -7439,6 +7457,111 @@ function bidInfoHTML(auction){
   const first = auction.currentHighestBid==null;
   return `<p class="bid-info">${first ? `First bid at least <strong>${money(min)}</strong>${inc>0 ? ` (starting price + ${money(inc)})` : ''}` : `Next bid at least <strong>${money(min)}</strong>${inc>0 ? ` (highest bid + ${money(inc)})` : ''}`}. You can type any higher amount.</p>`;
 }
+// ---------- Booking a service (2026-12-24) ----------
+// The customer says what they need and when; the order goes to the seller as a
+// bank-transfer order waiting for approval (like Buy now). The seller accepts it
+// (and may set the final price, set_service_price), the customer uploads the
+// slip, the seller confirms it and marks the job done.
+function openServiceBooking(itemId){
+  if(sb && !state.authed){ openSheet('signIn'); return; }
+  const it = DB.items.find(i=>i.id===itemId); if(!it) return;
+  const biz = DB.businesses.find(b=>b.id===it.businessId);
+  if(!bizCanTakeOrders(biz)){ toast(`${biz?biz.name:'This seller'} hasn't added a way to get paid yet. Chat or call them instead`,'bad'); return; }
+  openSheet('serviceBook', itemId);
+}
+function sheetServiceBooking(){
+  const it = DB.items.find(i=>i.id===state.sheetData);
+  if(!it) return `<p class="muted">Service not found.</p>`;
+  const biz = DB.businesses.find(b=>b.id===it.businessId);
+  return `<h2>Book this service</h2>
+  <div class="bid-conf">
+    <div class="bc-item"><span class="bc-thumb">${itemThumbHTML(it)}</span><span><strong>${escapeAttr(it.name)}</strong><small class="muted" style="display:block;">${escapeAttr(biz?biz.name:'')}</small></span></div>
+    <div class="bc-row"><span class="muted">Price</span><strong>${servicePriceHTML(it, true)}</strong></div>
+  </div>
+  <div class="field" style="margin-top:12px;"><label for="sb_note">What do you need?</label>
+    <textarea id="sb_note" rows="3" maxlength="1000" placeholder="e.g. O-Level Physics for my son, 2 classes a week, online"></textarea></div>
+  <div class="field"><label for="sb_when">When? (optional)</label>
+    <div class="dt-clip"><input id="sb_when" type="datetime-local" min="${saleEndInputValue(Date.now()+3600000)}"></div>
+    <p class="muted hint">The seller confirms the time with you.</p></div>
+  <div class="field"><label for="sb_name">Your name</label><input id="sb_name" value="${escapeAttr(state.customerName||'')}" autocomplete="name"></div>
+  <div class="field"><label for="sb_phone">Your phone</label><input id="sb_phone" inputmode="numeric" value="${escapeAttr(state.customerPhone||'')}" ${state.customerPhone?'readonly class="locked-field"':''} oninput="phoneTyping(this)"></div>
+  <p class="muted" style="font-size:.84em; margin:4px 0 14px;">${escapeAttr(biz?biz.name:'The seller')} accepts your booking${it.serviceFrom?' and sets the final price':''}. Then you pay ${it.serviceFrom?'it':money(it.price)} by bank transfer and upload the slip in My orders.</p>
+  <div class="sheet-cta"><button class="btn btn-primary" id="sbSend" onclick="submitServiceBooking('${it.id}')">Send booking</button></div>`;
+}
+let _sbSending = false;
+async function submitServiceBooking(itemId){
+  if(_sbSending) return;
+  const it = DB.items.find(i=>i.id===itemId); if(!it) return;
+  const biz = DB.businesses.find(b=>b.id===it.businessId); if(!biz) return;
+  const note = val('sb_note'), name = val('sb_name'), phone = val('sb_phone');
+  if(!note){ fieldErr('sb_note','Say what you need'); return; }
+  if(!name){ fieldErr('sb_name','Enter your name'); return; }
+  if(!/^[79]\d{6}$/.test(phone)){ fieldErr('sb_phone','Invalid mobile number'); return; }
+  const whenV = val('sb_when'); const when = whenV ? new Date(whenV).getTime() : null;
+  if(when && when < Date.now()){ fieldErr('sb_when','Pick a time from now on'); return; }
+  const order = {
+    id: uid('ord'), businessId: biz.id, businessName: biz.name,
+    customerId: state.customerId, customerEmail: state.customerEmail, customerName: name, customerPhone: phone,
+    items: [{ itemId: it.id, name: it.name, price: it.price, qty: 1, service: true }],
+    deliveryTargetType:'pickup', receiverName:null, receiverPhone:null, receiverAddress:null, boatDepartureAt:null,
+    itemsTotal: it.price, deliveryFee: 0, extraDeliveryFee: 0, total: it.price, zone: null, deliveryType:'free',
+    route:null, originIsland: bizIsland(biz), destIsland:null, deliveryPartnerPayout:0, payoutStatus:null,
+    deliveryPersonId:null, deliveryPersonName:null,
+    paymentMethod:'transfer', paymentStatus:'awaiting_approval', status:'placed', createdAt: Date.now(), slipDataUrl:null,
+    serviceNote: note, serviceAt: when
+  };
+  _sbSending = true;
+  try{
+    if(sb && state.authed && !state.customerPhone){
+      const { error: pe } = await sb.from('user_profiles').insert({ user_id: state.customerId, phone, email: state.customerEmail });
+      if(!pe) state.customerPhone = phone;
+    }
+    if(sb){
+      const dbRow = toDbRow('orders', order);
+      await encryptOrderRow(dbRow, order);
+      const { error } = await sb.from('orders').insert(dbRow);
+      if(error){
+        if(/checkout_blocked/.test(error.message||'')){ const owed = unpaidDeliveredOrder(); if(owed){ openSheet('unpaidBlock', owed.id); return; } }
+        toast(orderErrText(error.message) || ("Couldn't send the booking: "+error.message),'bad'); return;
+      }
+    }
+    state.customerName = name;
+    DB.orders.push(order);
+    closeSheet(); toast(`Booking sent to ${biz.name}. Once they accept it, pay by bank transfer and upload the slip`);
+    go('custOrders');
+  } finally { _sbSending = false; }
+}
+function isServiceOrder(o){ return !!(o && Array.isArray(o.items) && o.items.length===1 && (o.items[0].service || (DB.items.find(i=>i.id===o.items[0].itemId)||{}).listingType==='service')); }
+// "When: Sat, 28 Dec, 4:00 PM · What they need: …" for order cards and details.
+function serviceOrderInfoHTML(o){
+  if(!isServiceOrder(o)) return '';
+  return `<div class="svc-ord">
+    <div class="row between"><span class="muted">When</span><span>${o.serviceAt ? escapeAttr(fmtDateTime(o.serviceAt)) : 'To agree with the seller'}</span></div>
+    ${o.serviceNote ? `<p class="svc-ord-note"><span class="muted">What's needed</span>${escapeAttr(o.serviceNote).replace(/\n/g,'<br>')}</p>` : ''}
+  </div>`;
+}
+// The seller sets the final price of a "From" service before accepting.
+function sheetServicePrice(){
+  const o = DB.orders.find(x=>x.id===state.sheetData); if(!o) return '<p class="muted">Order not found.</p>';
+  return `<h2>Set the price</h2>
+  <p class="muted" style="margin-bottom:12px;">${escapeAttr(o.items[0].name)} for ${escapeAttr(o.customerName||'the customer')}. They pay this amount by bank transfer after you accept.</p>
+  <div class="field"><label for="svp_price">Price (MVR)</label><input id="svp_price" type="number" min="1" value="${o.itemsTotal}"></div>
+  <div class="sheet-cta"><button class="btn btn-primary" onclick="saveServicePrice('${o.id}')">Save and accept</button></div>`;
+}
+async function saveServicePrice(orderId){
+  const o = DB.orders.find(x=>x.id===orderId); if(!o) return;
+  const v = Number(val('svp_price'));
+  if(!(v > 0)){ fieldErr('svp_price','Enter the price'); return; }
+  if(Math.abs(v - o.itemsTotal) > 0.001){
+    if(sb){
+      const { data, error } = await sb.rpc('set_service_price', { p_order_id: orderId, p_price: v });
+      if(error || !data || !data.length){ toast(error && /bad_price/.test(error.message) ? 'Enter a price above 0' : "Couldn't change the price. Try again",'bad'); return; }
+    }
+    o.items = [{ ...o.items[0], price: v }]; o.itemsTotal = v; o.total = v + (o.extraDeliveryFee||0);
+  }
+  closeSheet();
+  approveOrderRequest(orderId);
+}
 // Bid button: check the amount, then ask before placing it (bidConfirm sheet).
 function askBid(auctionId){
   if(sb && !state.authed){ openSheet('signIn'); return; }
@@ -8066,7 +8189,7 @@ function loadBizIndex(id){
   })();
 }
 function storeCatOf(list, cat){ return cat==='All' ? list : list.filter(e=>(e.category||'General')===cat); }
-const STORE_TAB_TYPE = { buyNow:'buy_now', auction:'auction', rental:'rental' };
+const STORE_TAB_TYPE = { buyNow:'buy_now', auction:'auction', rental:'rental', service:'service' };
 function loadStorePage(id){
   loadBizIndex(id);
   const x = _bizIdx[id], biz = DB.businesses.find(b=>b.id===id); if(!x || !biz) return;
@@ -8441,7 +8564,7 @@ function accentForWhiteText(r, g, b){
 }
 // Phone Home buttons take the tab's colour: Auctions / Rentals use their header
 // photo's colour (fixed red / blue without a photo); Buy now keeps the lagoon.
-const TAB_ACCENT_FALLBACK = { auction:'#B8304A', rental:'#2149C2' };
+const TAB_ACCENT_FALLBACK = { auction:'#B8304A', rental:'#2149C2', service:'#B5531B' };
 function applyHomeAccent(){
   const t = state.homeListingType || 'buy_now';
   const on = state.role === 'customer' && state.screen === 'custHome' && !state.adminMode && t !== 'buy_now';
@@ -10803,6 +10926,8 @@ function sheetHTML(){
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
   else if(state.sheet==='cancelOrder') body = sheetCancelOrder();
   else if(state.sheet==='bidConfirm') body = sheetBidConfirm();
+  else if(state.sheet==='serviceBook') body = sheetServiceBooking();
+  else if(state.sheet==='servicePrice') body = sheetServicePrice();
   else if(state.sheet==='aucBuyNow') body = sheetAucBuyNow();
   else if(state.sheet==='installApp') body = sheetInstallApp();
   else if(state.sheet==='pickOptions') body = sheetPickOptions();
@@ -11635,6 +11760,7 @@ function orderErrText(msg){
     : /item_unavailable/.test(m) ? "One of these items isn't available any more. Remove it and try again"
     : /offer_unavailable/.test(m) ? "That accepted offer can't be used any more"
     : /order_total_mismatch/.test(m) ? "The order total doesn't add up. Refresh and try again"
+    : /bad_price/.test(m) ? 'Enter a price above 0'
     : null;
 }
 function bankErrText(msg){ return /rider_wrong_island/.test(msg||'') ? 'This job is picked up on another island. You can only take jobs from stores on your island' : /rider_bank_required/.test(msg||'') ? 'Add your bank account in Settings before taking jobs' : /store_bank_required/.test(msg||'') ? 'Add your store bank account in Settings first' : msg; }
@@ -12476,6 +12602,7 @@ function bizTypeList(biz){
   const t = [{key:'all', label:'All'}, {key:'buy_now', label:'Buy now', icon:lineIcon('bag')}, {key:'auction', label:'Auction', icon:lineIcon('gavel')}];
   const hasRental = DB.items.some(i=>i.businessId===biz.id && i.listingType==='rental');
   if(!isPersonal(biz) || hasRental) t.push({key:'rental', label:'Rental', icon:lineIcon('repeat')});
+  t.push({key:'service', label:'Services', icon:lineIcon('briefcase')});
   return t;
 }
 function bizTypeMatch(i){ const k = state.bizType||'all'; return k==='all' || (i.listingType||'buy_now')===k; }
@@ -12985,10 +13112,10 @@ async function uploadItemPhoto(fileArg){
 // name (adminResolveCategoryRequest()), at which point it - and the store's
 // own "Other" category, if that's what it was registered under - graduate
 // to the real category name automatically.
-function itemCatFieldHTML(idPrefix, selectedCat, otherNameVal){
+function itemCatFieldHTML(idPrefix, selectedCat, otherNameVal, type){
   const isOther = selectedCat === 'Other';
   return `<div class="field"><label for="${idPrefix}_cat">Category</label>
-    <select id="${idPrefix}_cat" onchange="toggleItemCatOther(this); updateRentalFieldLabels('${idPrefix}')">${MARKETPLACE_CATEGORIES.map(c=>`<option value="${c}" ${selectedCat===c?'selected':''}>${c}</option>`).join('')}</select>
+    <select id="${idPrefix}_cat" onchange="toggleItemCatOther(this); updateRentalFieldLabels('${idPrefix}')">${catListFor(type).map(c=>`<option value="${c}" ${selectedCat===c?'selected':''}>${c}</option>`).join('')}</select>
   </div>
   <div class="field" id="${idPrefix}_catOtherWrap" style="${isOther?'':'display:none;'}">
     <label>What kind of item is it?</label>
@@ -13076,13 +13203,15 @@ function sheetAddItem(){
     <button class="tab active" id="addItemTabBuyNow" onclick="setAddItemListingType('buy_now')">Buy Now</button>
     <button class="tab" id="addItemTabAuction" onclick="setAddItemListingType('auction')">Auction</button>
     <button class="tab" id="addItemTabRental" onclick="setAddItemListingType('rental')"${personal?' style="display:none;"':''}>Rental</button>
+    <button class="tab" id="addItemTabService" onclick="setAddItemListingType('service')">Service</button>
   </div>
   <input type="hidden" id="i_listing_type" value="buy_now">
   <div class="field"><label>Item name</label><input id="i_name" placeholder="${personal ? 'e.g. iPhone 13, 128GB' : 'e.g. Fresh Rice 5kg'}"></div>
-  ${conditionFieldHTML('i', '', personal)}
+  <div id="i_condWrap">${conditionFieldHTML('i', '', personal)}</div>
   <div class="field"><label>More details (optional)</label><textarea id="i_desc" rows="3" placeholder="${personal ? 'How old it is, any marks or faults, what comes with it' : 'Anything buyers should know - size, ingredients, condition, rental terms, etc.'}"></textarea></div>
   ${itemCatFieldHTML('i', defaultCat, defaultOtherName)}
-  ${personal ? `<div style="display:none;">${optionsEditorHTML('i', defaultCat || MARKETPLACE_CATEGORIES[0], {})}</div>` : optionsEditorHTML('i', defaultCat || MARKETPLACE_CATEGORIES[0], {})}
+  <div id="i_optsWrap">${personal ? `<div style="display:none;">${optionsEditorHTML('i', defaultCat || MARKETPLACE_CATEGORIES[0], {})}</div>` : optionsEditorHTML('i', defaultCat || MARKETPLACE_CATEGORIES[0], {})}</div>
+  <div id="serviceFields" class="hidden">${serviceFieldsHTML('i', null)}</div>
   <div id="buyNowFields">
     <div class="field"><label>Price (MVR)</label><input id="i_price" type="number" placeholder="0.00"></div>
     <div class="field"><label>${personal ? 'How many do you have?' : 'Stock quantity'}</label><input id="i_stock" type="number" placeholder="0"${personal?' value="1"':''}></div>
@@ -13158,12 +13287,20 @@ function setAddItemListingType(type){
   document.getElementById('addItemTabBuyNow').classList.toggle('active', type==='buy_now');
   document.getElementById('addItemTabAuction').classList.toggle('active', type==='auction');
   document.getElementById('addItemTabRental').classList.toggle('active', type==='rental');
+  document.getElementById('addItemTabService').classList.toggle('active', type==='service');
+  try{ lgGlide(); }catch(e){}
+  const svc = type==='service';
+  ['serviceFields'].forEach(id=>document.getElementById(id).classList.toggle('hidden', !svc));
+  ['i_condWrap','i_optsWrap'].forEach(id=>{ const el = document.getElementById(id); if(el) el.classList.toggle('hidden', svc); });
+  setCatChoices('i', type);
+  const nm = document.getElementById('i_name'); if(nm) nm.placeholder = svc ? 'e.g. Online tuition: O-Level Physics and Maths' : nm.dataset.ph || nm.placeholder;
+  const dsc = document.getElementById('i_desc'); if(dsc) dsc.placeholder = svc ? 'What you offer, your experience, times you work, the areas you cover' : dsc.placeholder;
   document.getElementById('buyNowFields').classList.toggle('hidden', type!=='buy_now');
   document.getElementById('auctionFields').classList.toggle('hidden', type!=='auction');
   document.getElementById('rentalFields').classList.toggle('hidden', type!=='rental');
   // Rentals never use the delivery-partner zone fee, so "free delivery for
   // buyer" (which only ever waives that fee) is meaningless for them.
-  document.getElementById('freeDeliveryField').classList.toggle('hidden', type==='rental');
+  document.getElementById('freeDeliveryField').classList.toggle('hidden', type==='rental' || type==='service');
   const of = document.getElementById('offersField'); if(of) of.classList.toggle('hidden', type!=='buy_now');
   document.getElementById('extraFeeNoteNormal').style.display = type==='rental' ? 'none' : '';
   document.getElementById('extraFeeNoteRental').style.display = type==='rental' ? '' : 'none';
@@ -13206,13 +13343,16 @@ async function submitAddItem(){
   const catOtherName = cat==='Other' ? (val('i_cat_other')||'') : '';
   if(!name){ fieldErr('i_name','Enter an item name'); return; }
   const cond = val('i_cond');
-  if(isPersonal(biz) && !cond){ toast('Pick the condition of your item','bad'); return; }
   const listingType = val('i_listing_type') || 'buy_now';
+  if(isPersonal(biz) && !cond && listingType!=='service'){ toast('Pick the condition of your item','bad'); return; }
   const offersEl = document.getElementById('i_offers');
   const offersOn = listingType==='buy_now' && !!(offersEl && offersEl.checked);
   let leaseMonths=null, advanceMonths=null;
-  let price, stock, startingPrice, bidIncrement, aucEnd, payHours=48, discountPercent=0, rentalDeposit=0, rentalRatePeriod='day', rentalFulfillment='pickup', pickupLocation='', rentalAvailability='now', availableFrom='';
-  if(listingType==='auction'){
+  let price, stock, startingPrice, bidIncrement, aucEnd, payHours=48, discountPercent=0, rentalDeposit=0, rentalRatePeriod='day', rentalFulfillment='pickup', pickupLocation='', rentalAvailability='now', availableFrom='', svc=null;
+  if(listingType==='service'){
+    svc = readServiceFields('i'); if(!svc) return;
+    price = svc.price; stock = 1;
+  } else if(listingType==='auction'){
     startingPrice = Number(val('i_start_price'));
     bidIncrement = Number(val('i_bid_increment'));
     if(!startingPrice || startingPrice<=0){ toast('Enter a starting price','bad'); return; }
@@ -13245,8 +13385,8 @@ async function submitAddItem(){
     if(!price){ toast('Enter item name and price','bad'); return; }
     var discountUntil = readSaleEnd('i_disc_until', discountPercent); if(discountUntil === false) return;
   }
-  const freeDelivery = document.getElementById('i_free_delivery').checked;
-  if(listingType!=='rental'){
+  const freeDelivery = listingType==='service' ? true : document.getElementById('i_free_delivery').checked;
+  if(listingType!=='rental' && listingType!=='service'){
     pickupLocation = !DELIVERY_ON && !freeDelivery ? val('i_pickup_place') : '';
     if(!DELIVERY_ON && !freeDelivery && !pickupLocation){ toast('Enter the pickup location','bad'); return; }
   }
@@ -13265,12 +13405,13 @@ async function submitAddItem(){
     if(cond) replacing.condition = cond;
     if(offersOn || replacing.offersEnabled) replacing.offersEnabled = offersOn;
     Object.assign(replacing, { name, price, stock, category:cat, categoryOtherName:catOtherName, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, leaseMonths, advanceMonths, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, options: readOptionsEditor('i') });
+    if(svc) Object.assign(replacing, { serviceUnit:svc.serviceUnit, serviceFrom:svc.serviceFrom, serviceWhere:svc.serviceWhere, serviceBooking:svc.serviceBooking, options:{} });
     if(images.length){ replacing.images = images; replacing.imageUrl = imageUrl; replacing.photoPrints = prints.slice(0, images.length); replacing.photoHashes = hashes.slice(0, images.length); }
     if(await saveDB('items', [replacing]) === false){ Object.assign(replacing, before); render(); return; }
     _dupReplaceId = null; _itemPhotoFile = null;
     closeSheet(); toast(`Replaced “${replacing.name}”`); render(); return;
   }
-  const item = {id:uid('it'), images, photoPrints: prints.slice(0, images.length), photoHashes: hashes.slice(0, images.length), businessId:biz.id, name, price, stock, category:cat, categoryOtherName:catOtherName, imageUrl, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, leaseMonths, advanceMonths, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, approvalStatus: sb ? 'pending' : 'approved', submittedAt: Date.now(), options: readOptionsEditor('i'), ...(cond ? { condition: cond } : {}), ...(offersOn ? { offersEnabled: true } : {})};
+  const item = {id:uid('it'), images, photoPrints: prints.slice(0, images.length), photoHashes: hashes.slice(0, images.length), businessId:biz.id, name, price, stock, category:cat, categoryOtherName:catOtherName, imageUrl, listingType, freeDelivery, extraDeliveryFee, discountPercent, discountUntil: listingType==='buy_now' && discountPercent>0 ? (discountUntil||null) : null, rentalDeposit, rentalRatePeriod, leaseMonths, advanceMonths, rentalFulfillment, pickupLocation, rentalAvailability, availableFrom, description, approvalStatus: sb ? 'pending' : 'approved', submittedAt: Date.now(), options: listingType==='service' ? {} : readOptionsEditor('i'), ...(svc ? { serviceUnit:svc.serviceUnit, serviceFrom:svc.serviceFrom, serviceWhere:svc.serviceWhere, serviceBooking:svc.serviceBooking } : {}), ...(cond ? { condition: cond } : {}), ...(offersOn ? { offersEnabled: true } : {})};
   DB.items.push(item);
   if(await saveDB('items', [item]) === false){ DB.items = DB.items.filter(i=>i.id!==item.id); render(); return; }
   if(catOtherName) await submitCategoryRequest(biz, catOtherName);
@@ -13867,6 +14008,7 @@ function setEditItemListingType(t){
   if(t==='auction' && item.listingType!=='auction' && personalAuctionUsed(biz)){ toast(`You've listed this month's auction. Your next one can go up from ${nextAuctionDate()}`,'bad'); return; }
   document.getElementById('e_listing_type').value = t;
   ['buy_now','auction','rental'].forEach(x=>{ const b = document.getElementById('e_tab_'+x); if(b){ b.classList.toggle('active', x===t); b.setAttribute('aria-pressed', x===t); } });
+  try{ lgGlide(); }catch(e){}
   const show = (id, on)=>{ const el = document.getElementById(id); if(el) el.classList.toggle('hidden', !on); };
   show('e_bnFields', t==='buy_now'); show('e_aucFields', t==='auction'); show('e_rentFields', t==='rental');
   show('e_offersField', t==='buy_now'); show('e_freeDelField', t!=='rental');
@@ -13912,6 +14054,7 @@ function sheetEditItem(){
   const item = DB.items.find(i=>i.id===state.sheetData);
   if(!item) return `<h2>Item not found</h2>`;
   const biz = DB.businesses.find(b=>b.id===item.businessId);
+  if(item.listingType==='service') return sheetEditServiceHTML(item, biz);
   const personal = isPersonal(biz);
   const type = item.listingType || 'buy_now';
   const isAuction = type==='auction';
@@ -14038,10 +14181,83 @@ function sheetEditItem(){
   ${editItemFeaturedHTML(item)}`;
 }
 let _editSaving = false;
+// ---------- Services (2026-12-24) ----------
+// Fields shared by Add item ('i') and Edit item ('e') for a service.
+function serviceFieldsHTML(p, item){
+  const it = item || {};
+  const where = it.serviceWhere || [];
+  return `<div class="field"><label for="${p}_svc_price">Price (MVR)</label><input id="${p}_svc_price" type="number" min="0" placeholder="0.00" value="${it.price!=null && it.listingType==='service' ? it.price : ''}"></div>
+    <div class="field"><label for="${p}_svc_unit">The price is</label>
+      <select id="${p}_svc_unit">${SERVICE_UNITS.map(([k,l])=>`<option value="${k}" ${(it.serviceUnit||'job')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="field">${chkRowHTML(p+'_svc_from', !!it.serviceFrom, 'This is a starting price (shows “From”)')}</div>
+    <div class="field"><label>Where do you provide it?</label>
+      <div class="svc-where">${SERVICE_WHERE.map(([k,l])=>chkRowHTML(`${p}_svc_w_${k}`, where.includes(k), l)).join('')}</div></div>
+    <div class="field">${chkRowHTML(p+'_svc_book', it.serviceBooking!==false, 'Customers can book and pay in the app')}
+      <p class="muted hint">They send a booking with what they need and when. You accept it (and can set the final price), they pay by bank transfer, then you mark it done. Untick to show only your contact buttons and chat.</p></div>`;
+}
+function readServiceFields(p){
+  const price = Number(val(p+'_svc_price'));
+  if(!(price > 0)){ fieldErr(p+'_svc_price','Enter a price'); return false; }
+  const unit = SERVICE_UNITS.some(x=>x[0]===val(p+'_svc_unit')) ? val(p+'_svc_unit') : 'job';
+  const chk = id=>!!(document.getElementById(id)||{}).checked;
+  return { price, serviceUnit:unit, serviceFrom:chk(p+'_svc_from'), serviceWhere:SERVICE_WHERE.map(x=>x[0]).filter(k=>chk(`${p}_svc_w_${k}`)), serviceBooking:chk(p+'_svc_book') };
+}
+// The category list follows the type: services have their own categories.
+function setCatChoices(p, type){
+  const sel = document.getElementById(p+'_cat'); if(!sel) return;
+  const list = catListFor(type);
+  const cur = sel.value;
+  if(list.includes(cur) && sel.options.length===list.length) return;
+  sel.innerHTML = list.map(c=>`<option value="${escapeAttr(c)}" ${c===cur?'selected':''}>${c}</option>`).join('');
+  if(!list.includes(cur)) sel.value = list[0];
+  toggleItemCatOther(sel);
+}
+function sheetEditServiceHTML(item, biz){
+  return `<h2>Edit service</h2>
+  <div class="field"><label for="e_name">Service name</label><input id="e_name" value="${escapeAttr(item.name)}"></div>
+  <div class="field"><label for="e_desc">About this service</label><textarea id="e_desc" rows="4">${escapeAttr(item.description||'')}</textarea></div>
+  ${itemCatFieldHTML('e', item.category, item.categoryOtherName, 'service')}
+  ${serviceFieldsHTML('e', item)}
+  <div class="field file">
+    <label>Photos (up to ${PHOTO_MAX})</label>
+    ${photoSlotsHTML()}
+    <p class="muted" style="font-size:.78em; margin-top:6px;">A poster of your service works well as the first photo.</p>
+  </div>
+  <button class="btn btn-primary" style="margin-top:14px;" onclick="submitEditItem('${item.id}')">Save changes</button>
+  <div class="row" style="gap:8px; margin-top:10px;">
+    <button class="btn btn-ghost danger-txt" style="flex:1;" onclick="askDeleteItems(['${item.id}'])">Delete listing</button>
+  </div>
+  <div style="margin-top:10px;">${liveSwitchHTML([item], `['${item.id}']`)}</div>
+  ${isApprovedItem(item) ? `<button class="btn btn-ghost" style="margin-top:8px;" onclick="openShare('item','${item.id}')">${ICON_SHARE} Share this service</button>` : ''}
+  ${editItemFeaturedHTML(item)}`;
+}
+async function submitEditService(item){
+  const name = val('e_name');
+  if(!name){ fieldErr('e_name','Enter a service name'); return; }
+  const dupE = storeItemByName(item.businessId, name, item.id);
+  if(dupE){ toast(`You already have “${dupE.name}”. Use a different name`,'bad'); return; }
+  const f = readServiceFields('e'); if(!f) return;
+  const printsE = await slotPrintsOrBlock(item.businessId, [item.id]);
+  if(!printsE) return;
+  const before = { ...item };
+  const cat = val('e_cat') || 'Other Services';
+  Object.assign(item, f, { name, description: val('e_desc'), category: cat, categoryOtherName:'', stock: 1, freeDelivery: true, discountPercent: 0, discountUntil: null });
+  if(item.approvalStatus==='rejected'){ item.approvalStatus = 'pending'; item.approvalNote = ''; }
+  _editSaving = true;
+  try{
+    if(_photoSlots.some(ph=>ph.file)) toast('Saving photos…');
+    const hashesE = await slotHashes(item);
+    const imgs = await uploadPhotoSlots();
+    item.images = imgs; item.imageUrl = imgs[0] || null; item.photoPrints = printsE.slice(0, imgs.length); item.photoHashes = hashesE.slice(0, imgs.length);
+    if(await saveDB('items', [item]) === false){ Object.assign(item, before); render(); return; }
+    closeSheet(); toast('Saved'); render();
+  } finally { _editSaving = false; }
+}
 async function submitEditItem(itemId){
   if(_editSaving) return;
   const item = DB.items.find(i=>i.id===itemId);
   if(!item) return;
+  if(item.listingType==='service') return submitEditService(item);
   const biz = DB.businesses.find(b=>b.id===item.businessId);
   const name = val('e_name');
   if(!name){ fieldErr('e_name','Enter an item name'); return; }
@@ -14555,10 +14771,11 @@ function orderDetailBizBody(o){
   } else if(!DELIVERY_ON && !o.deliveryPersonId){
     // Delivery is switched off: the buyer collects it or the seller takes it
     // over themselves, so a paid order has one step left.
+    const svcO = isServiceOrder(o);
     actionArea += o.status==='delivered'
-      ? `<div class="status-pill ok" style="display:inline-block; margin-top:10px;">Handed over ✓</div>`
-      : `<p class="muted" style="font-size:.82em; margin-top:10px;">Arrange the handover with ${escapeAttr(o.customerName||'the buyer')} by call, WhatsApp or Viber, then mark it done.</p>
-    <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="markOrderHandedOver('${o.id}')">Mark as handed over</button>`;
+      ? `<div class="status-pill ok" style="display:inline-block; margin-top:10px;">${svcO?'Done ✓':'Handed over ✓'}</div>`
+      : `<p class="muted" style="font-size:.82em; margin-top:10px;">${svcO ? `Do the job with ${escapeAttr(o.customerName||'the customer')}, then mark it done.` : `Arrange the handover with ${escapeAttr(o.customerName||'the buyer')} by call, WhatsApp or Viber, then mark it done.`}</p>
+    <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="markOrderHandedOver('${o.id}')">${svcO?'Mark as done':'Mark as handed over'}</button>`;
   } else if(o.deliveryPersonId){
     if(o.status==='delivered'){
       actionArea += `<div class="status-pill ok" style="display:inline-block; margin-top:10px;">Delivered by ${o.deliveryPersonName} ✓</div>`;
@@ -14651,6 +14868,7 @@ function orderDetailBizBody(o){
       ${o.receiverAddress?`<p class="muted" style="font-size:.85em; margin-top:2px;">${o.receiverAddress}</p>`:''}
       ${o.deliveryTargetType==='boat' && o.boatDepartureAt?`<p class="muted" style="font-size:.85em; margin-top:2px;">🕐 Departs ${fmtBoatDeparture(o.boatDepartureAt)}</p>`:''}
     </div>` : ''}
+    ${isServiceOrder(o) && o.paymentStatus!=='awaiting_approval' ? `<div class="glass card tight" style="margin-bottom:10px;">${serviceOrderInfoHTML(o)}</div>` : ''}
     <div class="glass card tight">${itemsList}<div class="divider"></div>
       <div class="row between"><span class="muted">Items subtotal</span><span>${money(o.itemsTotal!=null?o.itemsTotal:o.total-(buyerPaidFee?payoutAmt:0))}</span></div>
       ${discountLine}
@@ -16358,7 +16576,7 @@ function renderCustStoresList(){
   // Follows the Buy now / Auctions / Rentals tab (2026-12-10, the owner's ask):
   // each store shows only its listings of that type; stores without any are left out.
   const type = state.homeListingType || 'buy_now';
-  const storeTab = type==='auction' ? 'auction' : type==='rental' ? 'rental' : 'buyNow';
+  const storeTab = type==='auction' ? 'auction' : type==='rental' ? 'rental' : type==='service' ? 'service' : 'buyNow';
   const ofType = i => (i.listingType||'buy_now')===type && (type!=='auction' || (()=>{ const a = auctionForItem(i.id); return a && a.status==='active' && Date.now() < a.endTime; })());
   const stores = DB.businesses.filter(b=>!isPersonal(b) && (!fol || isFollowing(b.id)))
     .map(b=>({ biz:b, items: DB.items.filter(i=>i.businessId===b.id && isApprovedItem(i) && ofType(i)) }))
@@ -16418,6 +16636,8 @@ function renderCustStoresList(){
 // in them (which meant a brand-new category had nowhere to be discovered from).
 // Line icons, 24×24, drawn with stroke="currentColor". Paths follow the Lucide icon set (ISC licence).
 const LINE_ICON_PATHS = {
+  briefcase:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   sort:'<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>',
   filter:'<path d="M3 5h18"/><path d="M6 12h12"/><path d="M10 19h4"/>',
   monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -16535,7 +16755,22 @@ function iconizeEmoji(root){
 }
 const MARKETPLACE_CATEGORIES = ['Grocery','Bakery','Café','Fashion','Electronics','Beauty & Personal Care','Home & Living','Apartments & Houses','Health & Wellness','Sports & Outdoors','Toys & Games','Books & Stationery','Automotive','Pet Supplies','Hardware','Collectibles','Other'];
 // Category icons are line drawings (LINE_ICON_PATHS names).
-const CATEGORY_ICONS = { Grocery:'cart', Bakery:'bread', 'Café':'coffee', Fashion:'shirt', Electronics:'phone', 'Beauty & Personal Care':'lipstick', 'Home & Living':'home', 'Apartments & Houses':'building', 'Health & Wellness':'pill', 'Sports & Outdoors':'ball', 'Toys & Games':'puzzle', 'Books & Stationery':'book', Automotive:'car', 'Pet Supplies':'paw', Hardware:'wrench', Collectibles:'gem', Other:'tag', General:'tag' };
+// Services (2026-12-24): their own categories, used on the Services tab and in Add / Edit item.
+const SERVICE_CATEGORIES = ['Tuition & Classes','Home Repairs','Cleaning','Beauty Services','Health & Fitness','Events & Photography','Moving & Transport','Tech & Design','Cooking & Catering','Music & Arts','Other Services'];
+const SERVICE_UNITS = [['job','per job'],['hour','per hour'],['session','per session'],['day','per day'],['week','per week'],['month','per month']];
+const SERVICE_WHERE = [['online','Online'],['customer','At your place'],['seller','At our place']];
+function isService(i){ return !!i && i.listingType==='service'; }
+function catListFor(type){ return type==='service' ? SERVICE_CATEGORIES : MARKETPLACE_CATEGORIES; }
+function serviceUnitText(u){ const f = SERVICE_UNITS.find(x=>x[0]===u); return f && u!=='job' ? f[1] : ''; }
+// "From MVR 300 / month" style price for a service.
+function servicePriceHTML(i, plain){
+  const unit = serviceUnitText(i.serviceUnit);
+  const m = money(i.price);
+  if(plain) return `${i.serviceFrom?'From ':''}${m}${unit?' '+unit:''}`;
+  return `${i.serviceFrom?'<span class="sv-from">From</span> ':''}${m}${unit?`<span class="sv-unit"> ${unit}</span>`:''}`;
+}
+function serviceWhereText(i){ return (i.serviceWhere||[]).map(w=>(SERVICE_WHERE.find(x=>x[0]===w)||[])[1]).filter(Boolean).join(' · '); }
+const CATEGORY_ICONS = { 'Tuition & Classes':'book', 'Home Repairs':'wrench', Cleaning:'sparkles', 'Beauty Services':'lipstick', 'Health & Fitness':'heart', 'Events & Photography':'camera', 'Moving & Transport':'truck', 'Tech & Design':'monitor', 'Cooking & Catering':'coffee', 'Music & Arts':'music', 'Other Services':'briefcase', Grocery:'cart', Bakery:'bread', 'Café':'coffee', Fashion:'shirt', Electronics:'phone', 'Beauty & Personal Care':'lipstick', 'Home & Living':'home', 'Apartments & Houses':'building', 'Health & Wellness':'pill', 'Sports & Outdoors':'ball', 'Toys & Games':'puzzle', 'Books & Stationery':'book', Automotive:'car', 'Pet Supplies':'paw', Hardware:'wrench', Collectibles:'gem', Other:'tag', General:'tag' };
 function categoryIcon(cat){ return lineIcon(cat==='All' ? 'sparkles' : (CATEGORY_ICONS[cat] || 'tag'), 'cat-li'); }
 // Approved "Other" category suggestions (see category_requests /
 // adminResolveCategoryRequest()) are stored in their own table so they
@@ -16664,7 +16899,7 @@ function toggleDeskPanel(k){
 // categorized rental auction or buy now"): All / Buy now / Auctions / Rentals
 // with counts (types with nothing saved are left out), and under All the items
 // are grouped under those headings.
-const SAVED_TYPES = ['buy_now','auction','rental'];
+const SAVED_TYPES = ['buy_now','auction','rental','service'];
 function setSavedType(k){ state.savedType = k; _rpScroll = 0; render(); }
 function savedRowHTML(i, selMode){
   const t = escapeAttr, type = i.listingType||'buy_now';
@@ -17335,13 +17570,13 @@ function catsBySales(type){
   const sold = {}, listed = {};
   DB.items.forEach(i=>{ if((i.listingType||'buy_now')!==type) return; const c = i.category||'General';
     sold[c] = (sold[c]||0) + unitsSold(i.id); if(isApprovedItem(i)) listed[c] = (listed[c]||0) + 1; });
-  return MARKETPLACE_CATEGORIES.filter(c=>c!=='Other')
+  return catListFor(type).filter(c=>c!=='Other')
     .sort((a,b)=>(sold[b]||0)-(sold[a]||0) || (listed[b]||0)-(listed[a]||0) || a.localeCompare(b));
 }
 let _csScroll = 0;
 function deskCatSideHTML(){
   if(!state.deskCatsOpen) return '';
-  const cats = catsBySales().concat(MARKETPLACE_CATEGORIES.includes('Other') ? ['Other'] : []);   // best sellers first
+  const cats = catsBySales().concat(state.homeListingType!=='service' && MARKETPLACE_CATEGORIES.includes('Other') ? ['Other'] : []);   // best sellers first
   const t = escapeAttr; const exp = state.deskCatExpanded;
   setTimeout(()=>{ const el = document.getElementById('catSide'); if(el) el.scrollTop = _csScroll; }, 0);
   return `<aside class="cat-side ${_sideAnim.cs==='in'?'enter':''}" id="catSide" aria-label="Categories" onscroll="_csScroll=this.scrollTop">
@@ -17767,7 +18002,7 @@ function favBtnHTML(itemId){
 // buy_now or rental listing can be out of stock - the exact number is never shown
 // to customers (see sheetItemDetail()), just this in/out status.
 function isOutOfStock(item){
-  return item.listingType!=='auction' && (item.stock==null || item.stock<=0);
+  return item.listingType!=='auction' && item.listingType!=='service' && (item.stock==null || item.stock<=0);
 }
 // A rental the renter has listed as not-yet-ready (see the Add/Edit Item
 // "available now/soon" toggle) - shown in its own "Available soon" section
@@ -17813,6 +18048,7 @@ function itemPriceLine(item){
   if(item.listingType==='rental'){
     return `${money(item.price)}/${rentalRateSuffix(item)}`;
   }
+  if(item.listingType==='service') return servicePriceHTML(item);
   const fee = cardDeliveryFee(item);
   if(DELIVERY_ON && item.freeDelivery===false && fee!=null) return money(effectivePrice(item) + fee);
   return money(effectivePrice(item));
@@ -17823,6 +18059,7 @@ function itemPriceLine(item){
 // delivery" badge. Auctions/rentals never show this - they have no
 // concept of buyer-pays delivery.
 function itemDeliveryNoteHTML(item){
+  if(item.listingType==='service'){ const w = serviceWhereText(item); return w ? `<p class="muted deliv-note" style="font-size:.72em; margin-top:2px;">${lineIcon('briefcase')} ${w}</p>` : ''; }
   if(item.listingType!=='buy_now') return '';
   if(!DELIVERY_ON) return `<p class="muted deliv-note" style="font-size:.72em; margin-top:2px;">${lineIcon(item.freeDelivery===false?'box':'truck')} ${item.freeDelivery===false?'Pickup only':'Free delivery'}</p>`;
   if(item.freeDelivery!==false) return `<p class="muted deliv-note" style="font-size:.72em; margin-top:2px;">${lineIcon('truck')} Free delivery</p>`;
@@ -17856,13 +18093,14 @@ function rentalSectionsHTML(items){
 function openFeedItem(itemId){
   const item = DB.items.find(i=>i.id===itemId);
   if(!item) return;
-  const tab = item.listingType==='auction' ? 'auction' : item.listingType==='rental' ? 'rental' : 'buyNow';
+  const tab = item.listingType==='auction' ? 'auction' : item.listingType==='rental' ? 'rental' : item.listingType==='service' ? 'service' : 'buyNow';
   go('custStore', {browseBizId:item.businessId, storeTab: tab});
 }
 // Bell: every order notification says which kind of order it is (2026-12-08, the owner's ask).
 function notifOrderKind(o){
   if(o.rentalItemId) return { key:'rental', tag:'Rental order', icon:lineIcon('repeat') };
   if(isAuctionOrder(o) || o.paymentStatus==='awaiting_completion') return { key:'auction', tag:'Auction order', icon:lineIcon('gavel') };
+  if(isServiceOrder(o)) return { key:'service', tag:'Service booking', icon:lineIcon('briefcase') };
   return { key:'buy', tag:'Buy now order', icon:lineIcon('bag') };
 }
 function customerNotifications(){
@@ -18527,7 +18765,8 @@ document.addEventListener('touchcancel', handleEdgeSwipeCancel, { passive:true }
 const LISTING_TYPE_META = {
   buy_now: { icon:lineIcon('bag'), label:'Buy now' },
   auction: { icon:lineIcon('gavel'), label:'Auctions' },
-  rental:  { icon:lineIcon('repeat'), label:'Rentals' }
+  rental:  { icon:lineIcon('repeat'), label:'Rentals' },
+  service: { icon:lineIcon('briefcase'), label:'Services' }
 };
 // where = 'hero' (the search under the island scene) or 'mini' (the small
 // header that slides in once Home is scrolled past the hero).
@@ -18566,7 +18805,7 @@ function fitCatDrop(){
 window.addEventListener('resize', fitCatDrop);
 function pickCatDrop(c){ state.catDropOpen = false; setHomeCategory(c); }
 function catDropHTML(){
-  const cats = ['All', ...catsBySales(), ...MARKETPLACE_CATEGORIES.filter(c=>c==='Other')];   // best sellers first; Other stays last
+  const cats = ['All', ...catsBySales(), ...(state.homeListingType==='service' ? [] : MARKETPLACE_CATEGORIES.filter(c=>c==='Other'))];   // best sellers first; Other stays last
   return `<div class="cat-drop" role="listbox" aria-label="Categories" onclick="event.stopPropagation()">
     ${cats.map(c=>`<button role="option" aria-selected="${state.homeCategory===c}" class="cat-drop-opt ${state.homeCategory===c?'on':''}" onclick="pickCatDrop('${escapeAttr(c)}')"><span aria-hidden="true">${categoryIcon(c)}</span>${c==='All'?'All categories':escapeAttr(c)}</button>`).join('')}
   </div>`;
@@ -18868,7 +19107,7 @@ function setHomeCategory(cat){ state.homeCategory = cat; state.homeSubcat = ''; 
 // menu in the header) instead of always taking the top of the home page.
 function pickCategoryFromSheet(c){ state.sheet = null; state.sheetData = null; state.homeCategory = c; state.homeSubcat = ''; if(state.screen!=='custHome') state.screen = 'custHome'; render(); document.body.scrollTop = 0; document.documentElement.scrollTop = 0; }
 function categoryGridHTML(){
-  const cats = ['All', ...catsBySales(), ...MARKETPLACE_CATEGORIES.filter(c=>c==='Other')];   // best sellers first; Other stays last
+  const cats = ['All', ...catsBySales(), ...(state.homeListingType==='service' ? [] : MARKETPLACE_CATEGORIES.filter(c=>c==='Other'))];   // best sellers first; Other stays last
   return `<div class="cat-grid">${cats.map(c=>`
     <button class="cat-pill ${state.homeCategory===c?'active':''}" onclick="pickCategoryFromSheet('${escapeAttr(c)}')">
       <span class="cat-circle">${categoryIcon(c)}</span>
@@ -19030,7 +19269,7 @@ function storeItemCardHTML(item, qty){
       ${favBtnHTML(item.id)}
       ${oosStickerHTML(item)}
       ${ratingBadgeHTML(item.businessId)}
-      ${!qty && !isOutOfStock(item)?`<button class="top-add-btn"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); addToCart('${item.id}', 'card')" title="Add to cart">+</button>`:''}
+      ${!qty && !isOutOfStock(item) && (item.listingType||'buy_now')==='buy_now'?`<button class="top-add-btn"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); addToCart('${item.id}', 'card')" title="Add to cart">+</button>`:''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
       <h3>${item.name}</h3>
@@ -19074,6 +19313,15 @@ function itemDetailRowsHTML(item){
   const from = bizIsland(biz);
   const rows = [];
   const add = (k,v)=>{ if(v!==undefined && v!==null && v!=='') rows.push([k,v]); };
+  if(item.listingType==='service'){
+    add('Type', 'Service');
+    add('Category', escapeAttr(item.category||'Other Services'));
+    add('Price', servicePriceHTML(item, true));
+    add('Where', serviceWhereText(item) || 'Ask the seller');
+    add('Based in', escapeAttr(from));
+    add('How to book', item.serviceBooking!==false && bizCanTakeOrders(biz) ? 'Book and pay in the app, or contact the seller' : 'Contact the seller');
+    return rows.map(([k,v])=>`<div class="idr"><span class="idr-k">${k}</span><span class="idr-v">${v}</span></div>`).join('');
+  }
   add('Type', isAuction ? 'Auction' : isRental ? 'Rental' : 'Buy now');
   if(item.condition) add('Condition', conditionLabel(item.condition));
   add('Category', item.category==='Other' && item.categoryOtherName ? `${escapeAttr(item.categoryOtherName)} (Other)` : escapeAttr(item.category||'General'));
@@ -19197,7 +19445,8 @@ function renderCustItem(){
   const related = relAll.slice(0, relCap);
   const relIds = new Set(related.map(i=>i.id));
   const moreFromStore = DB.items.filter(i=>i.businessId===item.businessId && i.id!==item.id && !relIds.has(i.id) && isApprovedItem(i)).slice(0, 12);
-  const typeLbl = isAuction ? 'Auction' : isRental ? 'Rental' : 'Buy now';
+  const isSvc = item.listingType==='service';
+  const typeLbl = isAuction ? 'Auction' : isRental ? 'Rental' : isSvc ? 'Service' : 'Buy now';
   document.getElementById('app').innerHTML = wrapShell('customer','custItem', `
     <div class="item-page">
       <div class="ip-top">
@@ -19226,20 +19475,21 @@ function renderCustItem(){
             ${!isAuction && !isRental && saleOff(item)>0 ? `<span class="ip-was">${money(item.price)}</span><span class="discount-badge">${saleOff(item)}% OFF</span>` : ''}
           </div>
           ${isAuction ? auctionEndLineHTML(item) : ''}
+          ${isSvc && serviceWhereText(item) ? `<p class="ip-lease">${lineIcon('briefcase')}<span>${serviceWhereText(item)}</span></p>` : ''}
           ${isLease(item) ? `<p class="ip-lease">${lineIcon('calendar')}<span>${leaseTermsText(item)} · paid monthly</span></p>` : ''}
           ${!isAuction && !isRental && saleCountdownHTML(item) ? `<p class="ip-sale-end">Sale ends in ${saleCountdownHTML(item, 'ip')}</p>` : ''}
-          <p class="ip-stock">${isAuction ? '' : isOutOfStock(item) ? '<span class="status-pill bad">Out of stock</span>' : isRental ? '' : `<span class="status-pill ok">In stock${item.stock!=null?` · ${item.stock} left`:''}</span>`}</p>
+          <p class="ip-stock">${isAuction || isSvc ? '' : isOutOfStock(item) ? '<span class="status-pill bad">Out of stock</span>' : isRental ? '' : `<span class="status-pill ok">In stock${item.stock!=null?` · ${item.stock} left`:''}</span>`}</p>
           <div class="ip-actions">${itemActionsHTML(item)}</div>
-          ${isLease(item) ? '' : DELIVERY_ON || isRental ? `<div class="ip-ship">⛴️ ${!DELIVERY_ON ? (isRental ? `Pick up from ${escapeAttr(biz?biz.name:'the seller')}` : `Pickup or the seller's own delivery. You arrange it with ${escapeAttr(biz?biz.name:'the seller')} after ordering.`) : isRental ? (item.rentalFulfillment==='pickup' ? `Pick up from ${escapeAttr(biz?biz.name:'the store')}` : `Delivered by ${escapeAttr(biz?biz.name:'the store')}`) : (isGreaterMale(bizIsland(biz)) ? `Ships from ${escapeAttr(bizIsland(biz))}. ${item.freeDelivery!==false?'Free delivery in Greater Malé zones; boat and island delivery is set by the store.':'Delivery fee is added at checkout.'}` : `Ships from ${escapeAttr(bizIsland(biz))}. Delivered on ${escapeAttr(bizIsland(biz))}, or by boat to Malé. The store sets the delivery charge when it confirms your order.`)}</div>` : ''}${!DELIVERY_ON && !isRental && item.freeDelivery===false ? `<div class="ip-ship ip-pickup">${lineIcon('box')}<span><strong>Pickup only.</strong> You collect it from ${escapeAttr(biz?biz.name:'the seller')}; the pickup place shows in your order once they confirm it.</span></div>` : ''}
+          ${isLease(item) || isSvc ? '' : DELIVERY_ON || isRental ? `<div class="ip-ship">⛴️ ${!DELIVERY_ON ? (isRental ? `Pick up from ${escapeAttr(biz?biz.name:'the seller')}` : `Pickup or the seller's own delivery. You arrange it with ${escapeAttr(biz?biz.name:'the seller')} after ordering.`) : isRental ? (item.rentalFulfillment==='pickup' ? `Pick up from ${escapeAttr(biz?biz.name:'the store')}` : `Delivered by ${escapeAttr(biz?biz.name:'the store')}`) : (isGreaterMale(bizIsland(biz)) ? `Ships from ${escapeAttr(bizIsland(biz))}. ${item.freeDelivery!==false?'Free delivery in Greater Malé zones; boat and island delivery is set by the store.':'Delivery fee is added at checkout.'}` : `Ships from ${escapeAttr(bizIsland(biz))}. Delivered on ${escapeAttr(bizIsland(biz))}, or by boat to Malé. The store sets the delivery charge when it confirms your order.`)}</div>` : ''}${!DELIVERY_ON && !isRental && !isSvc && item.freeDelivery===false ? `<div class="ip-ship ip-pickup">${lineIcon('box')}<span><strong>Pickup only.</strong> You collect it from ${escapeAttr(biz?biz.name:'the seller')}; the pickup place shows in your order once they confirm it.</span></div>` : ''}
         </div>
       </div>
       <div class="ip-lower">
         <section class="ip-card">
-          <h2>Item details</h2>
+          <h2>${isSvc?'Service details':'Item details'}</h2>
           <div class="idr-list">${itemDetailRowsHTML(item)}</div>
         </section>
         <section class="ip-card">
-          <h2>About this item</h2>
+          <h2>${isSvc?'About this service':'About this item'}</h2>
           ${item.description ? `<p class="ip-desc">${escapeAttr(item.description).replace(/\n/g,'<br>')}</p>` : `<p class="muted">The store hasn't added a description.</p>`}
           ${itemReviewsHTML(item)}
           ${biz ? `
@@ -19253,7 +19503,7 @@ function renderCustItem(){
       </div>
       ${related.length ? `
       <section class="ip-related">
-        <h2>Related products</h2>
+        <h2>${isSvc?'Related services':'Related products'}</h2>
         <div class="top-grid ip-grid">${related.map(i=>topSellingCardHTML(i)).join('')}</div>
         ${relAll.length > related.length ? `<div class="home-more" style="text-align:center;margin-top:14px"><button class="home-more-btn" onclick="relShowMore('${escapeAttr(String(item.id))}')">Show more</button></div>` : ''}
       </section>` : ''}
@@ -19289,6 +19539,16 @@ function itemActionsHTML(item){
   const bookedNow = isRental && !soonRental ? currentBookingBlock(item.id) : null;
   const auction = isAuction ? auctionForItem(item.id) : null;
   const ended = auction && (auction.status!=='active' || Date.now()>=auction.endTime);
+  if(item.listingType==='service'){
+    const mine = state.authed && biz && biz.ownerId===state.customerId;
+    const canBook = item.serviceBooking!==false && bizCanTakeOrders(biz) && !mine;
+    return `<div class="stack svc-acts">
+      ${canBook ? `<button class="btn btn-primary" onclick="openServiceBooking('${item.id}')">${lineIcon('calendar')} Book this service</button>` : ''}
+      ${chatStoreBtnHTML(biz, item.id)}
+      ${biz && !mine ? contactHTML(biz.phone, escapeAttr(biz.name)) : ''}
+      <button class="btn btn-outline" onclick="closeSheet(); openFeedItem('${item.id}');">Visit ${biz?escapeAttr(biz.name):'store'}</button>
+    </div>`;
+  }
   return `
   <div class="stack">
     ${!isAuction && !isRental ? (()=>{
@@ -20092,14 +20352,14 @@ function storeOptToggle(k, v){
 function sheetStoreFilter(){
   const biz = DB.businesses.find(b=>b.id===state.browseBizId);
   if(!biz) return '';
-  const tabType = state.storeTab==='auction' ? 'auction' : state.storeTab==='rental' ? 'rental' : 'buy_now';
+  const tabType = STORE_TAB_TYPE[state.storeTab] || 'buy_now';
   const cat = state.storeCategoryFilter || 'All';
   const base = DB.items.filter(i=>i.businessId===biz.id && isApprovedItem(i) && (i.listingType||'buy_now')===tabType && (cat==='All' || (i.category||'General')===cat));
   const groups = storeOptionGroups(base);
   const matches = storeSortFilter(base).length;
   const sel = state.storeOpt || {};
   return `<h2>Filter</h2>
-  <p class="muted" style="margin:2px 0 12px;">${cat==='All' ? `All ${tabType==='buy_now'?'Buy now':tabType==='auction'?'auction':'rental'} items` : escapeAttr(cat)} in ${escapeAttr(biz.name)}</p>
+  <p class="muted" style="margin:2px 0 12px;">${cat==='All' ? `All ${tabType==='buy_now'?'Buy now':tabType==='auction'?'auction':tabType==='service'?'service':'rental'} items` : escapeAttr(cat)} in ${escapeAttr(biz.name)}</p>
   ${groups.length ? groups.map(g=>`
     <section class="sfl-group"><h3>${escapeAttr(g.name)}</h3>
       <div class="sfl-vals">${g.values.map(x=>{ const on = (sel[g.key]||[]).includes(x.v);
@@ -20157,10 +20417,11 @@ function renderCustStore(){
   const buyNowItems = src.filter(i=>(i.listingType||'buy_now')==='buy_now');
   const auctionItems = src.filter(i=>i.listingType==='auction');
   const rentalItems = src.filter(i=>i.listingType==='rental');
-  if(!state.storeTab) state.storeTab = 'buyNow';
+  const serviceItems = src.filter(i=>i.listingType==='service');
+  if(!state.storeTab || (state.storeTab==='service' && !serviceItems.length)) state.storeTab = 'buyNow';
   const canEdit = sfCanEdit(biz), editing = canEdit && state.sfLive === biz.id;
   if(editing && state.activeBizId !== biz.id) state.activeBizId = biz.id;   // tabs stay free while editing; sections are on Buy now
-  const activeItems = state.storeTab==='buyNow' ? buyNowItems : state.storeTab==='auction' ? auctionItems : rentalItems;
+  const activeItems = state.storeTab==='buyNow' ? buyNowItems : state.storeTab==='auction' ? auctionItems : state.storeTab==='service' ? serviceItems : rentalItems;
   const categoriesForTab = storeCategoriesForItems(activeItems);
   const catFilter = categoriesForTab.includes(state.storeCategoryFilter) ? state.storeCategoryFilter : 'All';
   const inCat = list => catFilter==='All' ? list : list.filter(i=>(i.category||'General')===catFilter);
@@ -20168,7 +20429,8 @@ function renderCustStore(){
   const filteredBuyNow = idx ? inCat(buyNowItems) : storeSortFilter(inCat(buyNowItems));
   const filteredAuction = idx ? real(inCat(auctionItems)) : storeSortFilter(inCat(auctionItems));
   const filteredRental = idx ? real(inCat(rentalItems)) : storeSortFilter(inCat(rentalItems));
-  const tabFiltered = state.storeTab==='buyNow' ? filteredBuyNow : state.storeTab==='auction' ? filteredAuction : filteredRental;
+  const filteredService = idx ? real(inCat(serviceItems)) : storeSortFilter(inCat(serviceItems));
+  const tabFiltered = state.storeTab==='buyNow' ? filteredBuyNow : state.storeTab==='auction' ? filteredAuction : state.storeTab==='service' ? filteredService : filteredRental;
   // All items is drawn STORE_GRID_STEP at a time (a 1,800-item store built
   // 22,000 elements and 1,600 photos at once and took ~4 s to show); more are
   // added as the end comes near (storeMoreObserve) or with Show more.
@@ -20186,20 +20448,21 @@ function renderCustStore(){
   const sfCover = storefrontOf(biz).find(x=>x.type==='cover' && x.image);
   const heroSlides = sfSlides.length ? sfSlides : sfCover ? [{ id:'cover', image:sfCover.image, link:'none' }] : [];
   const sfBody = state.storeTab==='buyNow' && (!narrowing || editing) ? sfBodyHTML(biz, real(buyNowItems), false, editing, idx ? buyNowItems : null) : '';
+  const serviceHTML = filteredService.length ? `<div class="top-grid">${filteredService.map(i=>storeItemCardHTML(i, 0)).join('')}</div>` : `<div class="empty"><span class="ic">💼</span>No services ${catFilter==='All'?'listed yet':'in this category'}</div>`;
   const rentalHTML = filteredRental.length ? rentalSectionsHTML(filteredRental) : `<div class="empty"><span class="ic">🔁</span>Nothing ${catFilter==='All'?'listed for rent yet':'in this category'}</div>`;
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     ${heroSlides.length ? sfSlidesHTML(biz, heroSlides, false, true) : topbar(`<span class="store-head">${storeLogoHTML(biz, 32)}<span>${escapeAttr(biz.name)}</span></span>`, '', { badge:`<button class="iconbtn" aria-label="Share this store" onclick="openShare('store','${biz.id}')">${ICON_SHARE}</button>` })}
     ${editing ? sfxHeaderBarHTML(biz, heroSlides, sfSlides.length) : ''}
     <div style="padding:4px 0 0;" class="${editing?'sfx-on':''}">
       ${!editing && followBtnHTML(biz) ? `<div class="store-follow-row"><span class="muted">${followerCount(biz.id) ? `${likeCountText(followerCount(biz.id))} follower${followerCount(biz.id)===1?'':'s'}` : 'Follow to see their new items first'}</span><span class="store-follow-acts">${chatStoreBtnHTML(biz, null, 'btn-sm')}${followBtnHTML(biz, '', true)}</span></div>` : ''}
-      <div class="tabs biz-types" role="tablist" aria-label="Listing type">${[['buyNow','Buy now','bag',buyNowItems],['auction','Auction','gavel',auctionItems],['rental','Rental','repeat',rentalItems]].map(([k,l,ic,list])=>{ const on = state.storeTab===k;
+      <div class="tabs biz-types" role="tablist" aria-label="Listing type">${[['buyNow','Buy now','bag',buyNowItems],['auction','Auction','gavel',auctionItems],['rental','Rental','repeat',rentalItems],...(serviceItems.length?[['service','Services','briefcase',serviceItems]]:[])].map(([k,l,ic,list])=>{ const on = state.storeTab===k;
         return `<button class="tab bt ${on?'active on':''}" role="tab" aria-selected="${on}" onclick="setStoreTab('${k}')">${lineIcon(ic)}<span>${l}</span><b>${list.length}</b></button>`; }).join('')}</div>
-      ${editing && state.storeTab!=='buyNow' ? `<div class="card notice-info" style="margin:10px 0;"><p style="font-size:.88em;">Page sections (rows, grids, banners) show on the <strong>Buy now</strong> tab. Here customers see your ${state.storeTab==='auction'?'auctions':'rentals'} as listed.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="setStoreTab('buyNow')">Edit Buy now sections</button></div>` : ''}
+      ${editing && state.storeTab!=='buyNow' ? `<div class="card notice-info" style="margin:10px 0;"><p style="font-size:.88em;">Page sections (rows, grids, banners) show on the <strong>Buy now</strong> tab. Here customers see your ${state.storeTab==='auction'?'auctions':state.storeTab==='service'?'services':'rentals'} as listed.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="setStoreTab('buyNow')">Edit Buy now sections</button></div>` : ''}
       ${storeToolsHTML(real(inCat(activeItems)), tabFiltered.length)}
       ${sfBody ? sfBody + `<div class="section-head" id="storeAll" style="margin-top:8px;"><h2>All items</h2></div>` : '<div id="storeAll"></div>'}
       ${storeCategoryChipsHTML(categoriesForTab, catFilter, activeItems)}
       <div class="${catFilter!=='All'?'store-grid-expanded':''}">
-        ${state.storeTab==='buyNow' ? buyNowHTML : state.storeTab==='auction' ? auctionHTML : rentalHTML}
+        ${state.storeTab==='buyNow' ? buyNowHTML : state.storeTab==='auction' ? auctionHTML : state.storeTab==='service' ? serviceHTML : rentalHTML}
       </div>
     </div>
     ${canEdit ? sfxDockHTML(biz, editing) : ''}
@@ -23801,7 +24064,7 @@ function sheetCustOrderDetail(){
   ${biz && biz.phone ? contactHTML(biz.phone, biz.name) : ''}
   ${o.route && o.route!=='male_zone' ? `<p class="route-note">⛴️ ${routeLabel(o)}${routeNeedsStoreCharge(o.route) && o.paymentStatus==='awaiting_approval' ? '. The store will add the delivery charge when it confirms' : ''}</p>` : ''}
   ${o.status==='out_for_delivery' ? `<div class="status-pill mid" style="display:inline-block; margin-bottom:10px;">🚚 Out for delivery</div>` : ''}
-  ${orderShowsPickup(o) ? `
+  ${isServiceOrder(o) ? `<div class="glass card tight" style="margin-bottom:12px;">${serviceOrderInfoHTML(o)}${o.paymentStatus==='awaiting_approval' && o.status!=='declined' ? `<p class="muted" style="font-size:.82em; margin-top:6px;">Waiting for ${escapeAttr(o.businessName||'the seller')} to accept your booking.</p>` : o.status==='delivered' ? `<p class="status-pill ok" style="display:inline-block; margin-top:6px;">Done ✓</p>` : ''}</div>` : orderShowsPickup(o) ? `
   <div class="glass card tight" style="margin-bottom:12px;">
     <p class="muted handover-lbl">${lineIcon('box')}<span>Pickup from</span></p>
     <p style="font-weight:700;">${o.pickupLocation||'Contact the store for pickup details'}</p>
@@ -23817,7 +24080,7 @@ function sheetCustOrderDetail(){
   <div class="card tight">
     ${itemsList || `<div class="row between"><span class="muted">Winning bid</span><span>${money(o.itemsTotal)}</span></div>`}
     ${o.discountAmount>0?`<div class="row between" style="margin-top:6px;"><span class="muted">Discount</span><span>-${money(o.discountAmount)}</span></div>`:''}
-    ${o.rentalItemId ? '' : `<div class="row between" style="margin-top:6px;"><span class="muted">Delivery</span><span>${routeNeedsStoreCharge(o.route) && o.paymentStatus==='awaiting_approval' && o.status!=='declined' ? 'Added when the store confirms' : !(o.deliveryFee>0) ? 'Free' : money(o.deliveryFee)}</span></div>`}
+    ${o.rentalItemId || isServiceOrder(o) ? '' : `<div class="row between" style="margin-top:6px;"><span class="muted">Delivery</span><span>${routeNeedsStoreCharge(o.route) && o.paymentStatus==='awaiting_approval' && o.status!=='declined' ? 'Added when the store confirms' : !(o.deliveryFee>0) ? 'Free' : money(o.deliveryFee)}</span></div>`}
     ${o.extraDeliveryFee?`<div class="row between" style="margin-top:6px;"><span class="muted">Extra delivery fee</span><span>${money(o.extraDeliveryFee)}</span></div>`:''}
     ${o.rentalItemId && o.rentalFeeTiming==='on_return' ? `<div class="row between" style="margin-top:6px;"><span class="muted">Rental fee ${o.rentalReturnFeeStatus==='collected'?'(collected on return)':'(due on return)'}</span><span>${money(o.rentalFeeAmount||0)}</span></div>` : ''}
     <div class="row between" style="margin-top:6px;"><strong>${o.rentalItemId && o.rentalFeeTiming==='on_return' ? 'Paid now':'Total'}</strong><strong class="price">${money(o.total||o.itemsTotal)}</strong></div>
