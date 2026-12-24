@@ -4327,6 +4327,36 @@ body.lg-amb .sheet-wrap:not(.auth-wrap) .sheet.glass{background:rgba(255,255,255
 .rep-tr.rep-items{grid-template-columns:minmax(0,1fr) 46px 104px;}
 .rep-empty{text-align:center; color:var(--ink-dim); margin-top:14px;}
 .rep-note{font-size:.76em; margin:14px 0 24px;}
+
+/* ===== Settings as a grouped list (2026-12-24) ===== */
+.set-hub .set-pane{display:none}
+.set-hub.in-pane .set-list{display:none}
+.set-hub.in-pane .set-pane.on{display:block; animation:setIn .22s ease-out}
+@keyframes setIn{from{opacity:0; transform:translateX(14px)} to{opacity:1; transform:none}}
+.set-gt{font-size:.74em; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-500,#5b6b72); margin:16px 4px 6px}
+.set-gt:empty{display:none}
+.set-group{background:rgba(255,255,255,.78); border:1px solid rgba(10,61,98,.08); border-radius:16px; overflow:hidden; box-shadow:0 1px 2px rgba(10,61,98,.05)}
+.set-row{display:flex; align-items:center; gap:12px; width:100%; min-height:54px; padding:9px 12px 9px 12px; background:none; border:0; border-radius:0; text-align:left; font:inherit; color:var(--ink-900,#0A3D62); cursor:pointer}
+.set-row + .set-row{border-top:1px solid rgba(10,61,98,.07)}
+.set-row:hover{background:rgba(15,150,138,.05)}
+.set-row:active{background:rgba(15,150,138,.1)}
+.set-ic{flex:0 0 34px; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; background:rgba(15,150,138,.12); color:#0B7A70}
+.set-ic svg.li{width:18px; height:18px}
+.set-lbl{flex:1; min-width:0; font-weight:600; font-size:.98em; line-height:1.25}
+.set-lbl small{display:block; font-weight:400; font-size:.8em; color:var(--ink-500,#5b6b72); margin-top:2px}
+.set-val{flex:0 1 auto; max-width:46%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-500,#5b6b72); font-size:.9em}
+.set-chev{flex:0 0 auto; color:rgba(10,61,98,.35); display:grid}
+.set-chev svg.li{width:16px; height:16px}
+.set-row.t-warn .set-val{color:#B55A12; font-weight:600}
+.set-row.t-bad .set-val{color:#C0392B; font-weight:600}
+.set-row.t-bad .set-ic{background:rgba(192,57,43,.1); color:#C0392B}
+.set-row.t-bad .set-lbl{color:#B03A2E}
+.set-back{display:inline-flex; align-items:center; gap:4px; background:none; border:0; padding:4px 6px 4px 0; margin:2px 0 2px -4px; font:inherit; font-weight:600; color:#0B7A70; cursor:pointer}
+.set-back svg{width:18px; height:18px}
+.set-ph{font-size:1.15em; margin:4px 0 12px}
+.set-save{width:100%; margin-top:6px}
+.set-ver{text-align:center; font-size:.76em; color:var(--ink-500,#5b6b72); margin:18px 0 2px}
+@media (prefers-reduced-motion: reduce){ .set-hub.in-pane .set-pane.on{animation:none} }
 </style>
 </head>
 <body>
@@ -9593,7 +9623,7 @@ async function adminResolveCategoryRequest(reqId, approve){
       if(!DB.customCategories.includes(req.categoryName)) DB.customCategories.push(req.categoryName);
       mergeCustomCategories();
     }
-    for(const r of reqs){ try{ await graduateApprovedCategory(known && known!==r.categoryName ? Object.assign({}, r, { categoryName: known }) : r); }catch(e){ console.error(e); } }
+    try{ await graduateApprovedCategory({ categoryName: known || req.categoryName }); }catch(e){ console.error(e); }
   }
   toast(approve ? `"${req.categoryName}" added as a category` : 'Dismissed');
   render();
@@ -9606,21 +9636,19 @@ async function adminResolveCategoryRequest(reqId, approve){
 // that separately picked the plain "Other" bucket (with no matching name of
 // their own) is left alone.
 async function graduateApprovedCategory(req){
-  const biz = DB.businesses.find(b=>b.id===req.businessId);
-  if(!biz) return;
-  const bizCats = String(biz.category||'').split(',').map(s=>s.trim()).filter(Boolean);
-  const idx = bizCats.indexOf('Other');
-  if(idx!==-1 && String(biz.categoryOtherName||'').toLowerCase()===req.categoryName.toLowerCase()){
-    if(!bizCats.includes(req.categoryName)) bizCats[idx] = req.categoryName; else bizCats.splice(idx,1);
-    biz.category = bizCats.join(', ');
+  const name = String(req.categoryName||'').trim(), key = name.toLowerCase();
+  if(!name) return;
+  const { error } = await sb.rpc('admin_move_category', { p_name: name });
+  if(error){ toast('Category added, but items under Other could not be moved: '+(/admin_move_category|schema cache|does not exist/i.test(error.message||'') ? 'run the new SQL first' : error.message),'bad'); return; }
+  // mirror it here, every store
+  DB.items.forEach(i=>{ if(i.category==='Other' && String(i.categoryOtherName||'').trim().toLowerCase()===key){ i.category = name; i.categoryOtherName = ''; } });
+  DB.businesses.forEach(biz=>{
+    if(String(biz.categoryOtherName||'').trim().toLowerCase()!==key) return;
+    const cats = String(biz.category||'').split(',').map(s=>s.trim()).filter(Boolean);
+    if(!cats.includes('Other')) return;
+    biz.category = [...new Set(cats.map(c=>c==='Other' ? name : c))].join(', ');
     biz.categoryOtherName = '';
-    await sb.from('businesses').update({ category: biz.category, category_other_name: null }).eq('id', biz.id);
-  }
-  const affectedItems = DB.items.filter(i=>i.businessId===biz.id && i.category==='Other' && String(i.categoryOtherName||'').toLowerCase()===req.categoryName.toLowerCase());
-  for(const it of affectedItems){
-    it.category = req.categoryName;
-    await sb.from('items').update({ category: it.category }).eq('id', it.id);
-  }
+  });
 }
 
 // ---------- Item approval & featured ----------
@@ -10450,13 +10478,15 @@ function adminSettingsTab(){
   const st = DB.settings;
   return `
   <div class="glass card" style="grid-column:1/-1; max-width:640px;">
-    <h3>Featured</h3>
+    ${setHubHTML('admin', [
+      { title:'Selling', rows:[
+        { id:'feat', icon:'star', label:'Featured', value:`${st.featuredSlots} spots · ${money(st.featuredPrice)}`, body:`
     <div class="row" style="gap:12px; flex-wrap:wrap; margin-top:10px;">
       <div class="field" style="flex:1; min-width:140px;"><label for="set_slots">Featured spots</label><input id="set_slots" type="number" min="1" max="200" value="${st.featuredSlots}"></div>
       <div class="field" style="flex:1; min-width:140px;"><label for="set_price">Price (MVR)</label><input id="set_price" type="number" min="0" step="0.01" value="${st.featuredPrice}"></div>
       <div class="field" style="flex:1; min-width:140px;"><label for="set_days">Days featured</label><input id="set_days" type="number" min="1" max="60" value="${st.featuredDays}"></div>
-    </div>
-    <h3 style="margin-top:8px;">Header ads</h3>
+    </div><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` },
+        { id:'had', icon:'megaphone', label:'Header ads', value:money(st.headerAdPrice), body:`
     <p class="muted" style="font-size:.86em; margin:4px 0 10px;">Ads stores buy for the main header of the app. Each ad shows to everyone for the seconds below, once in every so many minutes; with no ad due, the app's own header shows.</p>
     <div class="row" style="gap:12px; flex-wrap:wrap;">
       <div class="field" style="flex:1; min-width:120px;"><label for="set_had_price">Price (MVR)</label><input id="set_had_price" type="number" min="0" step="0.01" value="${st.headerAdPrice}"></div>
@@ -10464,15 +10494,19 @@ function adminSettingsTab(){
       <div class="field" style="flex:1; min-width:120px;"><label for="set_had_slots">Ad spots</label><input id="set_had_slots" type="number" min="1" max="100" value="${st.headerAdSlots}"></div>
       <div class="field" style="flex:1; min-width:120px;"><label for="set_had_secs">Seconds shown</label><input id="set_had_secs" type="number" min="3" max="60" value="${st.headerAdSeconds}"></div>
       <div class="field" style="flex:1; min-width:120px;"><label for="set_had_every">Every (minutes)</label><input id="set_had_every" type="number" min="5" max="1440" value="${st.headerAdEveryMin}"></div>
-    </div>
-    ${SWIPE_ON ? `    <h3 style="margin-top:8px;">Swipe payments</h3>
-    <label class="chk-row" style="margin:8px 0 6px;"><input type="checkbox" id="set_swipe" ${st.swipeEnabled?'checked':''}><span class="chk-circle">${'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-6"/></svg>'}</span><span>Swipe is set up. Offer Swipe at checkout for stores that connected it</span></label>
-    <p class="muted" style="font-size:.84em; margin-bottom:12px;">Turn this on only after the Swipe server keys (SWIPE_TOKEN_URL and SWIPE_API_BASE_URL) are added in Supabase. While it's off, customers pay by bank transfer.</p>` : ''}
-    <h3 style="margin-top:8px;">Viyafaari bank account</h3>
+    </div><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` }
+      ]},
+      { title:'Money', rows:[
+        { id:'bank', icon:'bank', label:'Viyafaari bank account', value: st.bankAccountNumber ? maskAcc(st.bankAccountNumber) : 'Not set', tone: st.bankAccountNumber ? '' : 'warn', body:`
     <p class="muted" style="font-size:.86em; margin:4px 0 10px;">Shown to stores paying Viyafaari by bank transfer (item extensions, featured items, monthly bills).</p>
     <div class="field"><label for="set_bank_name">Account name</label><input id="set_bank_name" value="${escapeAttr(st.bankAccountName||'')}" placeholder="e.g. Viyafaari Pvt Ltd"></div>
-    <div class="field"><label for="set_bank_no">Account number</label><input id="set_bank_no" inputmode="numeric" value="${escapeAttr(st.bankAccountNumber||'')}" placeholder="e.g. 7730000000000"></div>
-    <h3 style="margin-top:18px;">Main header picture</h3>
+    <div class="field"><label for="set_bank_no">Account number</label><input id="set_bank_no" inputmode="numeric" value="${escapeAttr(st.bankAccountNumber||'')}" placeholder="e.g. 7730000000000"></div><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` },
+        SWIPE_ON ? { id:'swipe', icon:'card', label:'Swipe payments', value: st.swipeEnabled ? 'On' : 'Off', body:`
+    <label class="chk-row" style="margin:8px 0 6px;"><input type="checkbox" id="set_swipe" ${st.swipeEnabled?'checked':''}><span class="chk-circle">${'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6l3 3 5-6"/></svg>'}</span><span>Swipe is set up. Offer Swipe at checkout for stores that connected it</span></label>
+    <p class="muted" style="font-size:.84em; margin-bottom:12px;">Turn this on only after the Swipe server keys (SWIPE_TOKEN_URL and SWIPE_API_BASE_URL) are added in Supabase. While it's off, customers pay by bank transfer.</p><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` } : null
+      ]},
+      { title:'Shop front', rows:[
+        { id:'hero', icon:'image', label:'Main header picture', value: _heroDraft.url ? 'Set' : 'Drawing', body:`
     <p class="muted" style="font-size:.86em; margin:4px 0 10px;">The picture at the top of the app's Home. Leave it empty to use the island drawing. A wide photo works best (for example 1600×900).</p>
     <div class="hero-admin-prev" id="heroAdminPrev">${heroAdminPreviewHTML()}</div>
     <input type="file" id="heroFile" accept="image/*" style="display:none;" onchange="onHeroFile(event)">
@@ -10480,20 +10514,21 @@ function adminSettingsTab(){
       <label for="heroFile" class="btn btn-ghost btn-sm">📷 ${_heroDraft.url?'Change picture':'Upload a picture'}</label>
       ${_heroDraft.url ? `<button class="btn btn-ghost btn-sm" onclick="_heroDraft.url=''; render();">Use the island drawing</button>` : ''}
     </div>
-    <p class="muted" style="font-size:.78em; margin-bottom:6px;">Press Save settings below to put it live.</p>
-    <h3 style="margin-top:18px;">Home pictures</h3>
+    <p class="muted" style="font-size:.78em; margin-bottom:6px;">Press Save settings to put it live.</p><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` },
+        { id:'pics', icon:'palette', label:'Home pictures', body:`
     <p class="muted" style="font-size:.86em; margin:4px 0 10px;">The other pictures on the shop front. The PC header has three slides that change by themselves: the first uses the Main header picture above, the next two are set here. Leave one empty to keep its built-in colours.</p>
     <div class="site-img-grid" id="siteImgGrid">${siteImgAdminHTML()}</div>
-    <p class="muted" style="font-size:.78em; margin-bottom:6px;">Press Save settings below to put them live.</p>
-    <h3 style="margin-top:18px;">Opening ad</h3>
+    <p class="muted" style="font-size:.78em; margin-bottom:6px;">Press Save settings to put them live.</p><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` },
+        { id:'ad', icon:'eye', label:'Opening ad', value: st.adEnabled ? 'On' : 'Off', body:`
     <p class="muted" style="font-size:.86em; margin:4px 0 10px;">A full-screen picture or short video everyone sees when they open the app, for 10 seconds. They can skip it after 5 seconds.</p>
     ${chkRowHTML('set_ad_on', st.adEnabled, 'Show the opening ad')}
     <div class="ad-admin-prev" id="adAdminPrev">${adAdminPreviewHTML()}</div>
     <input type="file" id="adFile" accept="image/*,video/mp4,video/webm,video/quicktime" style="display:none;" onchange="onAdFile(event)">
     <label for="adFile" class="filebtn" style="margin-top:8px;">📎 ${_adDraft.url?'Change picture or video':`Upload a picture or video (MP4, up to ${AD_VIDEO_MAX_MB} MB)`}</label>
     <div class="field" style="margin-top:10px;"><label for="set_ad_link">Link when tapped (optional)</label><input id="set_ad_link" type="url" value="${escapeAttr(st.adLink||'')}" placeholder="https://…"></div>
-    <button class="btn btn-ghost btn-sm" style="margin-bottom:12px;" ${_adDraft.url?'':'disabled'} onclick="showOpeningAd(true)">▶ Preview the ad</button>
-    <button class="btn btn-primary" onclick="adminSaveSettings()">Save settings</button>
+    <button class="btn btn-ghost btn-sm" style="margin-bottom:12px;" ${_adDraft.url?'':'disabled'} onclick="showOpeningAd(true)">▶ Preview the ad</button><button class="btn btn-primary set-save" onclick="adminSaveSettings()">Save settings</button>` }
+      ]}
+    ], 'Settings')}
   </div>`;
 }
 let _adDraft = { url:'', type:'image', loadedFrom:null };
@@ -10924,7 +10959,7 @@ function confirmSwitchOverlayHTML(){
 // meantime a moment after it appeared. Every open/close bumps the generation;
 // a pending close only actually clears the sheet if nothing newer has happened.
 let _sheetGen = 0;
-function openSheet(name, data=null){ _sheetGen++; if(window.resetIosZoom) resetIosZoom(); if(name!==state.sheet){ _revDraft = 0; _revPhotos = null; _logoDraft.url = undefined; _addrDefaultsApplied = false; _deliverTargetMode = 'person'; _boatAuto = false; _targetByUser = false; _slipData = null; _slipOcr = { state:'idle', text:'', token:_slipOcr.token + 1 }; } state.sheet = name; state.sheetData = data; state.sheetClosing = false; render(); const el=document.getElementById('sheetWrap'); if(el) requestAnimationFrame(()=>el.classList.add('show')); }
+function openSheet(name, data=null){ _sheetGen++; if(window.resetIosZoom) resetIosZoom(); if(name!==state.sheet){ _setPane.biz = _setPane.cust = _setPane.del = null; _revDraft = 0; _revPhotos = null; _logoDraft.url = undefined; _addrDefaultsApplied = false; _deliverTargetMode = 'person'; _boatAuto = false; _targetByUser = false; _slipData = null; _slipOcr = { state:'idle', text:'', token:_slipOcr.token + 1 }; } state.sheet = name; state.sheetData = data; state.sheetClosing = false; render(); const el=document.getElementById('sheetWrap'); if(el) requestAnimationFrame(()=>el.classList.add('show')); }
 function closeSheet(){ if(state.sheet==='verifyEmail' || state.sheet==='setupMobile') return; if(state.sheet==='bulkItems' && _bulkSaving){ toast('Still saving your items. Keep this open until it finishes','bad'); return; } const myGen = ++_sheetGen; const el=document.getElementById('sheetWrap'); if(el){ el.classList.remove('show'); state.sheetClosing = true; setTimeout(()=>{ if(_sheetGen!==myGen) return; state.sheet=null; state.sheetData=null; state.sheetClosing=false; render(); if(window.resetIosZoom) resetIosZoom(); },180);} else { state.sheet=null; render(); } }
 
 function sheetHTML(){
@@ -10943,6 +10978,7 @@ function sheetHTML(){
   else if(state.sheet==='bizUploadPhotos') body = sheetBizUploadPhotos();
   else if(state.sheet==='delSettings') body = sheetDelSettings();
   else if(state.sheet==='custSettings') body = sheetCustSettings();
+  else if(state.sheet==='storePhone') body = sheetStorePhone();
   else if(state.sheet==='addressBook') body = sheetAddressBook();
   else if(state.sheet==='addAddress') body = sheetAddAddress();
   else if(state.sheet==='addItem') body = sheetAddItem();
@@ -15469,12 +15505,62 @@ async function markPayoutPaid(id){
 // Shown at the very top of every role's settings sheet - one shared constant
 // so it only ever needs bumping in one place.
 const APP_VERSION = 'Viyafaari v1.0';
+/* ---- Settings as a grouped list (2026-12-24, the owner's ask: "store settings
+   and buyer settings and all other settings must show something categorized and
+   organized"). setHubHTML(key, groups) draws the groups as rows (icon, name, a
+   short value, ›); a row with a body opens it in the same popup / page with
+   ‹ Back, a row with an action runs it. Every body stays in the page (hidden),
+   so one Save still reads every box. _setPane[key] = the open row. ---- */
+let _setPane = {};
+function setHubHTML(key, groups, backLabel){
+  const open = _setPane[key] || null;
+  const rows = groups.flatMap(g=>g.rows.filter(Boolean));
+  if(open && !rows.some(r=>r.id===open && r.body!=null)) _setPane[key] = null;
+  const cur = _setPane[key];
+  const rowHTML = r => `<button type="button" class="set-row${r.tone?' t-'+r.tone:''}" onclick="${r.body!=null ? `setPaneOpen('${key}','${r.id}')` : r.action}">
+      <span class="set-ic" aria-hidden="true">${lineIcon(r.icon||'gear')}</span>
+      <span class="set-lbl">${r.label}${r.sub ? `<small>${r.sub}</small>` : ''}</span>
+      ${r.value ? `<span class="set-val">${r.value}</span>` : ''}
+      <span class="set-chev" aria-hidden="true">${lineIcon('chevR')}</span></button>`;
+  return `<div class="set-hub${cur?' in-pane':''}" data-hub="${key}">
+    <div class="set-list">${groups.map(g=>{ const rs = g.rows.filter(Boolean); return rs.length ? `<p class="set-gt">${g.title}</p><div class="set-group">${rs.map(rowHTML).join('')}</div>` : ''; }).join('')}</div>
+    ${rows.filter(r=>r.body!=null).map(r=>`<section class="set-pane${cur===r.id?' on':''}" data-pane="${r.id}" aria-label="${escapeAttr(String(r.label).replace(/<[^>]+>/g,''))}">
+      <button type="button" class="set-back" onclick="setPaneOpen('${key}',null)">${ICON_BACK||'‹'}<span>${backLabel||'Settings'}</span></button>
+      <h3 class="set-ph">${r.label}</h3>${r.body}</section>`).join('')}
+  </div>`;
+}
+function setPaneOpen(key, id){
+  _setPane[key] = id || null;
+  const hub = document.querySelector(`.set-hub[data-hub="${key}"]`);
+  if(!hub){ render(); return; }
+  hub.classList.toggle('in-pane', !!id);
+  hub.querySelectorAll('.set-pane').forEach(p=>p.classList.toggle('on', p.dataset.pane===id));
+  const sc = hub.closest('.sheet') || null;
+  if(sc) sc.scrollTop = 0; else { const r = hub.getBoundingClientRect(); if(r.top < 0) window.scrollBy(0, r.top - 90); }
+  if(!id) render();
+}
+function pushStateText(){
+  if(!sb || !state.authed || !('Notification' in window)) return '';
+  const p = Notification.permission;
+  if(p === 'denied' && !pushTurnedOff()) return 'Blocked';
+  return !pushTurnedOff() && p !== 'denied' ? 'On' : 'Off';
+}
+function fontSizeText(){ const f = Number(state.fontSize)||12; return f<=12 ? 'Standard' : f<=15 ? 'Large' : f<=18 ? 'Larger' : 'Largest'; }
+function setAppRows(){
+  const push = pushSettingHTML();
+  return [
+    push ? { id:'push', icon:'bell', label:'Notifications', value:pushStateText(), body:push } : null,
+    { id:'text', icon:'type', label:'Text size', value:fontSizeText(), body:fontSizeControl() }
+  ];
+}
+function setVersionHTML(){ return `<p class="set-ver">${APP_VERSION}</p>`; }
+function maskAcc(n){ const d = String(n||'').replace(/\D/g,''); return d ? '•••• '+d.slice(-4) : ''; }
 function settingsSectionLabel(text){
   return `<p class="muted" style="font-size:.78em; font-weight:700; text-transform:uppercase; letter-spacing:.4px; margin:18px 0 8px;">${text}</p>`;
 }
 // Store home → Store account ✎: Store settings, scrolled to the bank account.
 function editStoreBank(){
-  openSheet('bizSettings');
+  openSheet('bizSettings'); setPaneOpen('biz','bank');
   setTimeout(()=>{ const el = document.getElementById('s_accname'); if(!el) return; el.scrollIntoView({ block:'center', behavior:'smooth' }); try{ el.focus({ preventScroll:true }); }catch(e){} }, 350);
 }
 // How customers pay this store, and fees owed (moved here from the store home, 2026-12-14).
@@ -15490,44 +15576,137 @@ function bizPaymentInfoHTML(biz){
 function sheetBizSettings(){
   const biz = currentBiz();
   const missingPhotoCount = DB.items.filter(i=>i.businessId===biz.id && !i.imageUrl).length;
+  const personal = isPersonal(biz), word = personal ? 'seller profile' : 'store';
+  const save = `<button class="btn btn-primary set-save" onclick="saveBizSettings()">Save changes</button>`;
+  const cats = String(biz.category||'').split(',').map(c=>c.trim()).filter(Boolean).map(c=>c==='Other' && biz.categoryOtherName ? biz.categoryOtherName : c);
+  const phone = otpLocalPhone(biz.phone);
+  const hub = setHubHTML('biz', [
+    { title: personal ? 'Seller profile' : 'Store', rows:[
+      { id:'info', icon:'store', label: personal ? 'Name and owner' : 'Store name and owner', value:escapeAttr(biz.name||''), body:`
+        <div class="field"><label>${personal?'Seller name':'Store name'}</label><input id="s_name" value="${escapeAttr(biz.name||'')}"></div>
+        <div class="field"><label>Owner name</label><input id="s_owner" value="${escapeAttr(biz.ownerName||'')}"></div>
+        ${save}` },
+      { id:'phone', icon:'phone', label:'Contact number', value: phone ? '+960 '+otpMasked(phone) : 'Add one', tone: phone ? '' : 'warn', action:'openStorePhone()' },
+      { id:'logo', icon:'image', label: personal ? 'Seller logo' : 'Store logo', value: biz.logoUrl ? 'Added' : 'Add one', tone: biz.logoUrl ? '' : 'warn', body:`${storeLogoFieldHTML(biz)}${save}` },
+      { id:'place', icon:'pin', label:'Address and island', value:escapeAttr(bizIsland(biz)||''), body:`
+        <div class="field"><label>Store address / pickup location</label><input id="s_address" value="${escapeAttr(biz.address||'')}" placeholder="e.g. H. Sample Building, Malé"></div>
+        <div class="field"><label>Island</label>${islandPickerHTML('s_isl', bizIsland(biz), null)}</div>
+        <div class="field"><label>Location on the map</label>
+          <div class="row between" style="gap:10px;">
+            <span class="muted" id="s_loc_txt" style="font-size:.86em;">${biz.lat!=null ? `Saved (${biz.lat.toFixed(4)}, ${biz.lng.toFixed(4)})` : 'Not saved yet'}</span>
+            <button type="button" class="btn btn-outline btn-sm" onclick="useStoreLocation()">📍 Use my current location</button>
+          </div>
+        </div>${save}` },
+      { id:'cats', icon:'grid', label:'Categories', value:escapeAttr(cats.slice(0,2).join(', ')+(cats.length>2?` +${cats.length-2}`:'')), body:`
+        <div class="field"><label>Mark all that fit</label>${catChecklistHTML('s_cat', biz.category)}</div>${save}` }
+    ]},
+    { title:'Money', rows:[
+      { id:'bank', icon:'bank', label:'Bank account', sub:'Customers pay you here', value: bizHasBank(biz) ? maskAcc(biz.accountNumber) : 'Needed', tone: bizHasBank(biz) ? '' : 'bad', body:`
+        ${bizPaymentInfoHTML(biz)}
+        <div class="field"><label>Account holder name</label><input id="s_accname" value="${escapeAttr(biz.accountName||'')}"></div>
+        <div class="field"><label>Account number</label><input id="s_acc" inputmode="numeric" value="${escapeAttr(biz.accountNumber||'')}"></div>
+        ${save}` },
+      { id:'report', icon:'chart', label:'Sales report', action:"closeSheet(); go('bizReport')" }
+    ]},
+    { title:'Items', rows:[
+      { id:'bulk', icon:'file', label:'Add items from a spreadsheet', action:"closeSheet(); openSheet('bizBulkImport')" },
+      { id:'photos', icon:'camera', label:'Add photos to items', value: missingPhotoCount ? `${missingPhotoCount} missing` : '', tone: missingPhotoCount ? 'warn' : '', action:"closeSheet(); openSheet('bizUploadPhotos')" }
+    ]},
+    { title:'App', rows: setAppRows() },
+    { title:'Account', rows:[
+      { id:'shop', icon:'bag', label:'Back to shopping', action:'confirmSwitchRole()' },
+      sb ? { id:'out', icon:'logout', label:'Sign out', action:'signOutCustomer()' } : null
+    ]},
+    { title:'Danger zone', rows:[
+      { id:'del', icon:'trash', label: personal ? 'Delete my seller profile' : 'Delete this store', sub:`Your account stays, so you can register a new ${personal?'seller profile or store':'store'} later`, tone:'bad', action:'openDeleteStore()' }
+    ]}
+  ], personal ? 'Seller settings' : 'Store settings');
   return `
-  <p class="muted" style="font-size:.75em; margin-bottom:2px;">${APP_VERSION}</p>
-  <h2>Store settings</h2>
-  ${settingsSectionLabel('Store info')}
-  <div class="field"><label>Store name</label><input id="s_name" value="${biz.name}"></div>
-  ${storeLogoFieldHTML(biz)}
-  <div class="field"><label>Owner name</label><input id="s_owner" value="${biz.ownerName||''}"></div>
-  <div class="field"><label>Phone</label><input id="s_phone" value="${biz.phone||''}"></div>
-  <div class="field"><label>Store address / pickup location</label><input id="s_address" value="${escapeAttr(biz.address||'')}" placeholder="e.g. H. Sample Building, Malé"></div>
-  <div class="field"><label>Island</label>${islandPickerHTML('s_isl', bizIsland(biz), null)}</div>
-  <div class="field"><label>Store location (for finding nearby delivery partners)</label>
-    <div class="row between" style="gap:10px;">
-      <span class="muted" id="s_loc_txt" style="font-size:.86em;">${biz.lat!=null ? `Saved (${biz.lat.toFixed(4)}, ${biz.lng.toFixed(4)})` : 'Not saved yet'}</span>
-      <button type="button" class="btn btn-outline btn-sm" onclick="useStoreLocation()">📍 Use my current location</button>
-    </div>
-  </div>
-  ${settingsSectionLabel('Category')}
-  <div class="field"><label>Category (mark all that fit)</label>
-    ${catChecklistHTML('s_cat', biz.category)}
-  </div>
-  ${settingsSectionLabel('Payment')}
-  ${bizPaymentInfoHTML(biz)}
-  <div class="field"><label>Account holder name</label><input id="s_accname" value="${escapeAttr(biz.accountName||'')}"></div>
-  <div class="field"><label>Account number</label><input id="s_acc" inputmode="numeric" value="${escapeAttr(biz.accountNumber||'')}"></div>
-  <button class="btn btn-primary" onclick="saveBizSettings()">Save changes</button>
-  ${settingsSectionLabel('Item settings')}
-  <button class="btn btn-outline" style="width:100%;" onclick="closeSheet(); openSheet('bizBulkImport')">📄 Bulk add items from a spreadsheet</button>
-  <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="closeSheet(); openSheet('bizUploadPhotos')">🖼️ Add photos to items${missingPhotoCount?` (${missingPhotoCount} missing)`:''}</button>
-  ${settingsSectionLabel('Preferences')}
-  ${pushSettingHTML()}
-  ${fontSizeControl()}
-  ${settingsSectionLabel('Account')}
-  <button class="btn btn-outline" onclick="confirmSwitchRole()">Back to shopping</button>
-  ${sb ? `<button class="btn btn-outline" style="margin-top:10px;" onclick="signOutCustomer()">Sign out</button>` : ''}
-  ${settingsSectionLabel(isPersonal(biz)?'Stop selling':'Delete store')}
-  <p class="muted" style="font-size:.86em; margin:0 0 8px;">${isPersonal(biz)?'Removes your seller profile and every item you listed.':'Removes this store, its page and every item in it.'} Your account stays, so you can register a new ${isPersonal(biz)?'seller profile or store':'store'} later with the same number.</p>
-  <button class="btn btn-outline del-store-btn" onclick="openDeleteStore()">${isPersonal(biz)?'Delete my seller profile':'Delete this store'}</button>
-  `;
+  <p class="muted" style="font-size:.75em; margin-bottom:2px;">${escapeAttr(biz.name||'')}</p>
+  <h2>${personal ? 'Seller settings' : 'Store settings'}</h2>
+  ${hub}
+  ${setVersionHTML()}`;
+}
+
+/* ---- A store's contact number (2026-12-24, the owner's ask): a new number needs
+   a text code sent to it (phone-otp purpose / action 'store'); the owner's own
+   account number or a number on another of their stores is set straight away.
+   The database refuses anything else (businesses_phone_guard). ---- */
+function storePhoneFreeChoices(biz){
+  const out = [], seen = new Set([otpLocalPhone(biz.phone)]);
+  const add = (p, why) => { const d = otpLocalPhone(p); if(d && !seen.has(d)){ seen.add(d); out.push({ phone:d, why }); } };
+  add(state.customerPhone, 'Your account number');
+  DB.businesses.filter(b=>b.id!==biz.id && b.ownerId===state.customerId && !b.deletedAt).forEach(b=>add(b.phone, escapeAttr(b.name||'Your other store')));
+  return out;
+}
+function openStorePhone(){
+  const biz = currentBiz(); if(!biz) return;
+  if(sb && !state.authed){ openSheet('signIn'); return; }
+  _phoneFlow = { purpose:'store', bizId:biz.id, phone:'', sentAt:0, wait:60, step:'phone' };
+  openSheet('storePhone');
+}
+function sheetStorePhone(){
+  const f = _phoneFlow || { step:'phone', phone:'' };
+  const biz = DB.businesses.find(b=>b.id===f.bizId) || currentBiz();
+  if(!biz) return `<p class="muted">Store not found.</p>`;
+  const cur = otpLocalPhone(biz.phone);
+  const back = `<button type="button" class="btn btn-ghost" style="width:100%;margin-top:6px;" onclick="storePhoneBack()">Back to settings</button>`;
+  const free = storePhoneFreeChoices(biz);
+  if(f.step === 'code') ensureOtpTimer();
+  return `
+  <h2 class="cp-h">${cur ? "Change your store's number" : "Add your store's number"}</h2>
+  ${f.step === 'off' ? `<p class="muted">A new number needs a code sent by text message, which isn't switched on yet. You can still use one of your own numbers below, or ask Live support.</p>` : ''}
+  ${f.step === 'code'
+    ? `<p class="muted">We texted a 6-digit code to <strong>+960 ${escapeAttr(otpMasked(f.phone))}</strong>. It expires in 5 minutes.</p>
+      ${otpCodeFieldHTML().replace('placeholder="••••••"', 'placeholder="••••••" onkeydown="if(event.key===\'Enter\') submitStorePhone()"')}
+      <button class="btn btn-primary" id="otpGo" style="width:100%;" onclick="submitStorePhone()">Confirm the number</button>
+      <div class="otp-links">
+        <button type="button" class="link-btn" id="otpResend" onclick="resendPhoneCode()" ${otpWaitLeft()>0?'disabled':''}>Send a new code</button>
+        <button type="button" class="link-btn" onclick="otpResetBack()">Use another number</button>
+      </div>`
+    : `<p class="muted">${cur ? `Customers call this number now: <strong>+960 ${escapeAttr(otpMasked(cur))}</strong>. ` : ''}A new number gets a code by text message to check it's yours.</p>
+      ${free.length ? `<p class="set-gt" style="margin-top:12px;">Your numbers, no code needed</p><div class="set-group">${free.map(c=>`<button type="button" class="set-row" onclick="setStorePhoneFree('${c.phone}')"><span class="set-ic" aria-hidden="true">${lineIcon('phone')}</span><span class="set-lbl">+960 ${otpMasked(c.phone)}<small>${c.why}</small></span><span class="set-val">Use</span><span class="set-chev" aria-hidden="true">${lineIcon('chevR')}</span></button>`).join('')}</div>` : ''}
+      ${f.step === 'off' ? '' : `<div class="field" style="margin-top:14px;"><label for="otp_phone">New number</label>
+        <input id="otp_phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="7XXXXXX" oninput="phoneTyping(this)" value="${escapeAttr(f.phone||'')}" onkeydown="if(event.key==='Enter') sendStorePhoneCode()"></div>
+      <button class="btn btn-primary" id="otpSend" style="width:100%;" onclick="sendStorePhoneCode()">Text me a code</button>`}`}
+  ${back}`;
+}
+function storePhoneBack(){ _setPane.biz = null; openSheet('bizSettings'); }
+function storePhoneDone(biz, phone){
+  biz.phone = phone; _phoneFlow = null;
+  _setPane.biz = null; openSheet('bizSettings');
+  toast("Store's number changed",'good');
+}
+async function setStorePhoneFree(phone){
+  const f = _phoneFlow; const biz = f && DB.businesses.find(b=>b.id===f.bizId); if(!biz) return;
+  const old = biz.phone; biz.phone = phone;
+  if(sb){
+    const { error } = await sb.from('businesses').update({ phone }).eq('id', biz.id);
+    if(error){ biz.phone = old; toast(/store_phone_needs_code/.test(error.message||'') ? 'This number needs a code. Type it below and tap Text me a code' : "Couldn't save the number. Try again",'bad'); return; }
+  }
+  storePhoneDone(biz, phone);
+}
+async function sendStorePhoneCode(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const biz = DB.businesses.find(b=>b.id===f.bizId); if(!biz) return;
+  const phone = otpLocalPhone(val('otp_phone'));
+  if(!phone){ badPhone('otp_phone'); return; }
+  if(phone === otpLocalPhone(biz.phone)){ fieldErr('otp_phone', "That's already the store's number"); return; }
+  if(storePhoneFreeChoices(biz).some(c=>c.phone===phone)){ setStorePhoneFree(phone); return; }
+  f.phone = phone;
+  const r = await phoneOtp({ action:'send', phone, purpose:'store', business_id:biz.id }, 'otpSend');
+  if(r.ok){ f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code'; render(); setTimeout(()=>{ const el = document.getElementById('otp_code'); if(el) el.focus(); }, 60); return; }
+  if(otpFallback(r)){ f.step = 'off'; render(); return; }
+  otpErrField(r, { phone:'otp_phone' });
+}
+async function submitStorePhone(){
+  const f = _phoneFlow; if(!f || !requireOnline()) return;
+  const biz = DB.businesses.find(b=>b.id===f.bizId); if(!biz) return;
+  const code = val('otp_code');
+  if(!/^\d{6}$/.test(code||'')){ fieldErr('otp_code','Enter the 6-digit code from the text message', { clear:true }); return; }
+  const r = await phoneOtp({ action:'store', phone:f.phone, code, business_id:biz.id }, 'otpGo');
+  if(!r.ok){ otpErrField(r, { code:'otp_code' }); return; }
+  storePhoneDone(biz, (r.data && r.data.phone) || f.phone);
 }
 
 /* ---- Delete my store (2026-12-13, the owner's ask) ----
@@ -15618,12 +15797,11 @@ async function saveBizSettings(){
   const biz = currentBiz();
   biz.name = val('s_name')||biz.name;
   biz.ownerName = val('s_owner')||biz.ownerName;
-  biz.phone = val('s_phone');
   biz.address = val('s_address');
   biz.category = getCatChecklistValue('s_cat')||biz.category;
   biz.categoryOtherName = biz.category.split(',').map(s=>s.trim()).includes('Other') ? (getCatOtherName('s_cat')||'') : '';
   const accName = val('s_accname').trim(), accNo = val('s_acc').replace(/\s+/g,'').trim();
-  if(accName.length < 2 || !/^[0-9-]{6,30}$/.test(accNo)){ toast('Enter your bank account name and number. They are needed to take orders and pay riders','bad'); return; }
+  if(accName.length < 2 || !/^[0-9-]{6,30}$/.test(accNo)){ setPaneOpen('biz','bank'); fieldErr(accName.length < 2 ? 's_accname' : 's_acc', 'Enter your bank account name and number. They are needed to take orders'); return; }
   biz.accountName = accName;
   biz.accountNumber = accNo;
   biz.island = pickedIsland('s_isl') || biz.island || 'Malé';
@@ -15631,7 +15809,7 @@ async function saveBizSettings(){
   if(await saveDB('businesses', [biz]) === false){ biz.logoUrl = oldLogo; return; }
   _logoDraft.url = undefined;
   maybeSubmitCategoryRequest('s_cat', biz);
-  closeSheet(); toast('Settings saved'); render();
+  _setPane.biz = null; toast('Settings saved'); render();
 }
 
 /* =================== BULK ADD ITEMS (SPREADSHEET) ==================== */
@@ -15806,57 +15984,79 @@ async function uploadMissingPhoto(itemId, e){
 // the same font-size control and account actions every role's settings offers.
 function sheetDelSettings(){
   const d = currentDel();
+  const save = `<button class="btn btn-primary set-save" onclick="saveDelSettings()">Save changes</button>`;
+  const bank = (DB.riderBanks||{})[d.id];
   return `
   <h2>Delivery settings</h2>
-  <div class="field"><label>Full name</label><input id="ds_name" value="${d.name}"></div>
-  <div class="field"><label>Phone</label><input id="ds_phone" value="${d.phone||''}"></div>
-  ${settingsSectionLabel('Bank account (stores pay you here)')}
-  ${riderHasBank(d) ? '' : `<p class="muted" style="font-size:.84em; margin-bottom:8px;">Needed before you can take jobs.</p>`}
-  ${bankFieldsHTML('ds', (DB.riderBanks||{})[d.id])}
-  <button class="btn btn-primary" onclick="saveDelSettings()">Save changes</button>
-  <div class="divider"></div>
-  ${pushSettingHTML()}
-  ${fontSizeControl()}
-  <div class="divider"></div>
-  <button class="btn btn-outline" onclick="confirmSwitchRole()">Back to shopping</button>
-  ${sb ? `<button class="btn btn-outline" style="margin-top:10px;" onclick="signOutCustomer()">Sign out</button>` : ''}
-  `;
+  ${setHubHTML('del', [
+    { title:'Profile', rows:[
+      { id:'info', icon:'user', label:'Name and phone', value:escapeAttr(d.name||''), body:`
+        <div class="field"><label>Full name</label><input id="ds_name" value="${escapeAttr(d.name||'')}"></div>
+        <div class="field"><label>Phone</label><input id="ds_phone" value="${escapeAttr(d.phone||'')}"></div>${save}` },
+      { id:'bank', icon:'bank', label:'Bank account', sub:'Stores pay you here', value: riderHasBank(d) ? maskAcc(bank && bank.accountNumber) : 'Needed', tone: riderHasBank(d) ? '' : 'bad', body:`
+        ${riderHasBank(d) ? '' : `<p class="muted" style="font-size:.84em; margin-bottom:8px;">Needed before you can take jobs.</p>`}
+        ${bankFieldsHTML('ds', bank)}${save}` }
+    ]},
+    { title:'App', rows: setAppRows() },
+    { title:'Account', rows:[
+      { id:'shop', icon:'bag', label:'Back to shopping', action:'confirmSwitchRole()' },
+      sb ? { id:'out', icon:'logout', label:'Sign out', action:'signOutCustomer()' } : null
+    ]}
+  ], 'Delivery settings')}
+  ${setVersionHTML()}`;
 }
 async function saveDelSettings(){
   const d = currentDel();
   const name = val('ds_name');
-  if(!name){ fieldErr('ds_name','Enter your name'); return; }
-  const bank = readBankFields('ds'); if(!bank) return;
+  if(!name){ setPaneOpen('del','info'); fieldErr('ds_name','Enter your name'); return; }
+  const bank = readBankFields('ds'); if(!bank){ setPaneOpen('del','bank'); return; }
   d.name = name; d.phone = val('ds_phone');
   if(await saveDB('delivery', [d]) === false) return;
   if(!(await saveRiderBank(d, bank))) return;
-  closeSheet(); toast('Settings saved'); render();
+  _setPane.del = null; toast('Settings saved'); render();
 }
 
 /* =================== CUSTOMER SETTINGS ==================== */
 // A guest has nothing account-level to show (no email, nothing to sign out of),
 // so this only shows the display-name field and Sign out once actually signed in.
 function sheetCustSettings(){
+  const signed = !!(sb && state.authed);
+  const phone = otpLocalPhone(state.customerPhone) || state.customerPhone;
+  const installed = typeof isStandaloneApp==='function' && isStandaloneApp();
+  const pol = (t, label) => ({ id:'pol_'+t, icon:'shield', label, action:`openSheet('policy',{type:'${t}', from:'custSettings'})` });
   return `
   <h2>Settings</h2>
-  <div class="field"><label>Display name</label><input id="cs_name" value="${escapeAttr(state.customerName)}"></div>
-  ${sb && state.authed ? `<div class="field"><label>Email</label><input value="${escapeAttr(state.customerEmail)}" disabled style="opacity:.65;"></div>` : ''}
-  ${sb && state.authed ? `<div class="field"><label>Mobile number</label>
-    <div class="cs-phone"><span>${state.customerPhone ? '+960 '+escapeAttr(otpMasked(otpLocalPhone(state.customerPhone)||state.customerPhone)) : '<span class="muted">Not added</span>'}</span>
-    <button type="button" class="btn btn-outline btn-sm" onclick="openChangePhone()">${state.customerPhone ? 'Change' : 'Add'}</button></div></div>` : ''}
-  <button class="btn btn-primary" onclick="saveCustSettings()">Save changes</button>
-  <div class="divider"></div>
-  ${sb && state.authed ? `<button class="btn btn-outline" onclick="closeSheet(); openAddressBook();">📍 Delivery addresses</button><div class="divider"></div>` : ''}
-  ${pushSettingHTML()}
-  ${fontSizeControl()}
-  ${sb && state.authed ? `<div class="divider"></div><button class="btn btn-outline" onclick="signOutCustomer()">Sign out</button>` : ''}
-  `;
+  ${signed ? '' : `<button class="btn btn-primary" style="width:100%; margin:4px 0 6px;" onclick="openSheet('signIn')">Sign in or create an account</button>`}
+  ${setHubHTML('cust', [
+    { title:'Account', rows:[
+      { id:'profile', icon:'user', label:'Profile', value:escapeAttr(state.customerName||''), body:`
+        <div class="field"><label>Display name</label><input id="cs_name" value="${escapeAttr(state.customerName||'')}"></div>
+        ${signed ? `<div class="field"><label>Email</label><input value="${escapeAttr(state.customerEmail||'')}" disabled style="opacity:.65;"></div>` : ''}
+        <button class="btn btn-primary set-save" onclick="saveCustSettings()">Save changes</button>` },
+      signed ? { id:'phone', icon:'phone', label:'Mobile number', value: phone ? '+960 '+escapeAttr(otpMasked(phone)) : 'Add one', tone: phone ? '' : 'warn', action:'openChangePhone()' } : null,
+      signed ? { id:'addr', icon:'pin', label:'Delivery addresses', action:'closeSheet(); openAddressBook();' } : null
+    ]},
+    { title:'Shopping', rows:[
+      signed ? { id:'orders', icon:'receipt', label:'My orders', action:"closeSheet(); go('custOrders')" } : null,
+      { id:'saved', icon:'heart', label:'Saved items', action:"closeSheet(); go('custFavourites')" },
+      signed ? { id:'msgs', icon:'chat', label:'Messages', action:'closeSheet(); chatOpenList()' } : null
+    ]},
+    { title:'App', rows: setAppRows().concat([
+      !installed && !isDesktop() && typeof openInstallApp==='function' ? { id:'install', icon:'plusSquare', label:'Install the app', action:'openInstallApp()' } : null
+    ]) },
+    { title:'Help and policies', rows:[
+      signed ? { id:'help', icon:'headset', label:'Live support', action:'closeSheet(); openSupport()' } : null,
+      pol('privacy','Privacy Policy'), pol('payment','Payment Policy'), pol('delivery','Delivery Policy'), pol('refund','Return and refund policy')
+    ]},
+    { title:'', rows:[ signed ? { id:'out', icon:'logout', label:'Sign out', action:'signOutCustomer()' } : null ] }
+  ])}
+  ${setVersionHTML()}`;
 }
 function saveCustSettings(){
   const name = val('cs_name');
   if(!name){ fieldErr('cs_name','Enter a name'); return; }
   state.customerName = name;
-  closeSheet(); toast('Settings saved'); render();
+  _setPane.cust = null; toast('Settings saved'); render();
 }
 
 /* ---- Saved delivery addresses: three independent categories (own/other/
@@ -16739,6 +16939,9 @@ function renderCustStoresList(){
 // in them (which meant a brand-new category had nowhere to be discovered from).
 // Line icons, 24×24, drawn with stroke="currentColor". Paths follow the Lucide icon set (ISC licence).
 const LINE_ICON_PATHS = {
+  chevR:'<path d="m9 18 6-6-6-6"/>',
+  type:'<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+  shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
   briefcase:'<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
   music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   sort:'<path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/>',
@@ -23107,7 +23310,9 @@ function sheetPolicy(){
     <h3>Contact us</h3>
     <p>For order-specific issues, message the store you ordered from via My Orders. For account or platform-level issues, a dedicated Viyafaari support channel will be published here before launch.</p>
   </div>
-  <button class="btn btn-primary" style="margin-top:18px;" onclick="openSheet('signUp', {intent:'${_signupIntent||''}'})">Back to sign up</button>`;
+  ${state.sheetData && state.sheetData.from==='custSettings'
+    ? `<button class="btn btn-primary" style="margin-top:18px;" onclick="openSheet('custSettings')">Back to Settings</button>`
+    : `<button class="btn btn-primary" style="margin-top:18px;" onclick="openSheet('signUp', {intent:'${_signupIntent||''}'})">Back to sign up</button>`}`;
 }
 function sheetVerifyEmail(){
   return `
@@ -23349,7 +23554,7 @@ async function phoneOtp(body, btnId){
   if(btn){ if(btn.disabled) return { ok:false, code:'busy', msg:'One moment…' }; btn.disabled = true; btn.classList.add('is-busy'); }
   try{
     const opts = { body };
-    if(body && (body.action==='change' || body.purpose==='change') && fbAuth && fbAuth.currentUser){
+    if(body && (body.action==='change' || body.purpose==='change' || body.action==='store' || body.purpose==='store') && fbAuth && fbAuth.currentUser){
       opts.headers = { Authorization: 'Bearer ' + await fbAuth.currentUser.getIdToken() };
     }
     const { data, error } = await sb.functions.invoke('phone-otp', opts);
@@ -23391,7 +23596,7 @@ function sheetVerifyPhone(){
 }
 async function resendPhoneCode(){
   const f = _phoneFlow; if(!f || otpWaitLeft()>0) return;
-  const r = await phoneOtp({ action:'send', phone: f.phone, purpose: f.purpose }, 'otpResend');
+  const r = await phoneOtp({ action:'send', phone: f.phone, purpose: f.purpose, ...(f.bizId ? { business_id: f.bizId } : {}) }, 'otpResend');
   if(!r.ok){ otpErrField(r, {}); return; }
   f.sentAt = Date.now(); f.wait = (r.data && r.data.seconds) || 60; f.step = 'code';
   toast('New code sent');
