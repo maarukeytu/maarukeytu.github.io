@@ -7962,12 +7962,14 @@ function loadAreaItems(key, build, max){
       const o = DB.items[k]; if(n.photoPrints === undefined){ n.photoPrints = o.photoPrints; n.photoHashes = o.photoHashes; }
       if(JSON.stringify(n) !== JSON.stringify(o)){ DB.items[k] = n; changed++; } });
     const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
-    if(changed && storageReady && !state.sheet && !typing){ try{ render(); }catch(e){ console.error(e); } }
+    if(changed && storageReady && (!state.sheet || state.sheet==='storeFilter') && !typing){ try{ render(); }catch(e){ console.error(e); } }
   })();
 }
 function loadOpenAreaItems(){
   if(!_itemsPartial || !sb || !storageReady) return;
-  if(state.screen === 'custStore' && state.browseBizId){ const id = state.browseBizId; loadAreaItems('biz:'+id, q=>q.eq('business_id', id)); }
+  if(state.screen === 'custStore' && state.browseBizId){ const id = state.browseBizId;
+    if(storeNeedsAll(id)) loadAreaItems('biz:'+id, q=>q.eq('business_id', id));
+    else loadStorePage(id); }
   // A search: only the matching items (name, or the store's name), asked a moment after typing stops
   const sq = (state.homeSearch||'').trim().toLowerCase().replace(/[%_*,()."'\\]/g,' ').replace(/\s+/g,' ').trim();
   if(sq.length >= 2 && !_areaItems['q:'+sq]){
@@ -7995,6 +7997,54 @@ function loadOpenAreaItems(){
     ...(DB.orders||[]).filter(o=>o.customerId===state.customerId).flatMap(o=>(o.items||[]).map(l=>l.itemId))];
   if(ids.length){ const have = new Set(DB.items.map(i=>i.id)); const miss = [...new Set(ids)].filter(id=>id && !have.has(id) && !_areaItems['id:'+id]);
     if(miss.length){ miss.forEach(id=>_areaItems['id:'+id] = 1); ensureItemsLoaded(miss).then(n=>{ if(n && !state.sheet) render(); }); } }
+}
+// Store pages 50 items at a time (2026-12-24, the owner's ask): a small list of
+// the store's item ids with their type / category / sale (the index: tabs,
+// category chips and counts, sections), then full rows only for the items on
+// screen: the first 50 of the tab / category, the next 50 with Show more, and
+// the items its sections show. Sorting, filtering or editing the page loads
+// the whole store (every item is needed to sort it).
+const _bizIdx = {}, _bizIdxBusy = {}, _bizRowAsked = new Set();
+function storeNeedsAll(id){ return (state.storeSort||'rec')!=='rec' || storeFiltersOn() || state.sfLive===id || state.sheet==='storeFilter' || !!(_areaItems['biz:'+id] > 1); }
+function storeIdxList(biz){ if(!_itemsPartial || storeNeedsAll(biz.id)) return null; const x = _bizIdx[biz.id]; return x ? x.list : null; }
+function loadBizIndex(id){
+  const x = _bizIdx[id]; if(_bizIdxBusy[id] || (x && Date.now() - x.at < AREA_ITEMS_FRESH_MS)) return;
+  _bizIdxBusy[id] = 1;
+  (async()=>{
+    const rows = [];
+    for(let from = 0; from < 20000; from += PAGE_ROWS){
+      const { data, error } = await sb.from('items').select('id,listing_type,category,discount_percent,discount_until').eq('business_id', id)
+        .eq('approval_status','approved').not('paused','is',true).is('held_at',null).is('photo_due_at',null).order('id').range(from, from + PAGE_ROWS - 1);
+      if(error){ delete _bizIdxBusy[id]; console.error('loadBizIndex:', error); return; }
+      rows.push(...(data||[])); if(!data || data.length < PAGE_ROWS) break;
+    }
+    _bizIdx[id] = { at:Date.now(), list: rows.map(r=>({ id:r.id, businessId:id, listingType:r.listing_type||'buy_now', category:r.category||'General',
+      discountPercent:Number(r.discount_percent||0), discountUntil:r.discount_until ? new Date(r.discount_until).getTime() : null })) };
+    delete _bizIdxBusy[id];
+    if(storageReady && !state.sheet && state.screen==='custStore') render();
+  })();
+}
+function storeCatOf(list, cat){ return cat==='All' ? list : list.filter(e=>(e.category||'General')===cat); }
+const STORE_TAB_TYPE = { buyNow:'buy_now', auction:'auction', rental:'rental' };
+function loadStorePage(id){
+  loadBizIndex(id);
+  const x = _bizIdx[id], biz = DB.businesses.find(b=>b.id===id); if(!x || !biz) return;
+  const tab = state.storeTab || 'buyNow', ofTab = x.list.filter(e=>e.listingType===STORE_TAB_TYPE[tab]);
+  const cats = storeCategoriesForItems(ofTab), cat = cats.includes(state.storeCategoryFilter) ? state.storeCategoryFilter : 'All';
+  const key = [id, tab, cat, 'rec', '{}', 0, 0].join('|'), shown = key===_storeGridKey ? _storeShown : STORE_GRID_STEP;
+  const want = storeCatOf(ofTab, cat).slice(0, tab==='buyNow' ? shown : 200).map(e=>e.id);
+  if(tab==='buyNow'){   // what the page's sections show (rows, grids, the Bestsellers strip)
+    const bn = ofTab, secs = storefrontOf(biz).filter(s=>s.type==='row' || s.type==='grid').concat(sfAutoRows(biz, bn));
+    secs.forEach(sec=>sfItemsFor(sec, bn).forEach(e=>want.push(e.id)));
+    sortByAppSales(bn).slice(0, 10).forEach(e=>want.push(e.id));
+  }
+  const have = new Set(DB.items.map(i=>i.id));
+  const miss = [...new Set(want)].filter(i=>!have.has(i) && !_bizRowAsked.has(i));
+  if(!miss.length) return;
+  miss.forEach(i=>_bizRowAsked.add(i));
+  (async()=>{ let n = 0;
+    for(let k = 0; k < miss.length; k += 100) n += await ensureItemsLoaded(miss.slice(k, k + 100));
+    if(n && storageReady && !state.sheet && state.screen==='custStore') render(); })();
 }
 function needAllItems(){
   if(!_itemsPartial || !sb) return Promise.resolve();
@@ -19869,9 +19919,14 @@ function renderCustStore(){
   if(state._lastStoreBizId !== biz.id){ state.storeCategoryFilter = 'All'; state._lastStoreBizId = biz.id; storeFilterReset(); state.storeSort = 'rec'; }
   const items = DB.items.filter(i=>i.businessId===biz.id && isApprovedItem(i));
   settleExpiredAuctions(items);
-  const buyNowItems = items.filter(i=>(i.listingType||'buy_now')==='buy_now');
-  const auctionItems = items.filter(i=>i.listingType==='auction');
-  const rentalItems = items.filter(i=>i.listingType==='rental');
+  // 50 at a time from the server: tabs, chips and counts come from the store's
+  // index; the lists hold index entries and only loaded items are drawn.
+  const idx = storeIdxList(biz), byId = idx ? new Map(items.map(i=>[i.id, i])) : null;
+  const real = list => idx ? list.map(e=>byId.get(e.id)).filter(Boolean) : list;
+  const src = idx || items;
+  const buyNowItems = src.filter(i=>(i.listingType||'buy_now')==='buy_now');
+  const auctionItems = src.filter(i=>i.listingType==='auction');
+  const rentalItems = src.filter(i=>i.listingType==='rental');
   if(!state.storeTab) state.storeTab = 'buyNow';
   const canEdit = sfCanEdit(biz), editing = canEdit && state.sfLive === biz.id;
   if(editing && state.activeBizId !== biz.id) state.activeBizId = biz.id;   // tabs stay free while editing; sections are on Buy now
@@ -19880,16 +19935,16 @@ function renderCustStore(){
   const catFilter = categoriesForTab.includes(state.storeCategoryFilter) ? state.storeCategoryFilter : 'All';
   const inCat = list => catFilter==='All' ? list : list.filter(i=>(i.category||'General')===catFilter);
   const narrowing = storeFiltersOn() || (state.storeSort||'rec')!=='rec';
-  const filteredBuyNow = storeSortFilter(inCat(buyNowItems));
-  const filteredAuction = storeSortFilter(inCat(auctionItems));
-  const filteredRental = storeSortFilter(inCat(rentalItems));
+  const filteredBuyNow = idx ? inCat(buyNowItems) : storeSortFilter(inCat(buyNowItems));
+  const filteredAuction = idx ? real(inCat(auctionItems)) : storeSortFilter(inCat(auctionItems));
+  const filteredRental = idx ? real(inCat(rentalItems)) : storeSortFilter(inCat(rentalItems));
   const tabFiltered = state.storeTab==='buyNow' ? filteredBuyNow : state.storeTab==='auction' ? filteredAuction : filteredRental;
   // All items is drawn STORE_GRID_STEP at a time (a 1,800-item store built
   // 22,000 elements and 1,600 photos at once and took ~4 s to show); more are
   // added as the end comes near (storeMoreObserve) or with Show more.
   const gridKey = [biz.id, state.storeTab, catFilter, state.storeSort||'rec', JSON.stringify(state.storeOpt||{}), state.storeInStock?1:0, state.storeOnSale?1:0].join('|');
   if(gridKey !== _storeGridKey){ _storeGridKey = gridKey; _storeShown = STORE_GRID_STEP; }
-  const buyNowShown = filteredBuyNow.slice(0, _storeShown);
+  const buyNowShown = real(filteredBuyNow.slice(0, _storeShown));
   const buyNowHTML = filteredBuyNow.length ? `<div class="top-grid">${buyNowShown.map(i=>storeItemCardHTML(i, hasOptions(i) ? 0 : (state.cart[i.id]||0))).join('')}</div>${filteredBuyNow.length > buyNowShown.length ? `<div class="home-more" id="storeMore"><button type="button" class="btn home-more-btn" onclick="storeShowMore()">Show more</button></div>` : ''}` : `<div class="empty"><span class="ic">📭</span>No items ${storeFiltersOn()?'match these filters':catFilter==='All'?'listed yet':'in this category'}</div>`;
   const auctionHTML = filteredAuction.map(i=>{
     const auction = auctionForItem(i.id);
@@ -19900,7 +19955,7 @@ function renderCustStore(){
   const sfSlides = sfSlidesOf(biz);
   const sfCover = storefrontOf(biz).find(x=>x.type==='cover' && x.image);
   const heroSlides = sfSlides.length ? sfSlides : sfCover ? [{ id:'cover', image:sfCover.image, link:'none' }] : [];
-  const sfBody = state.storeTab==='buyNow' && (!narrowing || editing) ? sfBodyHTML(biz, buyNowItems, false, editing) : '';
+  const sfBody = state.storeTab==='buyNow' && (!narrowing || editing) ? sfBodyHTML(biz, real(buyNowItems), false, editing, idx ? buyNowItems : null) : '';
   const rentalHTML = filteredRental.length ? rentalSectionsHTML(filteredRental) : `<div class="empty"><span class="ic">🔁</span>Nothing ${catFilter==='All'?'listed for rent yet':'in this category'}</div>`;
   document.getElementById('app').innerHTML = wrapShell('customer','custHome', `
     ${heroSlides.length ? sfSlidesHTML(biz, heroSlides, false, true) : topbar(`<span class="store-head">${storeLogoHTML(biz, 32)}<span>${escapeAttr(biz.name)}</span></span>`, '', { badge:`<button class="iconbtn" aria-label="Share this store" onclick="openShare('store','${biz.id}')">${ICON_SHARE}</button>` })}
@@ -19910,7 +19965,7 @@ function renderCustStore(){
       <div class="tabs biz-types" role="tablist" aria-label="Listing type">${[['buyNow','Buy now','bag',buyNowItems],['auction','Auction','gavel',auctionItems],['rental','Rental','repeat',rentalItems]].map(([k,l,ic,list])=>{ const on = state.storeTab===k;
         return `<button class="tab bt ${on?'active on':''}" role="tab" aria-selected="${on}" onclick="setStoreTab('${k}')">${lineIcon(ic)}<span>${l}</span><b>${list.length}</b></button>`; }).join('')}</div>
       ${editing && state.storeTab!=='buyNow' ? `<div class="card notice-info" style="margin:10px 0;"><p style="font-size:.88em;">Page sections (rows, grids, banners) show on the <strong>Buy now</strong> tab. Here customers see your ${state.storeTab==='auction'?'auctions':'rentals'} as listed.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="setStoreTab('buyNow')">Edit Buy now sections</button></div>` : ''}
-      ${storeToolsHTML(inCat(activeItems), tabFiltered.length)}
+      ${storeToolsHTML(real(inCat(activeItems)), tabFiltered.length)}
       ${sfBody ? sfBody + `<div class="section-head" id="storeAll" style="margin-top:8px;"><h2>All items</h2></div>` : '<div id="storeAll"></div>'}
       ${storeCategoryChipsHTML(categoriesForTab, catFilter, activeItems)}
       <div class="${catFilter!=='All'?'store-grid-expanded':''}">
@@ -20129,9 +20184,9 @@ function sfAutoRows(biz, items){
 }
 // edit = the owner is arranging their page right on it (sfLive): each section
 // gets move / edit / delete buttons and "Add a section here" between them.
-function sfBodyHTML(biz, items, preview, edit){
+function sfBodyHTML(biz, items, preview, edit, all){
   const own = storefrontOf(biz).filter(x=>x.type!=='cover');
-  const auto = sfAutoRows(biz, items);
+  const auto = sfAutoRows(biz, all || items);   // all = the store's index while only some items are loaded
   const secs = own.concat(auto);
   const strip = items.length>=4 ? sfTopStripHTML(items, preview || edit) : '';
   if(!secs.length && !strip && !edit) return '';
