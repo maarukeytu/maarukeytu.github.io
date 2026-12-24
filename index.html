@@ -4265,6 +4265,36 @@ body.lg-amb .sheet-wrap:not(.auth-wrap) .sheet.glass{background:rgba(255,255,255
 .store-follow-acts{display:flex; gap:8px; align-items:center;}
 .store-follow-acts .chat-store-btn{margin-top:0; width:auto;}
 @media (prefers-reduced-motion: reduce){ .cd-enter .cd-panel, .cd-bub, .cd-bubble{animation:none;} }
+/* Store sales report (2026-12-24) */
+.rep-link{display:flex; align-items:center; gap:12px; width:100%; margin:14px 0 4px; text-align:left; cursor:pointer; color:var(--ink);}
+.rep-link > span:nth-child(2){flex:1; min-width:0;} .rep-link strong{display:block;} .rep-link small{display:block; color:var(--ink-dim); font-size:.8em; margin-top:2px;}
+.rep-link-ic{width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:rgba(15,150,138,.12); color:var(--lagoon-700); flex:0 0 40px;}
+.rep-periods{margin-bottom:10px !important; overflow-y:hidden;} .rep-periods::-webkit-scrollbar{display:none;} .rep-periods .chip{flex:0 0 auto;}
+.rep-dates{display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:440px;}
+.rep-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:6px 0 10px;}
+.rep-when{font-weight:700; font-size:.92em;}
+.rep-group{display:inline-flex; padding:3px; border-radius:999px; background:rgba(255,255,255,.75); border:1px solid rgba(15,150,138,.2);}
+.rep-group button{border:0; background:none; padding:6px 14px; border-radius:999px; font:inherit; font-size:.84em; font-weight:700; color:var(--ink-dim); cursor:pointer;}
+.rep-group button.on{background:var(--lagoon-700); color:#fff;}
+.rep-tiles, .rep-types{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+@media (min-width:768px){ .rep-tiles{grid-template-columns:repeat(4,minmax(0,1fr));} .rep-types{grid-template-columns:repeat(3,minmax(0,1fr));} }
+.rep-tile{padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.82); box-shadow:0 6px 18px -12px rgba(10,61,98,.35); min-width:0;}
+.rep-tile span{display:block; font-size:.74em; color:var(--ink-dim); font-weight:600;} .rep-tile strong{display:block; font-size:1.15em; margin-top:3px; color:var(--ink); overflow-wrap:anywhere;} .rep-tile small{display:block; font-size:.74em; color:var(--ink-dim); margin-top:2px;}
+.rep-tile.big{grid-column:1 / -1; background:linear-gradient(150deg,#0F968A,#0A3D62);} .rep-tile.big span,.rep-tile.big small{color:#BFE6E1;} .rep-tile.big strong{color:#fff; font-size:1.7em;}
+@media (min-width:768px){ .rep-tile.big{grid-column:span 2;} }
+.rep-tile.soft{background:rgba(255,255,255,.55);}
+.rep-acts{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 4px;} .rep-acts .btn{display:inline-flex; align-items:center; gap:6px;} .rep-acts svg.li{width:16px; height:16px;}
+.rep-table{padding:4px 12px !important;}
+.rep-tr{display:grid; grid-template-columns:minmax(0,1fr) 50px 46px 104px; gap:6px; align-items:center; padding:9px 0; border-bottom:1px solid rgba(10,61,98,.08); font-size:.86em;}
+.rep-tr > span:not(:first-child){text-align:right; font-variant-numeric:tabular-nums;}
+.rep-tr > span:first-child{position:relative; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-bottom:4px;}
+.rep-bar{position:absolute; left:0; bottom:0; height:3px; border-radius:2px; background:linear-gradient(90deg,#FF8A3D,#0F968A);}
+.rep-tr.zero{color:var(--ink-dim);}
+.rep-th{font-size:.72em; font-weight:700; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.05em;}
+.rep-tot{font-weight:800; border-bottom:none;}
+.rep-tr.rep-items{grid-template-columns:minmax(0,1fr) 46px 104px;}
+.rep-empty{text-align:center; color:var(--ink-dim); margin-top:14px;}
+.rep-note{font-size:.76em; margin:14px 0 24px;}
 </style>
 </head>
 <body>
@@ -10568,6 +10598,7 @@ function drawerHTML(role){
       <button class="drawer-item" onclick="toggleDrawer(false); openSheet('sellerComments')"><span class="ic">🏷️</span> Questions and offers${(()=>{ const n = currentBiz() ? sellerOpenComments(currentBiz().id).length : 0; return n ? ` <span class="sup-badge">${n}</span>` : ''; })()}</button>
       <button class="drawer-item" onclick="go('bizOrders')"><span class="ic">🧾</span> Orders & payments</button>
       <button class="drawer-item" onclick="go('bizPayouts')"><span class="ic">💸</span> Payouts</button>
+      <button class="drawer-item" onclick="go('bizReport')"><span class="ic">📊</span> Sales report</button>
       <button class="drawer-item" onclick="toggleDrawer(false); openSheet('headerAd')"><span class="ic">📣</span> Advertise in the header</button>
       <button class="drawer-item" onclick="toggleDrawer(false); openSheet('bizSettings')"><span class="ic">⚙️</span> Settings</button>
       <button class="drawer-item" onclick="toggleDrawer(false); openSupport()"><span class="ic">🎧</span> Live support${supportUnreadBadge()}</button>
@@ -12341,6 +12372,7 @@ function renderBusiness(){
   if(state.screen==='bizItems') return renderBizItems(biz,t);
   if(state.screen==='bizOrders') return renderBizOrders(biz);
   if(state.screen==='bizPayouts') return renderBizPayouts(biz);
+  if(state.screen==='bizReport') return renderBizReport(biz);
   if(state.screen==='bizStorefront') return renderBizStorefront(biz);
 }
 
@@ -12392,6 +12424,7 @@ function renderBizHome(biz,t){
           <button class="qa" onclick="startAddItem()"><span class="qa-ic" aria-hidden="true">${lineIcon('plus')}</span><span class="qa-t">${isPersonal(biz) ? 'Sell' : 'Item'}</span></button>
           <button class="qa" onclick="openShare('store','${biz.id}')"><span class="qa-ic" aria-hidden="true">${ICON_SHARE}</span><span class="qa-t">Share</span></button>
           ${isPersonal(biz) ? '' : `<button class="qa" onclick="sfViewAsCustomer()"><span class="qa-ic" aria-hidden="true">${lineIcon('palette')}</span><span class="qa-t">Page</span></button>`}
+          <button class="qa" onclick="go('bizReport')"><span class="qa-ic" aria-hidden="true">${lineIcon('chart')}</span><span class="qa-t">Sales</span></button>
           <button class="qa" onclick="openSheet('headerAd')"><span class="qa-ic" aria-hidden="true">${lineIcon('megaphone')}</span><span class="qa-t">Advertise</span></button>
           <button class="qa" onclick="openSheet('bizSettings')"><span class="qa-ic" aria-hidden="true">${lineIcon('gear')}${biz.logoUrl ? '' : '<span class="qa-dot"></span>'}</span><span class="qa-t">Settings</span></button>
         </div>
@@ -14871,6 +14904,145 @@ async function approveOrderPayment(id){
 // (platform_fee_due until an admin marks it settled in Admin -> Fees) and each
 // rider's delivery fee after delivery (payout_status 'pending' until the store
 // marks it paid). Riders never collect cash, so there's no cash section.
+/* ===== Store sales report (2026-12-24, the owner's ask: "stores must be able to generate
+   the reports of their sales for needed dates, daily, monthly or any selected dates") =====
+   A sale = an order of this store, not declined / cancelled, that is paid (paid / settled /
+   cash collected), dated by when it was ordered, in Maldives time. Download as CSV
+   (opens in Excel / Google Sheets) or Print / Save PDF. Read from the store's own orders. */
+const REP_PERIODS = [['today','Today'],['yesterday','Yesterday'],['7d','Last 7 days'],['30d','Last 30 days'],['month','This month'],['lastmonth','Last month'],['year','This year'],['custom','Pick dates']];
+function repDay(ms){ return visitDayOf(new Date(ms).toISOString()); }            // YYYY-MM-DD, Maldives
+function repAddDays(day, n){ const d = new Date(day+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function repRange(){
+  const r = state.repRange || { p:'month' }, today = repDay(Date.now());
+  const m0 = today.slice(0,8)+'01';
+  switch(r.p){
+    case 'today': return [today, today];
+    case 'yesterday': { const y = repAddDays(today,-1); return [y, y]; }
+    case '7d': return [repAddDays(today,-6), today];
+    case '30d': return [repAddDays(today,-29), today];
+    case 'lastmonth': { const e = repAddDays(m0,-1); return [e.slice(0,8)+'01', e]; }
+    case 'year': return [today.slice(0,5)+'01-01', today];
+    case 'custom': { let a = r.from || m0, b = r.to || today; if(a > b) [a,b] = [b,a]; return [a, b]; }
+    default: return [m0, today];
+  }
+}
+function repGroup(from, to){
+  const g = (state.repRange||{}).g;
+  if(g==='day' || g==='month') return g;
+  return (new Date(to) - new Date(from)) / 864e5 > 62 ? 'month' : 'day';
+}
+function repSetPeriod(p){ state.repRange = { ...(state.repRange||{}), p }; if(p==='custom'){ const [a,b] = repRange(); state.repRange.from = state.repRange.from || a; state.repRange.to = state.repRange.to || b; } render(); }
+function repSetGroup(g){ state.repRange = { ...(state.repRange||{ p:'month' }), g }; render(); }
+function repSetDates(){ const a = val('rep_from'), b = val('rep_to'); if(!a || !b) return; state.repRange = { ...(state.repRange||{}), p:'custom', from:a, to:b }; render(); }
+function repIsSale(o){ return !['declined','cancelled'].includes(o.status) && !o.cancelledAt && ['paid','settled','cash_collected'].includes(o.paymentStatus); }
+function repType(o){ return o.rentalItemId ? 'rental' : isAuctionOrder(o) ? 'auction' : 'buy_now'; }
+function repLines(o){ return Array.isArray(o.items) ? o.items : []; }
+function repUnits(o){ const l = repLines(o); return l.length ? l.reduce((a,x)=>a+(Number(x.qty)||1),0) : 1; }
+function repMonthName(ym){ const [y,m] = ym.split('-').map(Number); return new Date(Date.UTC(y,m-1,1)).toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}); }
+function repDayName(d){ return new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
+function repData(biz){
+  const [from, to] = repRange(), g = repGroup(from, to);
+  const inRange = DB.orders.filter(o=>o.businessId===biz.id && o.createdAt).map(o=>({ o, day:repDay(o.createdAt) })).filter(x=>x.day>=from && x.day<=to);
+  const sales = inRange.filter(x=>repIsSale(x.o));
+  const unpaid = inRange.filter(x=>!repIsSale(x.o) && !['declined','cancelled'].includes(x.o.status) && !x.o.cancelledAt && !['refund_due','refunded'].includes(x.o.paymentStatus));
+  const ended = inRange.filter(x=>['declined','cancelled'].includes(x.o.status) || x.o.cancelledAt || ['refund_due','refunded'].includes(x.o.paymentStatus));
+  const sum = (list, f)=>round2(list.reduce((a,x)=>a+(Number(f(x.o))||0),0));
+  const total = sum(sales, o=>o.total), fees = sum(sales, o=>o.platformFeeDue), units = sales.reduce((a,x)=>a+repUnits(x.o),0);
+  // one row per day / month in the range, empty ones too
+  const rows = []; const key = d=> g==='month' ? d.slice(0,7) : d;
+  const idx = {};
+  for(let d = from, n = 0; d <= to && n < 3700; d = repAddDays(d,1), n++){ const k = key(d); if(!idx[k]){ idx[k] = { k, orders:0, units:0, total:0, fees:0 }; rows.push(idx[k]); } }
+  sales.forEach(x=>{ const r = idx[key(x.day)]; if(!r) return; r.orders++; r.units += repUnits(x.o); r.total = round2(r.total + Number(x.o.total||0)); r.fees = round2(r.fees + Number(x.o.platformFeeDue||0)); });
+  const byType = { buy_now:{n:0,t:0}, auction:{n:0,t:0}, rental:{n:0,t:0} };
+  sales.forEach(x=>{ const t = byType[repType(x.o)]; t.n++; t.t = round2(t.t + Number(x.o.total||0)); });
+  const items = {};
+  sales.forEach(x=>{ const l = repLines(x.o);
+    if(!l.length){ const nm = x.o.rentalItemId ? ((DB.items.find(i=>i.id===x.o.rentalItemId)||{}).name || 'Rental') : 'Order '+orderRef(x.o); (items[nm] = items[nm] || {name:nm, qty:0, total:0}); items[nm].qty++; items[nm].total = round2(items[nm].total + Number(x.o.total||0)); return; }
+    l.forEach(it=>{ const nm = String(it.name||'Item'); const q = Number(it.qty)||1; (items[nm] = items[nm] || {name:nm, qty:0, total:0}); items[nm].qty += q; items[nm].total = round2(items[nm].total + q*Number(it.price||0)); }); });
+  const top = Object.values(items).sort((a,b)=>b.total-a.total || b.qty-a.qty);
+  return { from, to, g, sales, unpaid, ended, total, fees, units, rows, byType, top, unpaidTotal:sum(unpaid, o=>o.total) };
+}
+function repPeriodText(d){ return d.from===d.to ? repDayName(d.from) : `${repDayName(d.from)} to ${repDayName(d.to)}`; }
+function repRowLabel(d, r){ return d.g==='month' ? repMonthName(r.k) : repDayName(r.k); }
+function renderBizReport(biz){
+  const d = repData(biz), r = state.repRange || { p:'month' }, p = r.p || 'month';
+  const max = Math.max(1, ...d.rows.map(x=>x.total));
+  const showRows = d.g==='day' ? d.rows.slice().reverse() : d.rows.slice().reverse();
+  const anyFee = d.fees > 0;
+  document.getElementById('app').innerHTML = wrapShell('business','bizReport', `
+    ${topbar('Sales report', escapeAttr(biz.name))}
+    <div style="padding:4px 0 0;" class="rep">
+      <div class="rep-periods adm-chips" role="group" aria-label="Dates">${REP_PERIODS.map(([k,l])=>`<button class="chip ${p===k?'active':''}" aria-pressed="${p===k}" onclick="repSetPeriod('${k}')">${l}</button>`).join('')}</div>
+      ${p==='custom' ? `<div class="rep-dates"><div class="field"><label for="rep_from">From</label><input type="date" id="rep_from" value="${d.from}" max="${repDay(Date.now())}" onchange="repSetDates()"></div><div class="field"><label for="rep_to">To</label><input type="date" id="rep_to" value="${d.to}" max="${repDay(Date.now())}" onchange="repSetDates()"></div></div>` : ''}
+      <div class="rep-head">
+        <p class="rep-when">${repPeriodText(d)}</p>
+        <div class="rep-group" role="group" aria-label="Show by"><button class="${d.g==='day'?'on':''}" aria-pressed="${d.g==='day'}" onclick="repSetGroup('day')">Daily</button><button class="${d.g==='month'?'on':''}" aria-pressed="${d.g==='month'}" onclick="repSetGroup('month')">Monthly</button></div>
+      </div>
+      <div class="rep-tiles">
+        <div class="rep-tile big"><span>Sales</span><strong>${money(d.total)}</strong><small>${d.sales.length} paid order${d.sales.length===1?'':'s'}</small></div>
+        <div class="rep-tile"><span>Items sold</span><strong>${d.units}</strong></div>
+        <div class="rep-tile"><span>Average order</span><strong>${money(d.sales.length ? round2(d.total/d.sales.length) : 0)}</strong></div>
+        ${anyFee ? `<div class="rep-tile"><span>Viyafaari fees</span><strong>${money(d.fees)}</strong></div><div class="rep-tile"><span>You keep</span><strong>${money(round2(d.total-d.fees))}</strong></div>` : ''}
+        <div class="rep-tile soft"><span>Not paid yet</span><strong>${money(d.unpaidTotal)}</strong><small>${d.unpaid.length} order${d.unpaid.length===1?'':'s'}</small></div>
+        <div class="rep-tile soft"><span>Cancelled or declined</span><strong>${d.ended.length}</strong></div>
+      </div>
+      <div class="rep-acts"><button class="btn btn-primary btn-sm" onclick="repDownload()">${lineIcon('file')} Download (Excel)</button><button class="btn btn-outline btn-sm" onclick="repPrint()">${lineIcon('receipt')} Print / Save PDF</button></div>
+      <div class="section"><div class="section-head"><h2>${d.g==='month'?'By month':'By day'}</h2></div>
+        <div class="glass card rep-table">
+          <div class="rep-tr rep-th"><span>${d.g==='month'?'Month':'Day'}</span><span>Orders</span><span>Items</span><span>Sales</span></div>
+          ${showRows.map(x=>`<div class="rep-tr ${x.orders?'':'zero'}"><span>${repRowLabel(d,x)}<i class="rep-bar" style="width:${Math.round(x.total/max*100)}%"></i></span><span>${x.orders}</span><span>${x.units}</span><span>${money(x.total)}</span></div>`).join('')}
+          <div class="rep-tr rep-tot"><span>Total</span><span>${d.sales.length}</span><span>${d.units}</span><span>${money(d.total)}</span></div>
+        </div>
+      </div>
+      ${d.sales.length ? `<div class="section"><div class="section-head"><h2>By type</h2></div>
+        <div class="rep-types">${[['buy_now','Buy now'],['auction','Auctions'],['rental','Rentals']].filter(([k])=>d.byType[k].n).map(([k,l])=>`<div class="rep-tile"><span>${l}</span><strong>${money(d.byType[k].t)}</strong><small>${d.byType[k].n} order${d.byType[k].n===1?'':'s'}</small></div>`).join('')}</div></div>
+      <div class="section"><div class="section-head"><h2>Best sellers</h2></div>
+        <div class="glass card rep-table">
+          <div class="rep-tr rep-th rep-items"><span>Item</span><span>Sold</span><span>Sales</span></div>
+          ${d.top.slice(0,15).map(x=>`<div class="rep-tr rep-items"><span>${escapeAttr(x.name)}</span><span>${x.qty}</span><span>${money(x.total)}</span></div>`).join('')}
+        </div></div>` : `<div class="card rep-empty"><p>No paid orders on these dates.</p></div>`}
+      <p class="muted rep-note">Sales are paid orders, by the day they were ordered (Maldives time). Orders still waiting for payment are under Not paid yet.</p>
+    </div>
+  `);  const pr = document.querySelector('.rep-periods'), act = pr && pr.querySelector('.active');
+  if(pr && act && act.offsetLeft + act.offsetWidth > pr.clientWidth) pr.scrollLeft = act.offsetLeft - 16;
+}
+function repFileName(biz, d){ return `${String(biz.name||'store').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}-sales-${d.from}${d.from===d.to?'':'-to-'+d.to}`; }
+function repDownload(){
+  const biz = currentBiz(); if(!biz) return; const d = repData(biz);
+  const L = [];
+  L.push(['Sales report', biz.name]); L.push(['Dates', repPeriodText(d)]); L.push([]);
+  L.push(['Sales (MVR)', d.total.toFixed(2)]); L.push(['Paid orders', d.sales.length]); L.push(['Items sold', d.units]);
+  if(d.fees > 0){ L.push(['Viyafaari fees (MVR)', d.fees.toFixed(2)]); L.push(['You keep (MVR)', round2(d.total-d.fees).toFixed(2)]); }
+  L.push(['Not paid yet (MVR)', d.unpaidTotal.toFixed(2), d.unpaid.length+' orders']); L.push(['Cancelled or declined', d.ended.length]); L.push([]);
+  L.push([d.g==='month'?'Month':'Day','Orders','Items','Sales (MVR)']);
+  d.rows.forEach(x=>L.push([d.g==='month'?x.k:x.k, x.orders, x.units, x.total.toFixed(2)]));
+  L.push([]); L.push(['Item','Sold','Sales (MVR)']); d.top.forEach(x=>L.push([x.name, x.qty, x.total.toFixed(2)]));
+  L.push([]); L.push(['Date','Time','Order','Customer','Type','Items','Payment','Total (MVR)','Fee (MVR)']);
+  d.sales.slice().sort((a,b)=>a.o.createdAt-b.o.createdAt).forEach(({o,day})=>L.push([day, visitClock(new Date(o.createdAt).toISOString()), orderRef(o), o.customerName||'', {buy_now:'Buy now',auction:'Auction',rental:'Rental'}[repType(o)],
+    repLines(o).map(x=>(Number(x.qty)||1)+'× '+(x.name||'')).join('; '), o.paymentMethod==='swipe'?'Swipe':o.paymentMethod==='transfer'?'Bank transfer':'Cash', Number(o.total||0).toFixed(2), Number(o.platformFeeDue||0).toFixed(2)]));
+  const csv = '\ufeff' + L.map(r=>r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); a.download = repFileName(biz, d)+'.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast('Report downloaded. It opens in Excel or Google Sheets');
+}
+function repPrint(){
+  const biz = currentBiz(); if(!biz) return; const d = repData(biz);
+  const css = `body{font-family:Manrope,system-ui,sans-serif;color:#0B2233;margin:32px;font-size:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:20px 0 6px}
+  .sub{color:#375266;margin:4px 0 16px}.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.t{border:1px solid #D0E0DE;border-radius:10px;padding:8px 10px}.t span{display:block;color:#375266;font-size:10px;text-transform:uppercase;letter-spacing:.06em}.t b{font-size:15px}
+  table{width:100%;border-collapse:collapse}th,td{padding:5px 4px;border-bottom:1px solid #D0E0DE;text-align:left}.r{text-align:right}th{font-size:10px;color:#375266;text-transform:uppercase;letter-spacing:.06em}tr.tot td{font-weight:700;border-top:2px solid #0B2233;border-bottom:none}.note{color:#375266;font-size:10px;margin-top:14px}`;
+  const tile = (l,v)=>`<div class="t"><span>${l}</span><b>${v}</b></div>`;
+  const doc = `<h1>Sales report · ${escapeAttr(biz.name)}</h1><p class="sub">${repPeriodText(d)}</p>
+    <div class="tiles">${tile('Sales', money(d.total))}${tile('Paid orders', d.sales.length)}${tile('Items sold', d.units)}${d.fees>0 ? tile('Viyafaari fees', money(d.fees))+tile('You keep', money(round2(d.total-d.fees))) : ''}${tile('Not paid yet', money(d.unpaidTotal)+' · '+d.unpaid.length)}</div>
+    <h2>${d.g==='month'?'By month':'By day'}</h2><table><tr><th>${d.g==='month'?'Month':'Day'}</th><th class="r">Orders</th><th class="r">Items</th><th class="r">Sales</th></tr>
+    ${d.rows.map(x=>`<tr><td>${repRowLabel(d,x)}</td><td class="r">${x.orders}</td><td class="r">${x.units}</td><td class="r">${money(x.total)}</td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="r">${d.sales.length}</td><td class="r">${d.units}</td><td class="r">${money(d.total)}</td></tr></table>
+    ${d.top.length ? `<h2>Best sellers</h2><table><tr><th>Item</th><th class="r">Sold</th><th class="r">Sales</th></tr>${d.top.slice(0,25).map(x=>`<tr><td>${escapeAttr(x.name)}</td><td class="r">${x.qty}</td><td class="r">${money(x.total)}</td></tr>`).join('')}</table>` : ''}
+    <p class="note">Sales are paid orders, by the day they were ordered (Maldives time). Made with Viyafaari.app on ${repDayName(repDay(Date.now()))}.</p>`;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeAttr(repFileName(biz, d))}</title><style>${css}</style></head><body>${doc}</body></html>`;
+  f.onload = ()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(_){ toast("Couldn't open printing on this device",'bad'); } setTimeout(()=>f.remove(), 60000); };
+  document.body.appendChild(f);
+}
 function renderBizPayouts(biz){
   const mine = DB.orders.filter(o=>o.businessId===biz.id);
   const feeDue = mine.filter(o=>o.platformFeeDue!=null && Number(o.platformFeeDue)>0 && !o.feeSettledAt).sort((a,b)=>b.createdAt-a.createdAt);
@@ -14891,6 +15063,8 @@ function renderBizPayouts(biz){
         <div class="owe-tile ${feeTotal>0?'due':''}"><span>You owe Viyafaari</span><strong>${money(feeTotal)}</strong><small>${feeDue.length} order${feeDue.length===1?'':'s'}</small></div>
         ${showRiders ? `<div class="owe-tile ${riderTotal>0?'due':''}"><span>You owe riders</span><strong>${money(riderTotal)}</strong><small>${riderDue.length} deliver${riderDue.length===1?'y':'ies'}</small></div>` : ''}
       </div>
+
+      <button class="rep-link glass card" onclick="go('bizReport')"><span class="rep-link-ic" aria-hidden="true">${lineIcon('chart')}</span><span><strong>Sales report</strong><small>Your sales by day or month, for any dates. Download or print it</small></span><span aria-hidden="true">›</span></button>
 
       ${billsSectionHTML(biz)}
 
