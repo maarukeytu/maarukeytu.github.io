@@ -84,6 +84,15 @@
 /* Home: what to show, as one drop-down (2026-12-24) */
 .htd{margin:12px 0 6px; position:relative; z-index:2;}
 .htd.open{z-index:90;}
+/* Sold out at checkout (2026-12-24) */
+.so-list{display:flex; flex-direction:column; gap:8px;}
+.so-row{display:flex; align-items:center; gap:10px; padding:8px; border-radius:14px; background:rgba(255,255,255,.7); border:1px solid rgba(10,61,98,.08);}
+.so-thumb{width:52px; height:52px; flex:none; border-radius:10px; overflow:hidden; background:#fff; filter:grayscale(.6); opacity:.8;}
+.so-thumb img, .so-thumb .item-art{width:100%; height:100%; object-fit:cover;}
+.so-txt{flex:1; min-width:0; display:flex; flex-direction:column;}
+.so-txt strong{font-size:.92em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.so-txt small{font-size:.78em;}
+.so-tag{flex:none; font-size:.72em; font-weight:800; color:#B3261E; background:rgba(179,38,30,.1); padding:4px 8px; border-radius:999px;}
 .htd .htd-btn{height:50px; border-radius:16px; padding:0 16px; font-size:1.02em; background:rgba(255,255,255,.82); border:1px solid rgba(255,255,255,.7); box-shadow:0 4px 16px rgba(10,61,98,.10); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);}
 .htd .htd-ic{display:grid; place-items:center; width:30px; height:30px; flex:none; border-radius:10px; background:rgba(15,150,138,.14); color:var(--lagoon-700);}
 .htd .htd-ic svg.li{width:17px; height:17px; color:currentColor;}
@@ -10960,6 +10969,7 @@ function sheetHTML(){
   else if(state.sheet==='makeOffer') body = sheetMakeOffer();
   else if(state.sheet==='sellerComments') body = sheetSellerComments();
   else if(state.sheet==='deliverUnpaid') body = sheetDeliverUnpaid();
+  else if(state.sheet==='cartSoldOut') body = sheetCartSoldOut();
   else if(state.sheet==='unpaidBlock') body = `<h2>Pay first</h2>${unpaidBlockHTML(DB.orders.find(x=>x.id===state.sheetData) || unpaidDeliveredOrder())}`;
   else if(state.sheet==='adminDeleteItems') body = sheetAdminDeleteItems();
   else if(state.sheet==='storeFilter') body = sheetStoreFilter();
@@ -21386,7 +21396,7 @@ function toggleCartSelected(itemId){
   render();
 }
 function cartCheckoutLines(lines){
-  if(state.cartOnly && state.sheet==='checkout') return lines.filter(l=>l.key===state.cartOnly);
+  if(state.cartOnly && (state.sheet==='checkout' || state.sheet==='cartSoldOut' || _soldOutChecking)) return lines.filter(l=>l.key===state.cartOnly);
   return lines.filter(l=>isCartItemSelected(l.key || l.it.id));
 }
 // The check circle next to a store's name in the cart (see renderCustCart()) marks
@@ -21971,8 +21981,89 @@ function goCheckout(onlyKey){
   if(sb && !state.authed){ state.pendingItemAction = {type:'checkout'}; openSheet('signIn', {intent:'checkout'}); return; }
   const owed = unpaidDeliveredOrder();
   if(owed){ openSheet('unpaidBlock', owed.id); return; }
-  openSheet('checkout');
-  applyAutoDeliveryTarget();   // e.g. default address on another island
+  checkoutStockCheck().then(gone=>{
+    if(gone && gone.length){ openSheet('cartSoldOut', gone); return; }
+    openSheet('checkout');
+    applyAutoDeliveryTarget();   // e.g. default address on another island
+  });
+}
+// Sold out before checkout (2026-12-24, the owner's ask): the lines about to be checked out
+// are re-read from the server first. Lines whose item is sold out or no longer listed are
+// shown in the cartSoldOut popup, which moves them to Saved and goes on with the rest; a line
+// asking for more than is left is lowered to what's left.
+let _soldOutBusy = false, _soldOutChecking = false;
+async function checkoutStockCheck(){
+  if(_soldOutBusy) return null;
+  _soldOutChecking = true; try{ return await checkoutStockCheck0(); } finally{ _soldOutChecking = false; }
+}
+async function checkoutStockCheck0(){
+  const lines = cartCheckoutLines(cartLinesFromState()).filter(l=>l.it.listingType!=='service');
+  if(!lines.length) return [];
+  const ids = [...new Set(lines.map(l=>l.it.id))];
+  if(sb){
+    _soldOutBusy = true;
+    try{
+      const { data, error } = await Promise.resolve(sb.from('items').select(ITEM_COLS).in('id', ids));
+      if(!error && data){
+        const got = new Map(data.map(r=>[r.id, r]));
+        ids.forEach(id=>{
+          const k = DB.items.findIndex(i=>i.id===id); if(k<0) return;
+          const r = got.get(id);
+          if(!r){ DB.items[k] = { ...DB.items[k], paused: true, _gone: true }; return; }   // not readable any more: taken down / paused
+          const n = fromDbRow('items', r), o = DB.items[k];
+          if(o.photoPrints!==undefined && n.photoPrints===undefined) n.photoPrints = o.photoPrints;
+          if(o.photoHashes!==undefined && n.photoHashes===undefined) n.photoHashes = o.photoHashes;
+          n._slim = o._slim; DB.items[k] = n;
+        });
+      }
+    } catch(e){ console.warn('stock check failed', e); }
+    finally{ _soldOutBusy = false; }
+  }
+  const gone = [], left = {};
+  cartCheckoutLines(cartLinesFromState()).forEach(l=>{
+    const it = l.it; if(it.listingType==='service') return;
+    if(!isApprovedItem(it) || it._gone || isOutOfStock(it)){ gone.push(l.key); return; }
+    if(it.stock==null) return;
+    const have = left[it.id] ?? it.stock;
+    if(l.qty > have){ if(have<=0){ gone.push(l.key); return; } state.cart[l.key] = have; left[it.id] = 0; _soldOutCut = true; }
+    else left[it.id] = have - l.qty;
+  });
+  return gone;
+}
+let _soldOutCut = false;
+function sheetCartSoldOut(){
+  const keys = Array.isArray(state.sheetData) ? state.sheetData : [];
+  const lines = keys.map(k=>{ const { itemId, opts } = parseCartKey(k); delete opts['@offer']; return { key:k, it: DB.items.find(i=>i.id===itemId), opts, qty: state.cart[k]||0 }; }).filter(l=>l.it);
+  const rest = cartCheckoutLines(cartLinesFromState()).filter(l=>!keys.includes(l.key));
+  const n = lines.length, one = n===1;
+  return `<h2>${one ? 'This item is' : 'These items are'} out of stock</h2>
+    <p class="muted" style="margin:2px 0 12px;">${one ? 'It sold out' : 'They sold out'} or ${one ? 'is' : 'are'} no longer available. We'll move ${one ? 'it' : 'them'} to your Saved items, so you can buy ${one ? 'it' : 'them'} when ${one ? "it's" : "they're"} back.</p>
+    <div class="so-list">${lines.map(l=>{ const biz = DB.businesses.find(b=>b.id===l.it.businessId); const o = Object.entries(l.opts).map(([k,v])=>k+' '+v).join(', ');
+      return `<div class="so-row"><span class="so-thumb">${itemThumbHTML(l.it)}</span><span class="so-txt"><strong>${escapeAttr(l.it.name)}</strong><small class="muted">${escapeAttr([biz?biz.name:'', o].filter(Boolean).join(' · '))}</small></span><span class="so-tag">Sold out</span></div>`; }).join('')}</div>
+    ${_soldOutCut ? `<p class="muted" style="font-size:.85em; margin:10px 0 0;">Some quantities were lowered to what's left in stock.</p>` : ''}
+    <div class="sheet-cta" style="display:flex; flex-direction:column; gap:8px; margin-top:16px;">
+      <button class="btn btn-primary" onclick="cartSoldOutGo()">${rest.length ? `Move to Saved and check out ${rest.length} item${rest.length===1?'':'s'}` : `Move to Saved`}</button>
+      <button class="btn btn-ghost" onclick="_soldOutCut=false; closeSheet(); go('custCart')">Back to cart</button>
+    </div>`;
+}
+async function cartSoldOutGo(){
+  const keys = Array.isArray(state.sheetData) ? state.sheetData : [];
+  const ids = [...new Set(keys.map(k=>parseCartKey(k).itemId))];
+  keys.forEach(k=>{ delete state.cart[k]; if(state.cartSelected) delete state.cartSelected[k]; });
+  const onlyGone = !!(state.cartOnly && keys.includes(state.cartOnly));
+  if(onlyGone) state.cartOnly = null;
+  _soldOutCut = false;
+  const add = ids.filter(id=>!(state.favourites||{})[id]);
+  if(!state.favourites) state.favourites = {}; if(!DB.likeCounts) DB.likeCounts = {};
+  add.forEach(id=>{ const it = DB.items.find(i=>i.id===id); state.favourites[id] = true; if(it) _likePrice[id] = effectivePrice(it); DB.likeCounts[id] = likeCount(id) + 1; });
+  const rest = onlyGone ? [] : cartCheckoutLines(cartLinesFromState());
+  if(rest.length){ toast(`${keys.length} moved to Saved`, 'good'); openSheet('checkout'); applyAutoDeliveryTarget(); }
+  else { closeSheet(); toast(`Moved to Saved. Nothing left to check out`, 'good'); go('custCart'); }
+  if(sb && add.length){
+    _likeBusy++;
+    const { error } = await Promise.resolve(sb.from('item_likes').upsert(add.map(id=>{ const it = DB.items.find(i=>i.id===id); return { user_id: state.customerId, item_id: id, price_at_like: it ? effectivePrice(it) : null }; }))).finally(()=>{ _likeBusy--; });
+    if(error){ console.error('move sold out to saved failed:', error); toast('Could not save to Saved. Try again','bad'); }
+  }
 }
 // Renting is a single-item flow (pick a duration, then pickup/deliver + payment),
 // not a cart-quantity flow like Buy Now - modeled on sheetCheckout/placeOrder, but
@@ -23499,6 +23590,7 @@ async function placeStoreOrder(bizId){
     if(error){
       const m = /checkout_blocked:?\s*([\w-]+)?/.exec(error.message||'');
       if(m){ const owed = (m[1] && DB.orders.find(x=>x.id===m[1])) || unpaidDeliveredOrder(); if(owed){ openSheet('unpaidBlock', owed.id); return; } toast("You haven't paid for a delivered order. Pay it before placing a new one",'bad'); return; }
+      if(/out_of_stock|item_unavailable/.test(error.message||'')){ const gone = await checkoutStockCheck(); if(gone && gone.length){ openSheet('cartSoldOut', gone); return; } }
       const why = orderErrText(error.message);
       toast(why || ('Could not place order: '+error.message), 'bad'); return;
     }
