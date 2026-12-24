@@ -9576,15 +9576,24 @@ async function adminResolveCategoryRequest(reqId, approve){
   if(!req) return;
   const status = approve ? 'approved' : 'dismissed';
   const nowIso = new Date().toISOString();
-  const { error } = await sb.from('category_requests').update({ status, resolved_at: nowIso, resolved_by: state.customerId }).eq('id', reqId);
+  // Approving a name also closes every other pending request for the same name
+  // (two stores, or the same store twice, can suggest it).
+  const key = String(req.categoryName||'').trim().toLowerCase();
+  const reqs = approve ? DB.categoryRequests.filter(r=>r.status==='pending' && String(r.categoryName||'').trim().toLowerCase()===key) : [req];
+  if(!reqs.includes(req)) reqs.push(req);
+  const { error } = await sb.from('category_requests').update({ status, resolved_at: nowIso, resolved_by: state.customerId }).in('id', reqs.map(r=>r.id));
   if(error){ toast('Failed: '+error.message,'bad'); return; }
-  req.status = status; req.resolvedAt = Date.now(); req.resolvedBy = state.customerId;
+  reqs.forEach(r=>{ r.status = status; r.resolvedAt = Date.now(); r.resolvedBy = state.customerId; });
   if(approve){
-    const { error: ccErr } = await sb.from('custom_categories').insert({ name: req.categoryName });
-    if(ccErr){ toast('Marked approved but failed to add the category: '+ccErr.message,'bad'); return; }
-    if(!DB.customCategories.includes(req.categoryName)) DB.customCategories.push(req.categoryName);
-    mergeCustomCategories();
-    await graduateApprovedCategory(req);
+    // Already a category (added earlier, or built in)? Then there's nothing to insert.
+    const known = DB.customCategories.concat(MARKETPLACE_CATEGORIES, typeof SERVICE_CATEGORIES!=='undefined' ? SERVICE_CATEGORIES : []).find(c=>String(c).trim().toLowerCase()===key);
+    if(!known){
+      const { error: ccErr } = await sb.from('custom_categories').insert({ name: req.categoryName });
+      if(ccErr && !(ccErr.code==='23505' || /duplicate key/i.test(ccErr.message||''))){ toast('Marked approved but failed to add the category: '+ccErr.message,'bad'); render(); return; }
+      if(!DB.customCategories.includes(req.categoryName)) DB.customCategories.push(req.categoryName);
+      mergeCustomCategories();
+    }
+    for(const r of reqs){ try{ await graduateApprovedCategory(known && known!==r.categoryName ? Object.assign({}, r, { categoryName: known }) : r); }catch(e){ console.error(e); } }
   }
   toast(approve ? `"${req.categoryName}" added as a category` : 'Dismissed');
   render();
