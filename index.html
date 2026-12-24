@@ -6157,7 +6157,7 @@ async function loadDB(opts){
       cc: selectAll('custom_categories', 'name'), au: selectAll('auction_listings'), d: selectAll('delivery_persons'),
       fr: selectAll('featured_requests'), ha: selectAll('header_ads'),
       o: selectAll('orders'), bk: selectAll('rental_bookings'), bd: selectAll('auction_bids'),
-      cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), chat: loadChats(), lk: loadLikes(), nr: loadNotifReads(), ct: loadCart(),
+      cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), chat: loadChats(), sup: (state.authed && !state.adminMode ? (_supUserTick = Date.now(), loadSupport().then(()=>{ if(supportNotifications().length) render(); })) : null), lk: loadLikes(), nr: loadNotifReads(), ct: loadCart(),
     };
     Object.values(q).forEach(pr=>Promise.resolve(pr).catch(()=>{}));   // no unhandled rejections while stage 1 runs
     // Promise.all only rejects on a thrown/network-level failure - a query that
@@ -7011,6 +7011,7 @@ async function refreshLiveListings(){
       const typing = document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
       if(ch && !state.sheet && !typing && ['custHome','custStore','custItem','custFavourites'].includes(state.screen)) render();
     });
+    loadMySupportSoon();
     if(state.authed && !(_chat.open && !_chat.min)) loadChats().then(ch=>{
       if(!ch) return;
       chatDockRender();
@@ -9254,6 +9255,7 @@ function adminStoreView(){
       <div style="flex:1; min-width:0;"><h3 class="adm-name">${escapeAttr(b.name)}</h3><p class="muted" style="font-size:.84em;">${escapeAttr(b.ownerName||'')}${b.phone?` · ${escapeAttr(b.phone)}`:''} · ${escapeAttr(bizIsland(b))}</p></div>
     </div>
     ${b.phone ? contactHTML(b.phone, b.name) : ''}
+    ${adminMsgStoreBtnHTML(b)}
     <div class="adm-counts">
       <div><strong>${all.length}</strong><span>of ${storeItemLimit(b)}</span></div>
       <div><strong>${count('live')}</strong><span>Live</span></div>
@@ -10945,6 +10947,7 @@ function sheetHTML(){
   else if(state.sheet==='writeReview') body = sheetWriteReview();
   else if(state.sheet==='share') body = sheetShare();
   else if(state.sheet==='supportNew') body = sheetSupportNew();
+  else if(state.sheet==='adminMsgStore') body = sheetAdminMsgStore();
   else if(state.sheet==='supportTicket') body = sheetSupportTicket();
   else if(state.sheet==='bulkEdit') body = sheetBulkEdit();
   else if(state.sheet==='uploadSlip') body = sheetUploadSlip();
@@ -11400,6 +11403,72 @@ async function submitTicket(){
   }
   toast('Sent. Support will reply here');
   openTicket(id);
+}
+// Super Admin messages a store through Live support (2026-12-24, the owner's ask).
+// One conversation per store stays open: the button opens it again until it's closed.
+function adminStoreTickets(bizId){ return _support.tickets.filter(t=>t.businessId===bizId && t.role==='business'); }
+function adminMsgStoreBtnHTML(b){
+  const open = adminStoreTickets(b.id).filter(t=>t.status!=='closed').sort((x,y)=>y.updatedAt-x.updatedAt)[0];
+  return `<div class="row adm-msg-row" style="gap:8px; margin:10px 0 2px; flex-wrap:wrap;">
+    <button class="btn btn-primary btn-sm" onclick="adminMsgStore('${b.id}')">${lineIcon('chat')} ${open ? 'Open the conversation' : 'Message this store'}</button>
+    ${open ? `<span class="muted" style="font-size:.8em; align-self:center;">${escapeAttr(open.subject)} · ${open.status==='answered' ? 'Waiting for the store' : 'The store replied'}</span>` : `<span class="muted" style="font-size:.8em; align-self:center;">Goes to the store's Live support</span>`}
+  </div>`;
+}
+async function adminMsgStore(bizId){
+  if(!_support.loaded) await loadSupport();
+  const open = adminStoreTickets(bizId).filter(t=>t.status!=='closed').sort((x,y)=>y.updatedAt-x.updatedAt)[0];
+  if(open){ openTicket(open.id); return; }
+  openSheet('adminMsgStore', bizId);
+}
+function sheetAdminMsgStore(){
+  const b = DB.businesses.find(x=>x.id===state.sheetData);
+  if(!b) return `<h2>Message a store</h2><p class="muted">Store not found.</p>`;
+  return `<h2>Message ${escapeAttr(b.name)}</h2>
+  <p class="muted" style="font-size:.86em; margin:-4px 0 12px;">It opens in the store's Live support as a message from Viyafaari support, with a notification. They can reply there.</p>
+  <div class="field"><label for="am_subject">Subject</label><input id="am_subject" maxlength="120" placeholder="e.g. About your item photos"></div>
+  <div class="field"><label for="am_body">Message</label><textarea id="am_body" rows="5" maxlength="4000" placeholder="Write to the store"></textarea></div>
+  <button class="btn btn-primary" id="amSend" onclick="submitAdminMsgStore('${b.id}')">Send to the store</button>`;
+}
+let _amSending = false;
+async function submitAdminMsgStore(bizId){
+  if(_amSending) return;
+  const subject = val('am_subject').trim(), body = val('am_body').trim();
+  if(!subject){ fieldErr('am_subject','Add a subject'); return; }
+  if(!body){ fieldErr('am_body','Write a message'); return; }
+  _amSending = true;
+  try{
+    let id;
+    if(sb){
+      const { data, error } = await sb.rpc('admin_message_store', { p_business_id: bizId, p_subject: subject, p_body: body });
+      if(error){ const m = String(error.message||'');
+        toast(/admin_message_store|function/.test(m) && /not find|does not exist/.test(m) ? 'Messaging stores is not switched on yet' : /store_has_no_owner/.test(m) ? 'This store has no owner account' : 'Could not send: '+m, 'bad'); return; }
+      id = data; await loadSupport();
+    } else {
+      const b = DB.businesses.find(x=>x.id===bizId) || {};
+      id = uid('tk');
+      _support.tickets.unshift(supRow({ id, user_id: b.ownerId||'demo', role:'business', business_id: bizId, topic:'other', subject, status:'answered', created_at:new Date().toISOString(), updated_at:new Date().toISOString() }));
+      _support.msgs[id] = [supMsgRow({ id: uid('sm'), ticket_id:id, sender_id:'admin', from_admin:true, body, created_at:new Date().toISOString() })];
+      _support.loaded = true;
+    }
+    toast('Sent to the store');
+    openTicket(id);
+  } finally { _amSending = false; }
+}
+// Stores (and everyone else) see new support messages in the bell and the pop-down banner.
+function supportNotifications(){
+  if(isAdminView()) return [];
+  return _support.tickets.filter(t=>t.userId===state.customerId && t.status==='answered').map(t=>({
+    id:'sup:'+t.id, icon:'🎧', kind:'support', tag:'Live support',
+    text:`Viyafaari support: “${escapeAttr(t.subject)}”`, ts:t.updatedAt, upd:t.updatedAt }));
+}
+let _supUserTick = 0;
+function loadMySupportSoon(force){
+  if(!sb || !state.authed || !state.customerId || state.adminMode) return;
+  if(!force && Date.now() - _supUserTick < 60000) return;
+  _supUserTick = Date.now();
+  const sig = () => _support.tickets.map(t=>t.id+t.status+t.updatedAt).join();
+  const before = sig();
+  loadSupport().then(()=>{ if(sig()!==before && !(document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName))) render(); });
 }
 async function attachmentHTML(att){
   if(!att) return '';
@@ -18170,6 +18239,7 @@ function customerNotifications(){
     const biz = DB.businesses.find(b=>b.id===i.businessId);
     notifs.push({ id:'fol_'+i.id, itemId:i.id, icon:'🏪', text:`New from ${escapeAttr(biz ? biz.name : 'a store you follow')}: “${escapeAttr(i.name)}”`, ts:itemAddedAt(i) });
   });
+  supportNotifications().forEach(n=>notifs.push(n));
   return notifs.sort((a,b)=>b.ts-a.ts).slice(0,8);
 }
 // Closing the dropdown (any way - re-tapping the bell, tapping a
@@ -18184,7 +18254,7 @@ function customerNotifications(){
 // read" is pressed. The key includes the text, so an order's new status is a
 // new notification. Remembered per person on this device (mx_notif_seen_<uid>,
 // a convenience only: nothing else depends on it).
-function notifKey(n){ return n.id+'|'+n.text; }
+function notifKey(n){ return n.id+'|'+n.text+(n.upd ? '|'+n.upd : ''); }
 let _notifSeenFor = null;
 function notifSeenMap(){
   const who = state.customerId || 'guest';
@@ -18245,7 +18315,7 @@ function toggleNotifDropdown(){
   render();
 }
 function toggleNotifClosedSection(){ state.notifClosedOpen = !state.notifClosedOpen; render(); }
-function openNotif(orderId, itemId){ closeNotifDropdown(); const m2 = /^auc2_(.+)_\d+$/.exec(orderId); if(m2){ openSheet('secondChance', m2[1]); return; } if(itemId && DB.items.some(i=>i.id===itemId)) openItemDetail(itemId); else go('custOrders'); }
+function openNotif(orderId, itemId){ closeNotifDropdown(); if(/^sup:/.test(orderId||'')){ openTicket(orderId.slice(4)); return; } const m2 = /^auc2_(.+)_\d+$/.exec(orderId); if(m2){ openSheet('secondChance', m2[1]); return; } if(itemId && DB.items.some(i=>i.id===itemId)) openItemDetail(itemId); else go('custOrders'); }
 function notifRowHTML(n, fresh){
   const i = _notifShown.push(n) - 1;
   return `
