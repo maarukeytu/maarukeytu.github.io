@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <script>
   // iPhone/iPad zoom in when a form box with text under 16px is tapped. Telling
@@ -110,11 +112,11 @@
      this loads the genuine supabase-js library so SUPABASE_URL/ANON_KEY
      below (already pointing at the real Maldexpress project) actually work
      once this file is hosted anywhere outside that sandbox, e.g. GitHub Pages. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
 <!-- Firebase Auth handles accounts (sign-up, email verification, sign-in);
      Supabase stores the data and checks the Firebase login on every request. -->
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js" integrity="sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js" integrity="sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj" crossorigin="anonymous"></script>
 <style>
   /* "Bright lagoon": a Maldivian island in full daylight. Warm white-sand
      ground, clean white cards with soft shadows, a turquoise lagoon for what's
@@ -4457,8 +4459,33 @@ const fbAuth = (SB_CONFIGURED && !FB_LIB_MISSING) ? window.firebase.initializeAp
 // from this Firebase project with a verified email, so an unverified
 // account acts as a signed-out visitor. With accessToken set, sb.auth.* is
 // unavailable; all account actions go through fbAuth instead.
+// XSS guard (2026-12-25 security audit): every answer from the database goes through
+// here, and any "<" that could start an HTML tag in a text value (a store, item or customer
+// name, a note, a chat message...) becomes a look-alike "‹". The app writes most screens
+// as HTML strings, so this keeps text typed by one person from ever running as code in
+// another person's browser (the admin's above all), even on a screen that forgot escapeAttr.
+function cleanDbText(v){
+  if(typeof v === 'string') return v.indexOf('<') < 0 ? v : v.replace(/<(?=[a-zA-Z\/!?])/g, '\u2039');
+  if(Array.isArray(v)){ for(let k=0;k<v.length;k++) v[k] = cleanDbText(v[k]); return v; }
+  if(v && typeof v === 'object'){ for(const k in v) v[k] = cleanDbText(v[k]); return v; }
+  return v;
+}
+async function safeDbFetch(input, init){
+  const res = await fetch(input, init);
+  try{
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if(url.indexOf('/rest/v1/') < 0) return res;
+    if(!/json/i.test(res.headers.get('content-type')||'')) return res;
+    const txt = await res.text();
+    if(txt.indexOf('<') < 0) return new Response(txt, { status:res.status, statusText:res.statusText, headers:res.headers });
+    let out = txt;
+    try{ out = JSON.stringify(cleanDbText(JSON.parse(txt))); }catch(e){}
+    return new Response(out, { status:res.status, statusText:res.statusText, headers:res.headers });
+  }catch(e){ return res; }
+}
 const sb = (SB_CONFIGURED && !SB_LIB_MISSING)
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { fetch: safeDbFetch },
       accessToken: async () => {
         const u = fbAuth && fbAuth.currentUser;
         return u && u.emailVerified ? await u.getIdToken() : null;
@@ -6362,6 +6389,7 @@ function contactHTML(phone, who){
   if(digits.length < 7) return '';
   const local = digits.length===7 ? digits : digits.replace(/^960/,'');
   const intl = '960'+local;
+  who = escapeAttr(String(who==null?'':who).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
   return `
   <div class="contact-row" onclick="event.stopPropagation()">
     <span class="muted">${who} · <a href="tel:+${intl}">${local}</a></span>

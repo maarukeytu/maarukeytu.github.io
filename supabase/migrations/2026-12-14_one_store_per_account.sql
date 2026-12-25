@@ -1,5 +1,5 @@
 -- One store per account (2026-12-14, the owner's ask: "Each mobile number and
--- email can create 1 store, except my ahmedbassam35@gmail.com user").
+-- email can create 1 store, except my own account").
 -- Accounts are already one per mobile number and one per email, so this is one
 -- live store (kind 'store', not deleted) per owner. Personal seller profiles
 -- don't count. Accounts in store_limit_exempt may have more (the owner's).
@@ -13,7 +13,7 @@ alter table public.store_limit_exempt enable row level security;   -- no policie
 revoke all on public.store_limit_exempt from anon, authenticated;
 
 insert into public.store_limit_exempt(user_id)
-  select user_id from public.user_profiles where lower(email) = 'ahmedbassam35@gmail.com'
+  select user_id from public.user_profiles where lower(email) = lower('owner@example.com')   -- the owner's email (kept out of the repo; already applied live)
   on conflict do nothing;
 
 -- Can the signed-in person open a(nother) store?

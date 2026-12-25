@@ -1,0 +1,9 @@
+# GitHub Pages (Jekyll): keep project notes, database scripts and tools off the
+# website. The repository itself is public, so these are still visible on GitHub.
+exclude:
+  - CLAUDE.md
+  - README.md
+  - docs/
+  - supabase/
+  - tools/
+  - .github/
