@@ -6163,9 +6163,9 @@ async function decryptOrderRow(order, dbRow){
 }
 
 function toDbRow(part, o){
-  if(part==='businesses') return { id:o.id, owner_id:o.ownerId, name:o.name, owner_name:o.ownerName, phone:o.phone, account_number:o.accountNumber, account_name:o.accountName, tier:o.tier, join_date:new Date(o.joinDate).toISOString(), paid_at:o.paidAt?new Date(o.paidAt).toISOString():null, category:o.category, category_other_name:o.categoryOtherName||null, rating:o.rating!=null?o.rating:null, address:o.address||null, island:o.island||null, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, ...(o.storefront?{storefront:o.storefront}:{}), ...(o.logoUrl!==undefined?{logo_url:o.logoUrl||null}:{}), ...(o.kind?{kind:o.kind}:{}) };
+  if(part==='businesses') return { id:o.id, owner_id:o.ownerId, name:o.name, owner_name:o.ownerName, phone:o.phone, account_number:o.accountNumber, account_name:o.accountName, lat:o.lat===undefined?undefined:(o.lat!=null?o.lat:null), lng:o.lng===undefined?undefined:(o.lng!=null?o.lng:null), tier:o.tier, join_date:new Date(o.joinDate).toISOString(), paid_at:o.paidAt?new Date(o.paidAt).toISOString():null, category:o.category, category_other_name:o.categoryOtherName||null, rating:o.rating!=null?o.rating:null, address:o.address||null, island:o.island||null, ...(o.storefront?{storefront:o.storefront}:{}), ...(o.logoUrl!==undefined?{logo_url:o.logoUrl||null}:{}), ...(o.kind?{kind:o.kind}:{}) };
   if(part==='items') return { id:o.id, business_id:o.businessId, name:o.name, price:o.price, stock:o.stock, category:o.category, category_other_name:o.categoryOtherName||null, image_url:o.imageUrl||null, listing_type:o.listingType||'buy_now', free_delivery:o.freeDelivery!==false, extra_delivery_fee:o.extraDeliveryFee||0, discount_percent:o.discountPercent||0, rental_deposit:o.rentalDeposit||0, rental_fulfillment:o.rentalFulfillment||'deliver', pickup_location:o.pickupLocation||null, rental_availability:o.rentalAvailability||'now', available_from:o.availableFrom||null, description:o.description||null, rental_rate_period:o.rentalRatePeriod||'day' , lease_months:o.leaseMonths||null, advance_months:o.leaseMonths?(o.advanceMonths||null):null, options: (o.options && Object.keys(o.options).length) ? o.options : null, images: (o.images && o.images.length) ? o.images.slice(0,5) : null, paused: !!o.paused , ...(o.photoPrints === undefined ? {} : { photo_prints: (o.photoPrints && o.photoPrints.some(Boolean)) ? o.photoPrints.map(x=>x||null) : null }), ...(o.photoHashes && o.photoHashes.some(Boolean) ? { photo_hashes: o.photoHashes.map(x=>x||null) } : {}), ...(o.condition!==undefined ? { condition: o.condition||null } : {}), ...(o.offersEnabled!==undefined ? { offers_enabled: !!o.offersEnabled } : {}), ...(o.discountUntil!==undefined ? { discount_until: o.discountUntil ? new Date(o.discountUntil).toISOString() : null } : {}), ...(o.listingType==='service' ? { service_unit: o.serviceUnit||null, service_from: !!o.serviceFrom, service_where: (o.serviceWhere||[]).join(',')||null, service_booking: o.serviceBooking!==false } : {}) };
-  if(part==='delivery') return { id:o.id, user_id:o.userId, name:o.name, phone:o.phone, island:o.island||null, online:!!o.online, lat:o.lat!=null?o.lat:null, lng:o.lng!=null?o.lng:null, location_updated_at:o.locationUpdatedAt?new Date(o.locationUpdatedAt).toISOString():null };
+  if(part==='delivery') return { id:o.id, user_id:o.userId, name:o.name, island:o.island||null, online:!!o.online, phone:o.phone, lat:o.lat===undefined?undefined:(o.lat!=null?o.lat:null), lng:o.lng===undefined?undefined:(o.lng!=null?o.lng:null), location_updated_at:o.locationUpdatedAt===undefined?undefined:(o.locationUpdatedAt?new Date(o.locationUpdatedAt).toISOString():null) };
   if(part==='orders') return { id:o.id, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone, items:o.items, items_total:o.itemsTotal, delivery_fee:o.deliveryFee, extra_delivery_fee:o.extraDeliveryFee||0, total:o.total, zone:o.zone, delivery_person_id:o.deliveryPersonId, delivery_person_name:o.deliveryPersonName, payment_method:o.paymentMethod, payment_status:o.paymentStatus, status:o.status, slip_url:o.slipDataUrl, created_at:new Date(o.createdAt).toISOString(), delivery_type:o.deliveryType||'zone', delivery_partner_payout:o.deliveryPartnerPayout!=null?o.deliveryPartnerPayout:null, payout_status:o.payoutStatus||null, delivery_target_type:o.deliveryTargetType||'person', receiver_name:o.receiverName||null, receiver_phone:o.receiverPhone||null, receiver_address:o.receiverAddress||null, boat_departure_at:o.boatDepartureAt?new Date(o.boatDepartureAt).toISOString():null, rental_item_id:o.rentalItemId||null, rental_days:o.rentalDays||null, rental_fulfillment:o.rentalFulfillment||null, pickup_location:o.pickupLocation||null, needs_delivery_partner:!!o.needsDeliveryPartner, rental_payout_timing:o.rentalPayoutTiming||null, rental_fee_amount:o.rentalFeeAmount||null, rental_fee_timing:o.rentalFeeTiming||null, rental_returned_at:o.rentalReturnedAt?new Date(o.rentalReturnedAt).toISOString():null, rental_return_fee_status:o.rentalReturnFeeStatus||null, origin_island:o.originIsland||null, dest_island:o.destIsland||null, route:o.route||null, ...(o.leaseMonths ? { lease_months:o.leaseMonths, lease_start:o.leaseStart||null } : {}), ...(o.serviceNote || o.serviceAt ? { service_note:o.serviceNote||null, service_at:o.serviceAt?new Date(o.serviceAt).toISOString():null } : {}) };
   if(part==='auctions') return { id:o.id, item_id:o.itemId, business_id:o.businessId, starting_price:o.startingPrice, bid_increment:o.bidIncrement, start_time:new Date(o.startTime).toISOString(), end_time:new Date(o.endTime).toISOString(), current_highest_bid:o.currentHighestBid, current_highest_bidder:o.currentHighestBidder, bid_count:o.bidCount||0, status:o.status, order_id:o.orderId||null, ...(o.payHours ? { pay_hours:o.payHours } : {}), ...(o.buyNowPrice ? { buy_now_price:o.buyNowPrice } : {}), ...(o.returnItemId ? { return_item_id:o.returnItemId, return_opts:o.returnOpts||null } : {}) };
   if(part==='bookings') return { id:o.id, item_id:o.itemId, item_name:o.itemName, business_id:o.businessId, business_name:o.businessName, customer_id:o.customerId||null, customer_email:o.customerEmail||null, customer_name:o.customerName, customer_phone:o.customerPhone||'', requested_date:o.requestedDate, days:o.days||1, note:o.note||null, status:o.status||'pending', booking_charge:o.bookingCharge!=null?o.bookingCharge:null, charge_status:o.chargeStatus||null, created_at:new Date(o.createdAt).toISOString(), decided_at:o.decidedAt?new Date(o.decidedAt).toISOString():null };
@@ -6174,7 +6174,7 @@ function toDbRow(part, o){
   if(part==='addresses') return { id:o.id, customer_id:o.customerId, category:o.category, name:o.name||null, phone:o.phone||null, address:o.address||null, zone:o.zone||null, island:o.island||null, harbour:o.harbour||null, is_default:!!o.isDefault, created_at:new Date(o.createdAt).toISOString() };
 }
 function fromDbRow(part, r){
-  if(part==='businesses') return { id:r.id, ownerId:r.owner_id, name:r.name, ownerName:r.owner_name, phone:r.phone, accountNumber:r.account_number, accountName:r.account_name, tier:r.tier, joinDate:new Date(r.join_date).getTime(), paidAt:r.paid_at?new Date(r.paid_at).getTime():null, category:r.category, categoryOtherName:r.category_other_name||'', rating:r.rating!=null?Number(r.rating):null, address:r.address||'', island:r.island||null, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, storefront:r.storefront||null, logoUrl:r.logo_url||null, itemLimit:r.item_limit!=null?Number(r.item_limit):null, kind:r.kind||undefined, extensionUntil:r.extension_until?new Date(r.extension_until).getTime():null, itemsHeldAt:r.items_held_at?new Date(r.items_held_at).getTime():null, lastAuctionAt:r.last_auction_at?new Date(r.last_auction_at).getTime():null };
+  if(part==='businesses') return { id:r.id, ownerId:r.owner_id, name:r.name, ownerName:r.owner_name, phone:r.phone, accountNumber:r.account_number, accountName:r.account_name, tier:r.tier, joinDate:new Date(r.join_date).getTime(), paidAt:r.paid_at?new Date(r.paid_at).getTime():null, category:r.category, categoryOtherName:r.category_other_name||'', rating:r.rating!=null?Number(r.rating):null, address:r.address||'', island:r.island||null, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, storefront:r.storefront||null, logoUrl:r.logo_url||null, itemLimit:r.item_limit!=null?Number(r.item_limit):null, kind:r.kind||undefined, extensionUntil:r.extension_until?new Date(r.extension_until).getTime():null, itemsHeldAt:r.items_held_at?new Date(r.items_held_at).getTime():null, lastAuctionAt:r.last_auction_at?new Date(r.last_auction_at).getTime():null, hasBank:r.has_bank };
   if(part==='items') return { id:r.id, businessId:r.business_id, name:r.name, price:Number(r.price), stock:r.stock, category:r.category, categoryOtherName:r.category_other_name||'', imageUrl:r.image_url||null, listingType:r.listing_type||'buy_now', freeDelivery:r.free_delivery!==false, extraDeliveryFee:Number(r.extra_delivery_fee||0), discountPercent:Number(r.discount_percent||0), rentalDeposit:Number(r.rental_deposit||0), rentalFulfillment:r.rental_fulfillment||'deliver', pickupLocation:r.pickup_location||'', rentalAvailability:r.rental_availability||'now', availableFrom:r.available_from||'', description:r.description||'', rentalRatePeriod:r.rental_rate_period||'day' , leaseMonths:r.lease_months?Number(r.lease_months):null, advanceMonths:r.advance_months?Number(r.advance_months):null, approvalStatus:r.approval_status||'approved', approvalNote:r.approval_note||'', submittedAt:r.submitted_at?new Date(r.submitted_at).getTime():null, featuredUntil:r.featured_until?new Date(r.featured_until).getTime():null, featuredSource:r.featured_source||null , options: parseOptions(r.options), images: Array.isArray(r.images) ? r.images.filter(Boolean).slice(0,5) : (r.image_url ? [r.image_url] : []), paused: !!r.paused , heldAt: r.held_at ? new Date(r.held_at).getTime() : null, createdAt: r.created_at ? new Date(r.created_at).getTime() : null, photoPrints: !('photo_prints' in r) ? undefined : Array.isArray(r.photo_prints) ? r.photo_prints : null, photoHashes: !('photo_hashes' in r) ? undefined : Array.isArray(r.photo_hashes) ? r.photo_hashes : null, condition: !('condition' in r) ? undefined : (r.condition||null), offersEnabled: !('offers_enabled' in r) ? undefined : !!r.offers_enabled, discountUntil: !('discount_until' in r) ? undefined : (r.discount_until ? new Date(r.discount_until).getTime() : null), photoDueAt: r.photo_due_at ? new Date(r.photo_due_at).getTime() : null, serviceUnit: r.service_unit||null, serviceFrom: !!r.service_from, serviceWhere: r.service_where ? String(r.service_where).split(',').filter(Boolean) : [], serviceBooking: r.service_booking!==false };
   if(part==='delivery') return { id:r.id, userId:r.user_id, name:r.name, phone:r.phone, island:r.island||null, online:!!r.online, lat:r.lat!=null?Number(r.lat):null, lng:r.lng!=null?Number(r.lng):null, locationUpdatedAt:r.location_updated_at?new Date(r.location_updated_at).getTime():null };
   if(part==='orders') return { id:r.id, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone, items:r.items, itemsTotal:Number(r.items_total), deliveryFee:Number(r.delivery_fee), extraDeliveryFee:Number(r.extra_delivery_fee||0), total:Number(r.total), zone:r.zone, deliveryPersonId:r.delivery_person_id, deliveryPersonName:r.delivery_person_name, paymentMethod:r.payment_method, paymentStatus:r.payment_status, status:r.status, slipDataUrl:r.slip_url, createdAt:new Date(r.created_at).getTime(), deliveryType:r.delivery_type||'zone', deliveryPartnerPayout:r.delivery_partner_payout!=null?Number(r.delivery_partner_payout):Number(r.delivery_fee), payoutStatus:r.payout_status||null, deliveryTargetType:r.delivery_target_type||'person', receiverName:r.receiver_name||null, receiverPhone:r.receiver_phone||null, receiverAddress:r.receiver_address||null, boatDepartureAt:r.boat_departure_at?new Date(r.boat_departure_at).getTime():null, rentalItemId:r.rental_item_id||null, rentalDays:r.rental_days||null, leaseMonths:r.lease_months?Number(r.lease_months):null, leaseStart:r.lease_start||null, rentalFulfillment:r.rental_fulfillment||null, pickupLocation:r.pickup_location||null, needsDeliveryPartner:!!r.needs_delivery_partner, rentalPayoutTiming:r.rental_payout_timing||null, readyForPickup:!!r.ready_for_pickup, selfDelivery:!!r.self_delivery, handoffPhotoUrl:r.handoff_photo_url||null, rentalFeeAmount:r.rental_fee_amount!=null?Number(r.rental_fee_amount):null, rentalFeeTiming:r.rental_fee_timing||null, rentalReturnedAt:r.rental_returned_at?new Date(r.rental_returned_at).getTime():null, rentalReturnFeeStatus:r.rental_return_fee_status||null, pendingRiderId:r.pending_rider_id||null, discountAmount:Number(r.discount_amount||0), slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null,
@@ -6209,14 +6209,15 @@ async function loadDB(opts){
     // Requests are sent in the order written here, and a browser runs only a
     // few at a time per server, so what the first screen needs goes first and
     // the whole catalogue (i) after it.
+    loadBizPrivate();
     const q = {
       // Query builders run each time something awaits them, so turn them into
       // one real promise here; otherwise the request is sent twice.
       sample: Promise.resolve(sb.rpc('home_sample', { p_per: 20 }).select(ITEM_COLS)),
-      b: selectAll('businesses'),
+      b: selectBiz(),
       ps: Promise.resolve(sb.from('platform_settings').select('*').eq('id',1).maybeSingle()),
       sales: loadItemSales(), likes: loadLikeCounts(), fol: loadFollowerCounts(), swipe: SWIPE_ON ? Promise.resolve(sb.rpc('swipe_connected_business_ids')) : Promise.resolve({ data: [], error: null }),
-      cc: selectAll('custom_categories', 'name'), au: selectAll('auction_listings'), d: selectAll('delivery_persons'),
+      cc: selectAll('custom_categories', 'name'), au: selectAll('auction_listings'), d: selectAll('delivery_persons', 'id', { cols: DEL_COLS }),
       fr: selectAll('featured_requests'), ha: selectAll('header_ads'),
       o: selectAll('orders'), bk: selectAll('rental_bookings'), bd: selectAll('auction_bids'),
       cr: selectAll('category_requests'), ad: selectAll('customer_addresses'), banks: loadRiderBanks(), bills: loadStoreBills(), cm: loadMyComments(), chat: loadChats(), sup: (state.authed && !state.adminMode ? (_supUserTick = Date.now(), loadSupport().then(()=>{ if(supportNotifications().length) render(); })) : null), lk: loadLikes(), nr: loadNotifReads(), ct: loadCart(),
@@ -6331,7 +6332,16 @@ async function saveDB(part, only){
     // browsing), but the owner-only RLS check on writes rejects the entire
     // upsert if the batch includes even one row this session doesn't own.
     const rows = (only || DB[part]).map(o=>toDbRow(part,o));
-    const { error } = await sb.from(TABLES[part]).upsert(rows);
+    let error = null;
+    if(part === 'businesses' || part === 'delivery'){
+      // Private columns can't be read back (2026-12-25), so an upsert is refused:
+      // update the row, and insert it only when there was nothing to update.
+      for(const row of rows){
+        const up = await sb.from(TABLES[part]).update(row).eq('id', row.id).select('id');
+        if(up.error){ error = up.error; break; }
+        if(!up.data || !up.data.length){ const ins = await sb.from(TABLES[part]).insert(row); if(ins.error){ error = ins.error; break; } }
+      }
+    } else ({ error } = await sb.from(TABLES[part]).upsert(rows));
     if(error){ console.error(error); toast(/item_limit_reached/.test(error.message) ? `Your store has reached the ${storeItemLimit(currentBiz())}-item limit` : /photo_in_use/.test(error.message) ? `A photo is already used for “${(error.message.split('photo_in_use:')[1]||'another item').trim()}”. Each item needs its own photo` : /store_bank_required/.test(error.message) ? 'Add your store bank account in Settings first' : /auction_fee_unpaid/.test(error.message) ? 'Pay the 5% auction fee to Viyafaari first' : /one_store_only/.test(error.message) ? 'Each account can have one store. To open a new one, delete your current store in its Settings first' : /personal_auction_monthly/.test(error.message) ? `You can list ${PERSONAL_AUCTIONS_PER_MONTH} auction a month. Your next one can go up from ${nextAuctionDate()}` : 'Save failed: '+error.message, 'bad'); return false; }
     return true;
   }catch(e){ console.error(e); toast('Save failed — check connection', 'bad'); return false; }
@@ -6445,7 +6455,7 @@ function swipeOrderNeedsPayment(o){ return o && o.paymentMethod==='swipe' && o.p
 // first, and it goes to a rider only once it's paid.
 function isBuyNowOrder(o){ return o && !o.rentalItemId && !DB.auctions.some(a=>a.orderId===o.id); }
 function buyNowNeedsPayment(o){ return swipeOrderNeedsPayment(o) || (o && o.paymentMethod==='transfer' && isBuyNowOrder(o) && o.paymentStatus!=='paid' && o.paymentStatus!=='settled'); }
-function bizHasBankAccount(biz){ return !!(biz && String(biz.accountNumber||'').trim()); }
+function bizHasBankAccount(biz){ return !!(biz && (String(biz.accountNumber||'').trim() || (biz._priv===false && biz.hasBank))); }
 // Swipe is offered only once the admin has switched it on (Admin -> Settings,
 // after the Swipe server keys are added) and the store has connected it.
 function swipeLive(){ return SWIPE_ON && (SWIPE_PREVIEW || !!(DB.settings && DB.settings.swipeEnabled)); }
@@ -7035,6 +7045,73 @@ const _slimKey = r => [r.name, r.image_url, r.price, r.stock, r.discount_percent
 // first live check doesn't see the whole catalogue as changed.
 const _fromDbRowBase = fromDbRow;
 fromDbRow = function(part, r){ const x = _fromDbRowBase(part, r); if(part === 'items' && x && r) x._slim = _slimKey(r); return x; };
+// Private store / rider details (2026-12-25, security audit): phone, owner name,
+// bank account and map point aren't in the public rows any more. business_private()
+// / delivery_private() give them to the owner, the admin and people with an order
+// there; they're kept here and put back onto every freshly loaded row.
+const BIZ_COLS = 'id,owner_id,name,tier,join_date,paid_at,category,category_other_name,rating,address,island,storefront,item_limit,logo_url,kind,extension_until,items_held_at,last_auction_at,deleted_at';
+const DEL_COLS = 'id,user_id,name,island,online';
+const _bizPriv = new Map(), _delPriv = new Map();
+let _noHasBank = false, _privAt = 0, _privBusy = null, _privFor = null;
+async function selectBiz(){
+  if(!_noHasBank){
+    const r = await selectAll('businesses', 'id', { cols: BIZ_COLS + ',has_bank' });
+    if(!r.error || !/has_bank/.test((r.error && r.error.message) || '')) return r;
+    _noHasBank = true;
+  }
+  return selectAll('businesses', 'id', { cols: BIZ_COLS });
+}
+const _bizPrivApply = (x, p)=>{ x.ownerName = p.owner_name || ''; x.phone = p.phone || ''; x.accountName = p.account_name || ''; x.accountNumber = p.account_number || ''; x.lat = p.lat!=null ? Number(p.lat) : null; x.lng = p.lng!=null ? Number(p.lng) : null; x._priv = true; };
+const _delPrivApply = (x, p)=>{ x.phone = p.phone || ''; x.lat = p.lat!=null ? Number(p.lat) : null; x.lng = p.lng!=null ? Number(p.lng) : null; x.locationUpdatedAt = p.location_updated_at ? new Date(p.location_updated_at).getTime() : null; x._priv = true; };
+{
+  const _fdr = fromDbRow;
+  fromDbRow = function(part, r){
+    const x = _fdr(part, r);
+    if(x && r && (part === 'businesses' || part === 'delivery')){
+      const p = (part === 'businesses' ? _bizPriv : _delPriv).get(x.id);
+      if(p) (part === 'businesses' ? _bizPrivApply : _delPrivApply)(x, p);
+      else if(r.phone === undefined){   // not ours to see (or not loaded yet): left out of saves
+        x._priv = false; x.phone = undefined; x.lat = undefined; x.lng = undefined;
+        if(part === 'businesses'){ x.ownerName = undefined; x.accountName = undefined; x.accountNumber = undefined; }
+        else x.locationUpdatedAt = undefined;
+      }
+    }
+    return x;
+  };
+}
+async function loadBizPrivate(){
+  if(!sb) return;
+  if(_privBusy) return _privBusy;
+  _privAt = Date.now(); _privFor = state.customerId || null;
+  _privBusy = (async ()=>{
+    try{
+      let b = await sb.rpc('business_private'), d = await sb.rpc('delivery_private');
+      // Before the database change: read the columns directly, as before.
+      if(b.error) b = await selectAll('businesses', 'id', { cols: 'id,owner_name,phone,account_name,account_number,lat,lng' });
+      if(d.error) d = await selectAll('delivery_persons', 'id', { cols: 'id,phone,lat,lng,location_updated_at' });
+      _bizPriv.clear(); _delPriv.clear();
+      ((!b.error && b.data) || []).forEach(p=>_bizPriv.set(p.id, p));
+      ((!d.error && d.data) || []).forEach(p=>_delPriv.set(p.id, p));
+      (DB.businesses || []).forEach(x=>{ const p = _bizPriv.get(x.id); if(p) _bizPrivApply(x, p); });
+      (DB.delivery || []).forEach(x=>{ const p = _delPriv.get(x.id); if(p) _delPrivApply(x, p); });
+      return true;
+    }catch(e){ return false; }
+    finally{ _privBusy = null; }
+  })();
+  return _privBusy;
+}
+// After an order or booking at a new store, or a different sign-in, fetch again.
+function privNeedsRefresh(){
+  if(!sb || _privBusy) return false;
+  if((state.customerId || null) !== _privFor) return true;
+  if(Date.now() - _privAt < 15000) return false;
+  const uid = state.customerId; if(!uid) return false;
+  const seen = id=>{ const b = DB.businesses.find(x=>x.id===id); return !b || b._priv !== false; };
+  return (DB.orders||[]).some(o=>o.customerId===uid && !seen(o.businessId))
+      || (DB.bookings||[]).some(k=>k.customerId===uid && !seen(k.businessId))
+      || (DB.businesses||[]).some(b=>b.ownerId===uid && b._priv===false);
+}
+function privCheckSoon(){ if(privNeedsRefresh()) loadBizPrivate().then(ok=>{ if(ok) render(); }); }
 async function refreshItemsLight(slim){
   const have = new Map(DB.items.map(x=>[x.id, x]));
   const want = new Set(slim.map(r=>r.id));
@@ -7091,7 +7168,7 @@ async function refreshLiveListings(){
     });
     const [i, b, au, o] = await Promise.all([
       listings && !_itemsPartial && state.role !== 'delivery' ? selectAll('items', 'id', { cols: ITEM_SLIM_COLS, pages: 3 }) : null,
-      listings ? selectAll('businesses') : null,
+      listings ? selectBiz() : null,
       listings ? selectAll('auction_listings') : null,
       // a shopper with nothing in progress doesn't need orders every 8 s
       (listings || state.role !== 'customer' || custHasOpenOrder()) ? selectAll('orders') : null
@@ -8476,6 +8553,7 @@ function render(){
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
   try{ reapplyFieldErrs(); }catch(e){ console.error(e); }
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
+  try{ privCheckSoon(); }catch(e){}   // private store details after a new order / sign-in
   if(_chat.open && (!state.authed || state.adminMode)) chatDockRender(); else if(_chat.open) chatDockPos();
   try{ syncDocTitle(); }catch(e){}   // the tab / search title follows the item or store on screen
   if(_cartFor && _cartFor === state.customerId && JSON.stringify(state.cart||{}) !== _cartSynced) cartSyncSoon();   // save the cart to the account
@@ -11905,7 +11983,7 @@ async function loadRiderBanks(){
   const { data, error } = await sb.from('rider_bank_accounts').select('*');
   if(!error) DB.riderBanks = Object.fromEntries((data||[]).map(r=>[r.rider_id, { accountName:r.account_name, accountNumber:r.account_number, bankName:r.bank_name||'' }]));
 }
-function bizHasBank(b){ return !!(b && String(b.accountNumber||'').trim() && String(b.accountName||'').trim()); }
+function bizHasBank(b){ return !!(b && ((String(b.accountNumber||'').trim() && String(b.accountName||'').trim()) || (b._priv===false && b.hasBank))); }
 function riderHasBank(d){ const a = d && (DB.riderBanks||{})[d.id]; return !!(a && String(a.accountNumber||'').trim() && String(a.accountName||'').trim()); }
 function bankFieldsHTML(prefix, acc){
   acc = acc || {};
