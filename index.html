@@ -3339,6 +3339,8 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .bid-conf{margin-top:10px; padding:14px; border-radius:16px; background:var(--sand-2, rgba(255,255,255,.6)); display:grid; gap:8px;}
   .bid-conf .bc-item{display:flex; align-items:center; gap:10px; min-width:0;}
   .bid-conf .bc-item strong{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .bid-conf .bc-item > span:last-child{min-width:0; flex:1;}
+  .bid-conf .bc-item strong{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal;}
   .bid-conf .bc-thumb{width:44px; height:44px; border-radius:10px; overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center;}
   .bid-conf .bc-thumb img{width:100%; height:100%; object-fit:cover;}
   .bid-conf .bc-amt{display:flex; justify-content:space-between; align-items:baseline; padding:6px 0; border-bottom:1px solid var(--edge);}
@@ -7021,6 +7023,10 @@ async function refreshItemsLight(slim){
   fresh.forEach((r, id)=>{ if(!have.has(id)){ const n = fromDbRow('items', r); n._slim = _slimKey(slimById.get(id)); DB.items.push(n); } });
   return true;
 }
+// A store's phone is shown to a customer only once they have booked or bought
+// from it (an order that wasn't declined or cancelled); before that they use Chat
+// (2026-12-25, the owner's ask). Their order detail shows it as before.
+function custHasDealWith(bizId){ return !!state.customerId && (DB.orders||[]).some(o=>o.customerId===state.customerId && o.businessId===bizId && o.status!=='declined'); }
 function custHasOpenOrder(){ return (DB.orders||[]).some(o=>o.customerId===state.customerId && !custOrderFinished(o)); }
 async function refreshLiveListings(){
   if(!sb || !state.authed) return;
@@ -19867,7 +19873,7 @@ function itemActionsHTML(item){
     return `<div class="stack svc-acts">
       ${canBook ? `<button class="btn btn-primary" onclick="openServiceBooking('${item.id}')">${lineIcon('calendar')} Book this service</button>` : ''}
       ${chatStoreBtnHTML(biz, item.id)}
-      ${biz && !mine ? contactHTML(biz.phone, escapeAttr(biz.name)) : ''}
+      ${biz && !mine && custHasDealWith(biz.id) ? contactHTML(biz.phone, escapeAttr(biz.name)) : ''}
       <button class="btn btn-outline" onclick="closeSheet(); openFeedItem('${item.id}');">Visit ${biz?escapeAttr(biz.name):'store'}</button>
     </div>`;
   }
@@ -20344,7 +20350,6 @@ function renderCustHome(){
       <div class="cat-bar${state.homeCategory!=='All' ? '' : ' empty'}">
         ${state.homeCategory!=='All' ? `<button class="cat-chip" onclick="setHomeCategory('All')" aria-label="Clear ${escapeAttr(state.homeCategory)} filter">${categoryIcon(state.homeCategory)} ${escapeAttr(state.homeCategory)}${state.homeSubcat?` · ${escapeAttr(state.homeSubcat)}`:''} <span aria-hidden="true">✕</span></button>` : ''}
       </div>
-      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${featured.length && featured.length <= featPerView() ? featFewHTML(featured) : featured.length ? `
       <div class="section feat-panel${sponsoredBgClass()}" ${sponsoredBgStyle()}>
         <h2 class="feat-title">Sponsored</h2>
@@ -20353,6 +20358,7 @@ function renderCustHome(){
           </div>
           ${featured.length > featPerView() && !featLoops(featured, featPerView()) ? `<div class="dots" id="featuredDots">${Array.from({length:Math.ceil(featured.length/featPerView())},(_,idx)=>`<span class="dot ${idx===0?'active':''}"></span>`).join('')}</div>` : ''}
       </div>` : ''}
+      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${homeRowsHTML(filtered, prof)}
       ${homeAllHTML(homeAllList(filtered, prof), prof, false)}`}
     </div>
@@ -24468,7 +24474,7 @@ function sheetCustOrderDetail(){
     ${paymentStatusPill(o)}
   </div>
   <p class="muted" style="font-size:.85em; margin:4px 0 8px;">${o.businessName} · ${new Date(o.createdAt).toLocaleString()}</p>
-  ${biz && biz.phone ? contactHTML(biz.phone, biz.name) : ''}
+  ${biz && biz.phone && (o.status!=='declined' || /refund/.test(o.paymentStatus||'')) ? contactHTML(biz.phone, biz.name) : ''}
   ${o.route && o.route!=='male_zone' ? `<p class="route-note">⛴️ ${routeLabel(o)}${routeNeedsStoreCharge(o.route) && o.paymentStatus==='awaiting_approval' ? '. The store will add the delivery charge when it confirms' : ''}</p>` : ''}
   ${o.status==='out_for_delivery' ? `<div class="status-pill mid" style="display:inline-block; margin-bottom:10px;">🚚 Out for delivery</div>` : ''}
   ${isServiceOrder(o) ? `<div class="glass card tight" style="margin-bottom:12px;">${serviceOrderInfoHTML(o)}${o.paymentStatus==='awaiting_approval' && o.status!=='declined' ? `<p class="muted" style="font-size:.82em; margin-top:6px;">Waiting for ${escapeAttr(o.businessName||'the seller')} to accept your booking.</p>` : o.status==='delivered' ? `<p class="status-pill ok" style="display:inline-block; margin-top:6px;">Done ✓</p>` : ''}</div>` : orderShowsPickup(o) ? `
