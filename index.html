@@ -20350,7 +20350,6 @@ function renderCustHome(){
       <div class="cat-bar${state.homeCategory!=='All' ? '' : ' empty'}">
         ${state.homeCategory!=='All' ? `<button class="cat-chip" onclick="setHomeCategory('All')" aria-label="Clear ${escapeAttr(state.homeCategory)} filter">${categoryIcon(state.homeCategory)} ${escapeAttr(state.homeCategory)}${state.homeSubcat?` · ${escapeAttr(state.homeSubcat)}`:''} <span aria-hidden="true">✕</span></button>` : ''}
       </div>
-      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${featured.length && featured.length <= featPerView() ? featFewHTML(featured) : featured.length ? `
       <div class="section feat-panel${sponsoredBgClass()}" ${sponsoredBgStyle()}>
         <h2 class="feat-title">Sponsored</h2>
@@ -20359,6 +20358,7 @@ function renderCustHome(){
           </div>
           ${featured.length > featPerView() && !featLoops(featured, featPerView()) ? `<div class="dots" id="featuredDots">${Array.from({length:Math.ceil(featured.length/featPerView())},(_,idx)=>`<span class="dot ${idx===0?'active':''}"></span>`).join('')}</div>` : ''}
       </div>` : ''}
+      ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${homeRowsHTML(filtered, prof)}
       ${homeAllHTML(homeAllList(filtered, prof), prof, false)}`}
     </div>
