@@ -4446,6 +4446,29 @@ body.tab-tinted .hero-tabs .ht.on{background:var(--tab-accent) !important; borde
 .tabs .tab.active, .tabs.biz-types .tab.active{background:#0B7A70 !important; background-image:none !important; color:#fff !important; box-shadow:none !important;}
 body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
 .tabs{box-shadow:none !important;}
+/* Calm banners (2026-12-30, the owner's ask "Make the banners calmer too"): Home's banner on phones
+   and PC has no heavy shadow, smaller corners, no slow zoom, a lighter wash (just enough for the white
+   words), no shiny name word, flat white buttons and thin progress lines; the PC band is shorter. */
+.ph-banner, .desk-banner{box-shadow:none !important;}
+.ph-banner{border-radius:16px !important;}
+.ph-banner .hs-slide.on{animation:none !important; transform:none !important;}
+.ph-banner .hs-slide.has-photo::after{background:linear-gradient(90deg, rgba(4,13,19,.42) 0%, rgba(4,13,19,.12) 50%, rgba(4,13,19,0) 72%) !important;}
+.phb-cta, .db-cta, .hdr-ad-go{background:#fff !important; background-image:none !important; color:#16323A !important; box-shadow:none !important; border:none !important;}
+.db-arrow{box-shadow:none !important;}
+.hs-bar::before, .hs-bar::after, .db-dot::before, .db-dot::after{height:2px !important; top:7px !important;}
+.hs-bar::after, .db-dot::after{background:#fff !important;}
+.hdr-ad-bar{height:2px !important;}
+.hdr-ad-bar > span{background:#fff !important; background-image:none !important;}
+.hdr-ad-copy{background:linear-gradient(transparent, rgba(4,13,19,.5)) !important;}
+.hdr-ad-copy strong{text-shadow:none !important;}
+.hdr-ad-tag{background:rgba(4,13,19,.45) !important;}
+@media (min-width:1024px){
+  .desk-banner{border-radius:18px !important; height:auto !important; aspect-ratio:3.3 / 1; min-height:260px; max-height:460px;}
+  .desk-banner.has-photo{background-image:linear-gradient(90deg, rgba(6,32,44,.55) 0%, rgba(6,32,44,.28) 40%, rgba(6,32,44,0) 66%), var(--hero-img) !important;
+    background-size:cover !important; background-position:center 40% !important; background-repeat:no-repeat !important;}
+  .desk-banner .db-brand{display:none !important;}
+  .desk-banner h1{text-shadow:none !important;}
+}
 </style>
 </head>
 <body>
