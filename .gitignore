@@ -1,5 +1,6 @@
 # Project-specific
-.claude/
+.claude/*
+!.claude/skills/
 .env
 .env.local
 .DS_Store
