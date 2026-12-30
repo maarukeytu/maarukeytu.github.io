@@ -104,6 +104,15 @@
 .htd .tdd-opt .htd-l{flex:1;}
 .htd .tdd-opt .htd-n{font-size:.82em; font-weight:700; opacity:.6;}
 .htd .tdd-opt.on .htd-ic{background:rgba(255,255,255,.6);}
+/* Under Sponsored, small, on the right (2026-12-30, the owner's ask "Move this below sponsor and make it little small in the right side") */
+.htd{display:flex; justify-content:flex-end; margin:-16px 0 -4px;}
+.htd .htd-btn{width:auto !important; height:36px !important; border-radius:999px !important; padding:0 10px 0 5px !important; gap:7px; font-size:.86em !important; box-shadow:none !important; background:#fff !important; border:1px solid #E4EAEA !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;}
+.htd .htd-btn .htd-ic{width:26px; height:26px; border-radius:999px;}
+.htd .htd-btn .htd-ic svg.li{width:14px; height:14px;}
+.htd .htd-btn .tdd-cur{flex:none;}
+.htd .htd-menu{left:auto !important; right:0 !important; min-width:0 !important; width:240px !important; max-width:calc(100vw - 40px) !important;}
+.htd .htd-menu .tdd-opt{min-height:42px !important; font-size:.92em;}
+.htd .htd-menu .htd-ic{width:28px; height:28px;}
 /* PC page bar: the Back circle and the title sit inside the rounded bar, centred (2026-12-30, the owner's screenshot: the circle sat on the bar's left edge). */
 @media (min-width:1024px){ body.site-desk .topbar.glass{padding:7px 18px 7px 7px !important; align-items:center; gap:12px;} }
 </style>
@@ -20849,7 +20858,6 @@ function renderCustHome(){
     <h1 class="ph-sr">Viyafaari.app</h1>
     <div class="ph-home">
       ${phBannerHTML()}
-      ${homeTypeDropHTML()}
       ${homeScreenTipHTML()}
       ${addressPromptHTML()}
       <div class="cat-bar${state.homeCategory!=='All' ? '' : ' empty'}">
@@ -20863,6 +20871,7 @@ function renderCustHome(){
           </div>
           ${featured.length > featPerView() && !featLoops(featured, featPerView()) ? `<div class="dots" id="featuredDots">${Array.from({length:Math.ceil(featured.length/featPerView())},(_,idx)=>`<span class="dot ${idx===0?'active':''}"></span>`).join('')}</div>` : ''}
       </div>` : ''}
+      ${homeTypeDropHTML()}
       ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${homeRowsHTML(filtered, prof)}
       ${homeAllHTML(homeAllList(filtered, prof), prof, false)}`}
