@@ -4381,6 +4381,71 @@ button, [role="button"], .tab, .chip, .ht, .nav-btn, .navbtn, .qa, .size-chip, .
 .st-head .store-head-acts{flex-shrink:0;}
 .store-head-acts .link-btn{white-space:nowrap;}
 @media (max-width:359px){ .topbar .store-head > span:not(.store-logo), .sf-hero-bar .store-head > span:not(.store-logo){font-size:.84em;} }
+/* ===== Calm look (2026-12-30, the owner's ask: "remove the background colours and all the things
+   that make the app look too much"). Wins over every look above (Golden glass, Lagoon glass…): a plain
+   light page, white headers and bars without line art, solid white cards with a thin grey edge, no
+   glass blur, no glows or sheens, no coloured Sponsored panel. Brand colours stay on buttons, the logo
+   tile, prices and what's picked. JS switch: CALM_LOOK. ===== */
+html, body, body.site-desk{background:#F6F8F8 !important; background-image:none !important;}
+#lgAmbient, .lg-ind, .lg-burst{display:none !important;}
+.glass, .card, .top-card, .sheet, .sheet.glass, .bottomnav .bar, .topbar.glass, .site-head, .site-cats,
+.desk-panel, .cat-side, .ph-head, .ph-head *, .feat-panel, .home-search-wrap, .tdd-menu, .nd, .qa-bar{
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;}
+/* Cards */
+.glass:not(.topbar):not(.bar), .card{background:#fff !important; background-image:none !important;
+  border:1px solid #E4EAEA !important; box-shadow:0 1px 2px rgba(16,40,48,.05) !important;}
+.top-card{background:#fff !important; background-image:none !important; border:1px solid #E4EAEA !important;
+  box-shadow:0 1px 2px rgba(16,40,48,.05) !important;}
+.top-card .img-wrap{box-shadow:none !important; border:none !important; background:#F3F6F6 !important;}
+@media (hover:hover) and (pointer:fine){
+  .top-card:hover{box-shadow:0 4px 14px rgba(16,40,48,.10) !important; transform:none !important;}
+}
+/* Sponsored: no coloured panel, no sheen, just a section on the page */
+.feat-panel, .feat-panel.has-bg, body.site-desk .desk-sec.feat-panel{background:none !important; background-image:none !important;
+  border:none !important; box-shadow:none !important;}
+.feat-panel::before, .feat-panel::after{display:none !important; animation:none !important;}
+@media (max-width:1023px){ .feat-panel{margin-left:0 !important; margin-right:0 !important; padding:6px 0 4px !important; border-radius:0 !important;} }
+body.site-desk .desk-sec.feat-panel{padding:6px 4px 0 !important; margin-left:-4px !important; margin-right:-4px !important;}
+/* Phone Home header: white, no swirl art, no glow */
+@media (max-width:1023px){
+  .ph-head, body.lg-amb .ph-head{background:#fff !important; background-image:none !important;
+    border-bottom:1px solid #E4EAEA !important; border-radius:0 !important; box-shadow:none !important;}
+  .ph-head.scrolled{box-shadow:0 4px 14px -8px rgba(16,40,48,.18) !important;}
+  .ph-head .ph-logo{animation:none !important; box-shadow:none !important;}
+  .ph-head .ph-btn, .ph-head .mode-group{background:#F1F5F5 !important; border:1px solid #E4EAEA !important;}
+  .ph-head .ph-btn, .ph-head .mode-group .mode-pill, .ph-head .av-letter{color:#16323A !important;}
+  .ph-head .notif-dot{box-shadow:0 0 0 2px #fff !important;}
+  .ph-head .search-row.hero .home-search-wrap{background:#F1F5F5 !important; border:1px solid #E4EAEA !important; box-shadow:none !important;}
+  .ph-head .search-row.hero .cat-open-btn{border:none !important; color:#fff !important;}
+  .ph-head:has(#homeSearchInput:focus)::after{display:none !important;}
+}
+/* PC header: white, no contour lines */
+.site-head{background:#fff !important; background-image:none !important; box-shadow:none !important; border-bottom:1px solid #E4EAEA !important;}
+.site-head *:not(svg):not(path):not(.site-logo-mark):not(.notif-dot):not(.count-bubble):not(.cart-badge):not(button.sh-search-btn){text-shadow:none !important;}
+.site-cats{background:#fff !important; background-image:none !important; box-shadow:none !important; border-bottom:1px solid #E4EAEA !important;}
+/* Screen top bars */
+.topbar.glass, body:not(.site-desk) .topbar.glass, body.site-desk .topbar.glass{background:#fff !important; background-image:none !important;
+  border:none !important; border-bottom:1px solid #E4EAEA !important; box-shadow:none !important;}
+/* Bottom tab bar */
+.bottomnav .bar, body.lg-amb .bottomnav .bar{background:#fff !important; background-image:none !important;
+  border:none !important; border-top:1px solid #E4EAEA !important; box-shadow:none !important;}
+/* Popups and side panels: solid white */
+.sheet-wrap:not(.auth-wrap) .sheet.glass, .desk-panel, .cat-side{background:#fff !important; background-image:none !important;}
+/* Item page: details sit plainly under the photo */
+.item-page .ip-info, body.lg-amb .item-page .ip-info{background:#fff !important; background-image:none !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:none !important;}
+.item-page .ip-info::before{display:none !important;}
+.item-page .ip-info.lg-rise{animation:none !important;}
+/* Buttons, tabs, chips: flat colours, no gradient sheens or glows */
+.hero-tabs .ht, body.lg-amb .hero-tabs .ht{background:#fff !important; border:1px solid #E4EAEA !important; box-shadow:none !important;}
+.hero-tabs .ht.on, body.lg-amb .hero-tabs .ht.on{background:#0B7A70 !important; color:#fff !important; border-color:#0B7A70 !important;}
+body.tab-tinted .hero-tabs .ht.on{background:var(--tab-accent) !important; border-color:var(--tab-accent) !important;}
+.btn, .btn-primary, .chip, .tab{text-shadow:none !important;}
+:root{--glow-coral:none; --shadow:0 1px 2px rgba(16,40,48,.06);}
+.btn-primary, .btn-coral, .btn-gold, .vw-btn, .auth-sheet .btn-primary{box-shadow:none !important;}
+.tabs .tab.active, .tabs.biz-types .tab.active{background:#0B7A70 !important; background-image:none !important; color:#fff !important; box-shadow:none !important;}
+body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
+.tabs{box-shadow:none !important;}
 </style>
 </head>
 <body>
@@ -25384,7 +25449,12 @@ function lgAmbientSource(){
 }
 let _lgHomeSrc = '';
 function lgAmbientLastHome(){ return _lgHomeSrc || lgImgSrc(document.querySelector('.feat-panel .img-wrap img')); }
+// Calm look (2026-12-30, the owner's ask: "remove the background colours and all the things that make
+// the app look too much"): no photo / colour backdrop, no gliding glow bars, no heart burst, no 3D
+// banner turn. Set to false to bring the Lagoon glass effects back.
+const CALM_LOOK = true;
 function lgAmbientSync(){
+  if(CALM_LOOK){ document.body.classList.remove('lg-amb', 'lg-home'); return; }
   lgAmbientInit(); if(!_lgAmb) return;
   const on = !state.adminMode && state.role === 'customer';
   document.body.classList.toggle('lg-amb', on);
@@ -25418,6 +25488,7 @@ const LG_GLIDE = [
 ];
 const _lgGlidePos = {};
 function lgGlide(){
+  if(CALM_LOOK){ document.querySelectorAll('.lg-ind').forEach(e=>e.remove()); return; }
   LG_GLIDE.forEach(([cSel, aSel, kind])=>{
     document.querySelectorAll(cSel).forEach((box, n)=>{
       const act = box.querySelector(aSel);
@@ -25454,7 +25525,7 @@ function lgGlide(){
 }
 // Heart burst: a ring and a spray of dots around a heart that was just liked.
 function lgHeartBurst(rect){
-  if(!rect || LG_REDUCED.matches) return;
+  if(!rect || LG_REDUCED.matches || CALM_LOOK) return;
   const z = pageZoom(), cx = (rect.left + rect.width/2)/z, cy = (rect.top + rect.height/2)/z;
   const fx = document.createElement('div'); fx.className = 'lg-burst'; fx.setAttribute('aria-hidden','true');
   fx.style.left = cx + 'px'; fx.style.top = cy + 'px';
@@ -25487,7 +25558,7 @@ heroSlideShow = function(i){
   const before = document.querySelector('.hero-slides .hs-slide.on');
   const r = _lgHeroShow.apply(this, arguments);
   const now = document.querySelector('.hero-slides .hs-slide.on');
-  if(before && now && before !== now && !LG_REDUCED.matches){
+  if(before && now && before !== now && !LG_REDUCED.matches && !CALM_LOOK){
     before.classList.remove('lg-in'); now.classList.remove('lg-out');
     before.classList.add('lg-out'); now.classList.add('lg-in');
     setTimeout(()=>{ before.classList.remove('lg-out'); now.classList.remove('lg-in'); }, 1200);
@@ -25545,7 +25616,7 @@ goBackScreen = function(){
 let _lgRiseFor = null;
 function lgRiseSheet(){
   if(state.screen !== 'custItem'){ _lgRiseFor = null; return; }
-  if(_lgRiseFor === state.viewItemId || LG_REDUCED.matches) return;
+  if(_lgRiseFor === state.viewItemId || LG_REDUCED.matches || CALM_LOOK) return;
   _lgRiseFor = state.viewItemId;
   const el = document.querySelector('.item-page .ip-info');
   if(el){ el.classList.add('lg-rise'); setTimeout(()=>el.classList.remove('lg-rise'), 800); }
