@@ -6755,6 +6755,10 @@ const DELIVERY_ON = false;
 // {on, fee, islands}, Store settings -> Delivery). Riders, zone fees, rentals and auction
 // wins stay on DELIVERY_ON (off). Checkout asks Deliver to me / Pick it up per store.
 const STORE_DELIVERY = true;
+// Riders (2026-12-30, the owner's ask: "switch on riders part"): rider sign-up, the rider
+// portal and Admin -> Riders are back. A store can hand a paid delivery order to a rider
+// (Send to a rider, with the pay it offers, request_rider()) or deliver it itself.
+const RIDERS_ON = true;
 function bizDelivery(biz){ const d = (biz && biz.delivery) || {}; return { on: d.on!==false, fee: Math.max(0, Number(d.fee)||0), islands: d.islands!==false }; }
 function bizDelivers(biz){ return STORE_DELIVERY && !!biz && bizDelivery(biz).on; }
 function bizDeliveryFee(biz){ return bizDelivery(biz).fee; }
@@ -8949,7 +8953,7 @@ function adminNav(){
     ['catRequests','tag','Category ideas',DB.categoryRequests.filter(r=>r.status==='pending').length,'To do'],
     ['orders','receipt','Orders',adminOrders().filter(o=>adminOrderState(o)==='waiting' && Date.now()-o.createdAt>864e5).length,'Manage'],
     ['businesses','store','Stores',0,'Manage'],
-    ...(DELIVERY_ON ? [['riders','scooter','Riders',0,'Manage']] : []),
+    ...(DELIVERY_ON || RIDERS_ON ? [['riders','scooter','Riders',0,'Manage']] : []),
     ['moderation','inbox','Reviews & questions',0,'Manage'],
     ['fees','wallet','Fees & bills',feeStores,'Money'],
     ['settings','gear','Settings',0,'Money'],
@@ -9042,7 +9046,7 @@ function adminHomeTab(){
         ${kpi(money(feesOwed),'Fees not yet received',feesOwed>0?'Owed by stores':'Nothing owed','fees')}
         ${kpi(ordersMonth,'Orders placed',`${cancelledMonth} cancelled or declined<br>${doneMonth.length} fulfilled · ${money(doneAmt)}<br>${buyers} buyer${buyers===1?'':'s'} in total`,'orders')}
         ${kpi(stores,'Stores',`${sellers} personal seller${sellers===1?'':'s'}`,'businesses')}
-        ${DELIVERY_ON ? kpi(riders.length,'Riders',`${online} online now`,'riders') : ''}
+        ${DELIVERY_ON || RIDERS_ON ? kpi(riders.length,'Riders',`${online} online now`,'riders') : ''}
       </div>
     </section>
     <section class="adm-card adm-chart-card" aria-labelledby="admChartH">${adminSalesChartHTML(orders)}</section>
@@ -10774,7 +10778,7 @@ function adminSearchInput(v){
 // entry point for both roles (from the customer drawer's "List your business" /
 // "Deliver with us" items) - there's no separate role-picker landing screen.
 function enterRole(role){
-  if(role==='delivery' && !DELIVERY_ON){ toast('Deliveries are not available right now'); return; }
+  if(role==='delivery' && !DELIVERY_ON && !RIDERS_ON){ toast('Deliveries are not available right now'); return; }
   _screenHistory = [];
   if(role==='business'){
     if(sb && !state.authed){ openSheet('signIn', {intent:'business'}); return; }
@@ -10810,7 +10814,7 @@ function goToOwnedBusiness(){
   return true;
 }
 function goToOwnedDelivery(){
-  if(!DELIVERY_ON) return false;
+  if(!DELIVERY_ON && !RIDERS_ON) return false;
   const mine = DB.delivery.filter(d=>d.userId===state.customerId);
   if(!mine.length) return false;
   _screenHistory = [];
@@ -10842,7 +10846,7 @@ function openBizSignup(){
   if(!canOpenStore()){ toast('Each account can have one store. To open a new one, delete your current store in its Settings first','bad'); return; }
   openSheet('bizSignup');
 }
-function myRiderProfiles(){ return DELIVERY_ON && state.authed && state.customerId ? DB.delivery.filter(d=>d.userId===state.customerId) : []; }
+function myRiderProfiles(){ return (DELIVERY_ON || RIDERS_ON) && state.authed && state.customerId ? DB.delivery.filter(d=>d.userId===state.customerId) : []; }
 // Which work mode was used last on this phone (only a convenience for people who
 // have both a store and a rider profile; nothing depends on it being there).
 function rememberWorkMode(m){ try{ localStorage.setItem('mx_work_mode', m); }catch(_){} }
@@ -10970,7 +10974,7 @@ function drawerHTML(role){
       <div class="divider"></div>
       <button class="drawer-item" onclick="toggleDrawer(false); startSellItem()"><span class="ic">🏷️</span> Sell an item</button>
       <button class="drawer-item" onclick="toggleDrawer(false); enterRole('business')"><span class="ic">🏪</span> List your business</button>
-      ${DELIVERY_ON ? `<button class="drawer-item" onclick="toggleDrawer(false); enterRole('delivery')"><span class="ic">🛵</span> Deliver with us</button>` : ''}
+      ${DELIVERY_ON || RIDERS_ON ? `<button class="drawer-item" onclick="toggleDrawer(false); enterRole('delivery')"><span class="ic">🛵</span> Deliver with us</button>` : ''}
       <div class="divider"></div>
       ${state.authed
         ? `<button class="drawer-item" onclick="signOutCustomer()"><span class="ic">🚪</span> Sign out</button>`
@@ -10987,7 +10991,7 @@ function drawerHTML(role){
   const myDel = sb ? DB.delivery.filter(d=>d.userId===state.customerId) : DB.delivery;
   const crossRoleLink = role==='delivery' && myBiz.length
     ? `<button class="drawer-item" onclick="toggleDrawer(false); goToOwnedBusiness()"><span class="ic">🏪</span> Go to your business</button>`
-    : role==='business' && myDel.length && DELIVERY_ON
+    : role==='business' && myDel.length && (DELIVERY_ON || RIDERS_ON)
     ? `<button class="drawer-item" onclick="toggleDrawer(false); goToOwnedDelivery()"><span class="ic">🛵</span> Go to your delivery jobs</button>`
     : '';
   const trailing = role==='customer' ? '' : `
@@ -11169,6 +11173,7 @@ function sheetHTML(){
   else if(state.sheet==='sellerComments') body = sheetSellerComments();
   else if(state.sheet==='deliverUnpaid') body = sheetDeliverUnpaid();
   else if(state.sheet==='cartSoldOut') body = sheetCartSoldOut();
+  else if(state.sheet==='riderPay') body = sheetRiderPay();
   else if(state.sheet==='unpaidBlock') body = `<h2>Pay first</h2>${unpaidBlockHTML(DB.orders.find(x=>x.id===state.sheetData) || unpaidDeliveredOrder())}`;
   else if(state.sheet==='adminDeleteItems') body = sheetAdminDeleteItems();
   else if(state.sheet==='storeFilter') body = sheetStoreFilter();
@@ -15059,7 +15064,7 @@ function orderDetailBizBody(o){
     // the customer then can't check out again until they pay.
     if(o.status==='delivered') actionArea += `<div class="status-pill wait" style="display:inline-block; margin-top:10px;">${DELIVERY_ON?'Delivered':'Handed over'} · not paid yet</div><p class="muted" style="font-size:.82em; margin-top:6px;">${escapeAttr(o.customerName||'The customer')} can't place new orders until they pay ${money(o.total)}.</p>`;
     else if(canDeliverUnpaid(o)) actionArea += `<button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="openSheet('deliverUnpaid','${o.id}')">${DELIVERY_ON?'Mark as delivered':'Mark as handed over'} (not paid yet)</button>`;
-  } else if(!DELIVERY_ON && !o.deliveryPersonId){
+  } else if(!DELIVERY_ON && !o.deliveryPersonId && !(RIDERS_ON && !isServiceOrder(o) && o.deliveryTargetType && o.deliveryTargetType!=='pickup' && o.status!=='delivered')){
     // Delivery is switched off: the buyer collects it or the seller takes it
     // over themselves, so a paid order has one step left.
     const svcO = isServiceOrder(o), dlv = !svcO && o.deliveryTargetType && o.deliveryTargetType!=='pickup';
@@ -15086,8 +15091,8 @@ function orderDetailBizBody(o){
     actionArea += `<div class="card tight" style="background:rgba(52,232,214,.1); margin-top:10px;"><p style="font-size:.85em;">Offered to ${pendingRiderName} (already picking up another order from you) — waiting for them to accept.</p></div>`;
   } else if(o.readyForPickup){
     actionArea += `
-    <div class="card tight" style="background:rgba(52,232,214,.1); margin-top:10px;"><p style="font-size:.85em;">Posted to delivery partners — waiting for one to accept.</p></div>
-    <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="markOrderSelfDelivery('${o.id}')">🚚 I'll deliver this myself instead</button>`;
+    <div class="card tight" style="background:rgba(52,232,214,.1); margin-top:10px;"><p style="font-size:.85em;">Sent to riders on your island for ${money(payoutAmountFor(o)||0)}. Waiting for one to take it.</p></div>
+    <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="${DELIVERY_ON ? `markOrderSelfDelivery('${o.id}')` : `cancelRiderRequest('${o.id}')`}">🚚 I'll deliver this myself instead</button>`;
   } else if(o.selfDelivery){
     if(o.status==='delivered'){
       actionArea += `<div class="status-pill ok" style="display:inline-block; margin-top:10px;">Delivered ✓</div>`;
@@ -15110,9 +15115,9 @@ function orderDetailBizBody(o){
     actionArea += `
     <div class="glass card tight" style="margin-top:10px;">
       <p class="muted" style="font-size:.82em; margin-bottom:8px;">How is this getting to the customer?</p>
-      <button class="btn btn-primary" style="width:100%;" onclick="markOrderReadyForPickup('${o.id}')">📦 Ready for delivery pickup</button>
-      <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="markOrderSelfDelivery('${o.id}')">🚚 I'll deliver this myself</button>
-      ${inFlight.map(r=>`<button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="offerOrderToRider('${o.id}','${r.id}')">🛵 Add to ${escapeAttr(r.name)}'s pickup</button>`).join('')}
+      <button class="btn btn-primary" style="width:100%;" onclick="${DELIVERY_ON ? `markOrderReadyForPickup('${o.id}')` : `openSheet('riderPay','${o.id}')`}">🛵 Send to a rider</button>
+      <button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="${DELIVERY_ON ? `markOrderSelfDelivery('${o.id}')` : `markOrderHandedOver('${o.id}')`}">🚚 ${DELIVERY_ON ? "I'll deliver this myself" : 'I delivered it myself'}</button>
+      ${(DELIVERY_ON ? inFlight : []).map(r=>`<button class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="offerOrderToRider('${o.id}','${r.id}')">🛵 Add to ${escapeAttr(r.name)}'s pickup</button>`).join('')}
     </div>`;
   }
   // Order-time discount: only while the customer genuinely hasn't paid yet -
@@ -15241,6 +15246,32 @@ async function markOrderReadyForPickup(id){
 // The business handling delivery themselves instead - keeps the order out of
 // the rider pool entirely until/unless they change their mind (see the
 // "Send to a delivery partner instead" button next to markOrderDeliveredByBusiness()).
+// Riders with store delivery (2026-12-30): the store offers a rider a pay (prefilled with
+// the delivery fee the buyer paid) and posts the job; it can take it back while nobody took it.
+function sheetRiderPay(){
+  const o = DB.orders.find(x=>x.id===state.sheetData); if(!o) return '<p class="muted">Order not found.</p>';
+  const fee = Number(o.deliveryFee)||0;
+  return `<h2>Send to a rider</h2>
+  <p class="muted" style="margin-bottom:12px;">Riders on your island see this job and one takes it. You pay the rider after the delivery (Payouts).</p>
+  <div class="field"><label for="rp_pay">Pay the rider (MVR)</label><input id="rp_pay" type="number" inputmode="decimal" min="1" max="1000" step="1" value="${fee>0?fee:''}" placeholder="e.g. 30"><p class="muted" style="font-size:.78em; margin-top:4px;">${fee>0 ? `The buyer paid ${money(fee)} for delivery.` : 'This order had free delivery, so this comes from you.'}</p></div>
+  <button class="btn btn-primary" onclick="requestRider('${o.id}')">Send to riders</button>`;
+}
+async function requestRider(id){
+  const pay = Number(val('rp_pay'));
+  if(!isFinite(pay) || pay<1 || pay>1000){ fieldErr('rp_pay','Enter an amount from 1 to 1000'); return; }
+  const o = DB.orders.find(x=>x.id===id);
+  if(!sb){ if(o){ o.readyForPickup=true; o.deliveryPartnerPayout=pay; } closeSheet(); toast('Sent to riders'); render(); return; }
+  const updated = await callOrderRpc('request_rider', { p_order_id: id, p_payout: pay }, id, "Couldn't send this to riders. It may have changed");
+  if(!updated) return;
+  closeSheet(); toast('Sent to riders on your island'); render();
+}
+async function cancelRiderRequest(id){
+  const o = DB.orders.find(x=>x.id===id);
+  if(!sb){ if(o) o.readyForPickup=false; render(); return; }
+  const updated = await callOrderRpc('cancel_rider_request', { p_order_id: id }, id, "A rider already took this job");
+  if(!updated) return;
+  toast('Taken back from riders'); render();
+}
 async function markOrderSelfDelivery(id){
   const updated = await callOrderRpc('mark_order_self_delivery', { p_order_id: id }, id,
     "Couldn't update this order — it may already be assigned or delivered");
@@ -15561,7 +15592,7 @@ function renderBizPayouts(biz){
   const riderPaid = mine.filter(o=>o.payoutStatus==='settled' && o.deliveryPersonId);
   const riderTotal = round2(riderDue.reduce((a,o)=>a+Number(payoutAmountFor(o)||0),0));
   const byRider = {};
-  const showRiders = DELIVERY_ON || riderDue.length>0;
+  const showRiders = DELIVERY_ON || RIDERS_ON || riderDue.length>0;
   riderDue.forEach(o=>{ const k = o.deliveryPersonId; (byRider[k] = byRider[k] || { name:o.deliveryPersonName||'Rider', orders:[], total:0 }); byRider[k].orders.push(o); byRider[k].total = round2(byRider[k].total + Number(payoutAmountFor(o)||0)); });
   const st = DB.settings || {};
   const hasBank = !!String(st.bankAccountNumber||'').trim();
@@ -16971,7 +17002,7 @@ function renderCustProfile(){
         ${canOpenStore() ? `<button class="btn btn-outline btn-sm pf-store-add" onclick="openBizSignup()">+ Register another store</button>` : ''}` : ''}
         <div class="pf-earn">
           ${liveBiz.length ? '' : `<button class="pf-earn-b sell" onclick="enterRole('business')"><span aria-hidden="true">🏪</span><strong>Sell on Viyafaari</strong><small>Open a store and list items</small></button>`}
-          ${DELIVERY_ON ? `<button class="pf-earn-b ride" onclick="${myDel.length ? 'goToOwnedDelivery()' : "enterRole('delivery')"}"><span aria-hidden="true">🛵</span><strong>${myDel.length ? 'Your deliveries' : 'Deliver with us'}</strong><small>${myDel.length ? 'Jobs and payouts' : 'Earn per delivery'}</small></button>` : ''}
+          ${DELIVERY_ON || RIDERS_ON ? `<button class="pf-earn-b ride" onclick="${myDel.length ? 'goToOwnedDelivery()' : "enterRole('delivery')"}"><span aria-hidden="true">🛵</span><strong>${myDel.length ? 'Your deliveries' : 'Deliver with us'}</strong><small>${myDel.length ? 'Jobs and payouts' : 'Earn per delivery'}</small></button>` : ''}
         </div>
       </section>
 
@@ -20564,7 +20595,7 @@ function siteHeaderHTML(active){
         <button class="utext" onclick="deskListing('auction')">Auctions</button>
         <button class="utext" onclick="deskListing('rental')">Rentals</button>
         ${myStores().length ? `<button class="utext strong mode-pc" onclick="switchToStoreMode()">🏪 My store${countBubbleHTML(myStoresAlertCount())}</button>` : `<button class="utext" onclick="enterRole('business')">Sell on Viyafaari</button>`}
-        ${!DELIVERY_ON ? '' : myRiderProfiles().length ? `<button class="utext strong" onclick="switchToRiderMode()">🛵 Deliveries</button>` : `<button class="utext" onclick="enterRole('delivery')">Deliver with us</button>`}
+        ${!DELIVERY_ON && !RIDERS_ON ? '' : myRiderProfiles().length ? `<button class="utext strong" onclick="switchToRiderMode()">🛵 Deliveries</button>` : `<button class="utext" onclick="enterRole('delivery')">Deliver with us</button>`}
       </div>
       <div class="site-util-right">
         <span class="util-ship">⛴️ Shipping from Malé to every inhabited island</span>
@@ -20691,7 +20722,7 @@ function renderDeskHome(){
       ${homeRowsHTML(filtered, prof)}
       <section class="desk-promos">
         <div class="desk-promo p-sell${siteImg('promo_sell')?' has-photo':''}" ${siteImg('promo_sell')?`style="--promo-img:url('${escapeAttr(siteImg('promo_sell'))}')"`:''}><div><h3>Sell on Viyafaari</h3><p>Open a store for free and start selling across the islands. Customers pay you by bank transfer or Swipe.</p><button class="db-cta dark" onclick="enterRole('business')">Open a store</button> <button class="db-cta dark" onclick="startSellItem()">Sell one item</button></div><span class="dp-art">🏪</span></div>
-        ${DELIVERY_ON ? `<div class="desk-promo p-ride${siteImg('promo_ride')?' has-photo':''}" ${siteImg('promo_ride')?`style="--promo-img:url('${escapeAttr(siteImg('promo_ride'))}')"`:''}><div><h3>Deliver on your island</h3><p>Pick your island, go online, and get jobs from stores on your island and near you.</p><button class="db-cta dark" onclick="enterRole('delivery')">Become a rider</button></div><span class="dp-art">🛵</span></div>` : ''}
+        ${DELIVERY_ON || RIDERS_ON ? `<div class="desk-promo p-ride${siteImg('promo_ride')?' has-photo':''}" ${siteImg('promo_ride')?`style="--promo-img:url('${escapeAttr(siteImg('promo_ride'))}')"`:''}><div><h3>Deliver on your island</h3><p>Pick your island, go online, and get jobs from stores on your island and near you.</p><button class="db-cta dark" onclick="enterRole('delivery')">Become a rider</button></div><span class="dp-art">🛵</span></div>` : ''}
       </section>`}
       ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? `<section class="desk-sec" id="deskGrid">${rentalSectionsHTML(filtered)}</section>` : homeAllHTML(homeAllList(filtered, prof), prof, true)}
       ${state.homeSearch || state.homeCategory!=='All' ? '' : `      <section class="desk-sec desk-cats-end">
@@ -20713,7 +20744,7 @@ function siteFooterHTML(){
     <div class="sf-cols">
       <div><h4>Shop</h4><button onclick="deskListing('buy_now')">Buy now</button><button onclick="deskListing('auction')">Auctions</button><button onclick="deskListing('rental')">Rentals</button><button onclick="go('custStores')">All stores</button><button onclick="go('custFavourites')">Saved items</button></div>
       <div><h4>Sell</h4><button onclick="startSellItem()">Sell an item</button><button onclick="enterRole('business')">Open a store</button><button onclick="enterRole('business')">List for free</button><button onclick="startHeaderAd()">Advertise in the header</button></div>
-      ${DELIVERY_ON ? `<div><h4>Deliver</h4><button onclick="enterRole('delivery')">Become a rider</button><button onclick="enterRole('delivery')">Jobs on your island</button></div>` : ''}
+      ${DELIVERY_ON || RIDERS_ON ? `<div><h4>Deliver</h4><button onclick="enterRole('delivery')">Become a rider</button><button onclick="enterRole('delivery')">Jobs on your island</button></div>` : ''}
       <div><h4>Your account</h4>${state.authed?`<button onclick="go('custOrders')">My orders</button>`:`<button onclick="openSheet('signIn')">Sign in</button><button onclick="openSignUp()">Create an account</button>`}<button onclick="go('custCart')">Cart</button><button onclick="openSheet('custSettings')">Settings</button></div>
     </div>
     <div class="sf-base"><span class="site-logo-mark small">${BRAND_MARK_SVG}</span><span>© ${new Date().getFullYear()} Viyafaari · Malé, Maldives</span></div>
@@ -23280,7 +23311,7 @@ function sheetSignUp(){
     {id:'buyer', ic:'🛍️', label:'Buyer'},
     {id:'seller', ic:'🏪', label:'Seller'},
     {id:'delivery', ic:'🛵', label:'Delivery partner'}
-  ].filter(o=>o.id!=='delivery' || DELIVERY_ON);   // no rider sign-up while delivery is off
+  ].filter(o=>o.id!=='delivery' || DELIVERY_ON || RIDERS_ON);   // no rider sign-up while delivery is off
   return `
   <h2 id="authTitle" class="auth-title vw-sr">Create your account</h2>
   

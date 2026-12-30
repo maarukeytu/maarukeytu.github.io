@@ -182,3 +182,38 @@ begin
 end;
 $$;
 grant execute on function public.approve_transfer_order(text, numeric) to anon, authenticated;
+
+-- ---------------------------------------------------------------- riders (2026-12-30, "switch on riders part")
+-- A store hands a paid delivery order to riders on its island for the pay it offers, or
+-- takes the request back while no rider has taken it. Riders then work as before.
+create or replace function public.request_rider(p_order_id text, p_payout numeric)
+returns setof public.orders language plpgsql security definer set search_path = public as $$
+begin
+  if p_payout is null or p_payout < 1 or p_payout > 1000 then
+    raise exception 'bad_price' using errcode = 'P0001';
+  end if;
+  return query
+    update orders o set ready_for_pickup = true, self_delivery = false,
+           delivery_partner_payout = round(p_payout, 2)
+    where o.id = p_order_id
+      and exists (select 1 from businesses b where b.id = o.business_id and b.owner_id = public.app_uid())
+      and o.rental_item_id is null
+      and o.delivery_person_id is null and o.pending_rider_id is null
+      and coalesce(o.delivery_target_type, 'pickup') <> 'pickup'
+      and o.payment_status in ('paid', 'settled')
+      and o.status not in ('delivered', 'declined', 'cancelled')
+    returning o.*;
+end;
+$$;
+grant execute on function public.request_rider(text, numeric) to anon, authenticated;
+
+create or replace function public.cancel_rider_request(p_order_id text)
+returns setof public.orders language sql security definer set search_path = public as $$
+  update orders o set ready_for_pickup = false, delivery_partner_payout = 0
+  where o.id = p_order_id
+    and exists (select 1 from businesses b where b.id = o.business_id and b.owner_id = public.app_uid())
+    and o.ready_for_pickup and o.delivery_person_id is null
+    and o.status not in ('delivered', 'declined', 'cancelled')
+  returning o.*;
+$$;
+grant execute on function public.cancel_rider_request(text) to anon, authenticated;
