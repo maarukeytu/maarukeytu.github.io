@@ -3404,6 +3404,7 @@ body.site-desk .desk-panel .rp-types .bt svg.li{display:none;}
   .hdr-ad{position:absolute; inset:0; z-index:5; overflow:hidden; border-radius:inherit; background:#0B2233; cursor:default; animation:hdrAdIn .45s ease both;}
   .hdr-ad[role=link]{cursor:pointer;}
   .hdr-ad.out{animation:hdrAdOut .4s ease both; pointer-events:none;}
+  .hdr-ad.wait{opacity:0 !important; animation:none !important; pointer-events:none;}
   .hdr-ad.under{z-index:4; animation:none; pointer-events:none;}
   .hdr-ad-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center;}
   .hdr-ad-tag{position:absolute; top:10px; left:10px; z-index:2; max-width:calc(100% - 20px); padding:3px 9px; border-radius:999px; background:rgba(4,13,19,.62); color:#fff; font-size:11px; font-weight:700; letter-spacing:.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);}
@@ -4406,6 +4407,14 @@ html, body, body.site-desk{background:#F6F8F8 !important; background-image:none 
 .feat-panel::before, .feat-panel::after{display:none !important; animation:none !important;}
 @media (max-width:1023px){ .feat-panel{margin-left:0 !important; margin-right:0 !important; padding:6px 0 4px !important; border-radius:0 !important;} }
 body.site-desk .desk-sec.feat-panel{padding:6px 4px 0 !important; margin-left:-4px !important; margin-right:-4px !important;}
+/* Calm Sponsored (2026-12-30, the owner's ask "Make the Sponsored panel calmer too"): the heading says
+   Sponsored, so no tag on every card; smaller corners, no shadow, flat hearts, plain heading */
+.feat-panel .feat-badge, .feat-panel .img-wrap .feat-badge{display:none !important;}
+.feat-panel .top-card, .feat-panel .feat-spot{border-radius:14px !important; box-shadow:none !important; border:1px solid #E9EEEE !important; background:#fff !important;}
+.feat-panel .top-card .img-wrap, .feat-panel .top-card .img-wrap img, .feat-panel .feat-spot .fs-img{border-radius:10px !important;}
+.feat-panel .fav-btn{box-shadow:none !important; background:rgba(255,255,255,.9) !important; border:1px solid #E4EAEA !important; backdrop-filter:none !important;}
+.feat-panel .section-head h2, .feat-panel .desk-sec-head h2, .feat-panel h2{color:#16323A !important; text-shadow:none !important; background:none !important; -webkit-text-fill-color:currentColor !important;}
+@media (hover:hover) and (pointer:fine){ .feat-panel .top-card:hover, .feat-panel .feat-spot:hover{box-shadow:0 2px 10px rgba(16,40,48,.07) !important;} }
 /* Phone Home header: white, no swirl art, no glow */
 @media (max-width:1023px){
   .ph-head, body.lg-amb .ph-head{background:#fff !important; background-image:none !important;
@@ -8684,7 +8693,7 @@ function render(){
   if(_itemsPartial && fullCatalogueNeeded()) needAllItems();   // the opening screen (already in the page on first load)
   if(_itemsPartial && !fullCatalogueNeeded()) loadOpenAreaItems();
   const _sheetSnap = snapSheetFields();
-  const _imgKeep = keepImgsBefore(), _selFlip = selFlipBefore();
+  const _imgKeep = keepImgsBefore(), _selFlip = selFlipBefore(), _adKeep = hdrAdKeepBefore();
   if(state.adminMode) renderAdmin();
   else if(state.role==='business') renderBusiness();
   else if(state.role==='delivery') renderDelivery();
@@ -8695,7 +8704,7 @@ function render(){
   // to shopping" is reachable from several different screens/sheets at once.
   if(_confirmSwitchOpen) app.insertAdjacentHTML('beforeend', confirmSwitchOverlayHTML());
   restoreSheetFields(_sheetSnap);
-  keepImgsAfter(_imgKeep);
+  keepImgsAfter(_imgKeep); hdrAdKeepAfter(_adKeep);
   const _scrKey = [state.adminMode?'admin':state.role, state.screen, state.viewItemId||''].join(':');
   if(_scrKey !== render._last && !REDUCED_MOTION){ const first = app.querySelector('.shell, .admin, .landing, .wrap') || app.firstElementChild; if(first){ first.classList.remove('screen-in'); void first.offsetWidth; first.classList.add('screen-in'); } }
   render._last = _scrKey;
@@ -10171,8 +10180,42 @@ function hdrAdSync(){
   if(el && el.dataset.ad === want){ const p = hdrAdPaused(); el.classList.toggle('paused', p); const v = el.querySelector('video'); if(v){ if(p && !v.paused) v.pause(); else if(!p && v.paused) v.play().catch(()=>{}); } return; }
   // Ad to ad: the old one stays fully under the new one until it has faded in,
   // so the app's own header never shows through between two ads.
-  if(el){ if(want){ el.classList.add('under'); setTimeout(()=>el.remove(), 500); } else { el.classList.add('out'); setTimeout(()=>el.remove(), 400); } }
-  if(want){ const t = document.createElement('div'); t.innerHTML = hdrAdLayerHTML().trim(); const nu = t.firstElementChild; nu.classList.add('in'); host.appendChild(nu); }
+  if(el){ if(want){ el.classList.add('under'); _hdrAd.under = el; } else { el.classList.add('out'); setTimeout(()=>el.remove(), 400); } }
+  if(want){ const t = document.createElement('div'); t.innerHTML = hdrAdLayerHTML().trim(); const nu = t.firstElementChild; nu.classList.add('in');
+    // A video ad shows only once its first picture is ready (2026-12-30, the owner's report: the ads
+    // flickered: the blank banner showed while the video loaded); a video loaded in the gap is reused.
+    const v = nu.querySelector('video.hdr-ad-img'), pre = _hdrAd.pre;
+    if(v && pre && pre.src === v.getAttribute('src')){ pre.el.className = v.className; pre.el.currentTime = 0; v.replaceWith(pre.el); pre.el.play().catch(()=>{}); _hdrAd.pre = null; }
+    const vid = nu.querySelector('video.hdr-ad-img');
+    const show = ()=>{ if(!nu.classList.contains('wait')) return; nu.classList.remove('wait'); hdrAdDropUnder(500); };
+    if(vid && vid.readyState < 2){ nu.classList.add('wait'); vid.addEventListener('loadeddata', show, { once:true }); setTimeout(show, 3000); }
+    host.appendChild(nu); if(!nu.classList.contains('wait')) hdrAdDropUnder(500); }
+}
+function hdrAdDropUnder(ms){ const u = _hdrAd.under; _hdrAd.under = null; if(u) setTimeout(()=>u.remove(), ms); }
+// The ad on screen is kept as it is across a redraw (its video keeps playing, no new fade-in).
+function hdrAdKeepBefore(){ const el = document.querySelector('#app .hdr-ad:not(.under):not(.out)'); return el ? { el, under: document.querySelector('#app .hdr-ad.under') } : null; }
+function hdrAdKeepAfter(k){
+  if(!k || k.el.isConnected) return;
+  const nw = document.querySelector('#app .hdr-ad[data-ad="'+k.el.dataset.ad+'"]'); if(!nw) return;
+  k.el.classList.toggle('paused', nw.classList.contains('paused'));
+  nw.replaceWith(k.el);
+  if(k.under && !k.under.isConnected && k.el.classList.contains('wait')) k.el.parentNode.insertBefore(k.under, k.el);
+}
+// Which ad comes next (shared by the tick and the preload in the gap).
+function hdrAdChoose(){
+  const due = hdrAdsDue(); if(due.length) return due[0];
+  const live = liveHeaderAds(), s = hdrAdSeen(), p = hdrAdPrev(), at = a => s[a.id] || p[a.id] || 0;
+  return (live.length > 1 ? live.filter(a=>a.id!==_hdrAd.lastId) : live).sort((a,b)=>at(a)-at(b))[0] || null;
+}
+// During the gap the next ad's video starts loading, so it is ready when its turn comes.
+function hdrAdPreload(){
+  const a = hdrAdChoose(); if(!a) return;
+  const u = hdrAdUsePc(a) ? a.imageUrlPc : a.imageUrl; if(!hdrAdIsVideo(u)) return;
+  const src = cdnUrl ? cdnUrl(u) : u;
+  if(_hdrAd.pre && _hdrAd.pre.src === src) return;
+  const el = document.createElement('video'); el.muted = true; el.loop = true; el.playsInline = true; el.setAttribute('playsinline',''); el.setAttribute('muted','');
+  el.preload = 'auto'; el.setAttribute('aria-label', 'Advertisement video'); el.src = src; el.load();
+  _hdrAd.pre = { src, el };
 }
 function hdrAdTick(){
   const now = Date.now(), dt = Math.min(1000, now - (_hdrAd.last || now)); _hdrAd.last = now;
@@ -10184,7 +10227,7 @@ function hdrAdTick(){
     hdrAdMark(_hdrAd.cur.id); _hdrAd.cur = null;
     // After each ad one of the app's own pictures shows (the next one each time),
     // then the next ad (2026-12-17, the owner's ask).
-    _hdrAd.gap = HDR_AD_GAP_MS; hdrAdNextAppPicture(); hdrAdSync(); return;
+    _hdrAd.gap = HDR_AD_GAP_MS; hdrAdNextAppPicture(); hdrAdSync(); try{ hdrAdPreload(); }catch(e){} return;
   }
   if(_hdrAd.gap > 0){ _hdrAd.gap -= dt; if(_hdrAd.gap > 0) return; }
   const due = hdrAdsDue(), justShown = _hdrAd.lastId;
