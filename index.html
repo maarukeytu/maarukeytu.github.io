@@ -1413,7 +1413,7 @@
   .sit-prev.empty{background:repeating-linear-gradient(135deg, #fff 0 10px, #F4F8F8 10px 20px); border:1px solid var(--edge);}
   .feat-panel::after{content:""; position:absolute; top:0; bottom:0; left:-60%; width:40%; pointer-events:none; background:linear-gradient(100deg, rgba(255,255,255,0), rgba(255,255,255,.45), rgba(255,255,255,0)); transform:skewX(-18deg); animation:goldSheen 6.5s ease-in-out infinite; z-index:0;}
   .feat-panel > *{position:relative; z-index:1;}
-  @keyframes goldSheen{0%,70%{left:-60%;} 100%{left:130%;}}
+  @keyframes goldSheen{0%,70%{transform:translateX(0) skewX(-18deg);} 100%{transform:translateX(475%) skewX(-18deg);}}   /* moved with transform, not left: left re-laid out the page every frame and counted as layout shift (2026-12-30) */
   .home-hero .hero-scene{will-change:transform, opacity;}
   .bottomnav .bar button{transition:color .2s ease, transform .2s ease;}
   .bottomnav .bar button:active{transform:scale(.92);}
@@ -2196,9 +2196,9 @@
     -webkit-text-stroke:.7px #fff; text-shadow:0 6px 24px rgba(4,30,42,.35);}
   .sp-by{margin-top:10px; font-family:'Manrope', sans-serif; font-size:12px; font-weight:700; letter-spacing:.32em; text-transform:uppercase; color:rgba(255,255,255,.85);}
   .sp-bar{position:absolute; bottom:calc(64px + env(safe-area-inset-bottom)); width:120px; height:4px; border-radius:99px; background:rgba(255,255,255,.22); overflow:hidden;}
-  .sp-bar span{position:absolute; top:0; bottom:0; width:40%; border-radius:99px; background:#7FD3C9; animation:spBar 1.25s ease-in-out infinite;}
+  .sp-bar span{position:absolute; top:0; bottom:0; left:-40%; width:40%; border-radius:99px; background:#7FD3C9; animation:spBar 1.25s ease-in-out infinite;}
   @keyframes spIn{from{opacity:0; transform:translateY(10px) scale(.98);} to{opacity:1; transform:none;}}
-  @keyframes spBar{0%{left:-40%;} 100%{left:100%;}}
+  @keyframes spBar{0%{transform:translateX(0);} 100%{transform:translateX(350%);}}
   @media (prefers-reduced-motion:reduce){ .sp-mid, .sp-bar span{animation:none;} .sp-bar span{left:30%;} }
 
   /* =====================================================================
