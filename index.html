@@ -4370,6 +4370,17 @@ body.lg-amb .sheet-wrap:not(.auth-wrap) .sheet.glass{background:rgba(255,255,255
    button, tab or chip never selects its words or opens the copy / share bubble. Text people read
    (names, prices, order numbers) stays selectable. */
 button, [role="button"], .tab, .chip, .ht, .nav-btn, .navbtn, .qa, .size-chip, .tdd-opt, .set-row{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+/* Worst-case names (2026-12-30, the break-ui skill). Dhivehi names read right to left by themselves
+   (each name block takes its direction from its own first letter), a store's name on its own page
+   and in the Stores list gets two lines, "See all N" stays on one line, and card names get two lines
+   (the small Sponsored cards keep their own rule). */
+.top-card h3, .ip-name, .ip-crumb-cur, .idr-v, .store-head > span:not(.store-logo), .cart-line-name, .rp-name, .sv-name{unicode-bidi:plaintext;}
+.top-card h3{white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; line-height:1.22; min-height:2.44em;}
+.store-head{min-width:0;}
+.store-head > span:not(.store-logo){white-space:normal !important; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; text-overflow:ellipsis; line-height:1.15; min-width:0; overflow-wrap:break-word;}
+.st-head .store-head-acts{flex-shrink:0;}
+.store-head-acts .link-btn{white-space:nowrap;}
+@media (max-width:359px){ .topbar .store-head > span:not(.store-logo), .sf-hero-bar .store-head > span:not(.store-logo){font-size:.84em;} }
 </style>
 </head>
 <body>
@@ -6920,7 +6931,7 @@ function pickZone(fieldId, key, refreshFn){
   document.querySelectorAll(`.zone-route[data-for="${fieldId}"] .zone-stop`).forEach(b=>b.setAttribute('aria-checked', b.dataset.zone===key));
   if(typeof window[refreshFn]==='function') window[refreshFn]();
 }
-function money(n){ return 'MVR ' + Number(n).toFixed(2); }
+function money(n){ const v = Number(n); return 'MVR ' + (isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) : v.toFixed(2)); }   // MVR 1,250,000.00 (2026-12-30, break-ui)
 // Every "Pay to"/"Store account" box renders name + account number this same
 // way, and the number itself should be tap-to-copy (so a buyer can paste it
 // into their banking app instead of retyping it) - centralized here rather
@@ -12524,7 +12535,7 @@ async function loadLikeCounts(){
 function likeCount(itemId){ return (DB.likeCounts||{})[itemId] || 0; }
 function likeCountText(n){ return n >= 1000 ? (Math.round(n/100)/10)+'k' : String(n); }
 function unitsSold(itemId){ return (DB.sales||{})[itemId] || 0; }
-function soldLabelHTML(item){ const n = unitsSold(item.id); return n ? `<span class="sold-tag">🔥 ${n} sold</span>` : ''; }
+function soldLabelHTML(item){ const n = unitsSold(item.id); return n ? `<span class="sold-tag">🔥 ${Number(n).toLocaleString('en-US')} sold</span>` : ''; }
 // Most sold first; items with no app sales keep their usual order after them.
 function sortByAppSales(list){ return list.map((it,i)=>[it,i]).sort((a,b)=>(unitsSold(b[0].id)-unitsSold(a[0].id)) || (a[1]-b[1])).map(x=>x[0]); }
 
