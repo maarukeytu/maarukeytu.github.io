@@ -6422,8 +6422,8 @@ function contactHTML(phone, who){
 // Switched off for now (2026-12-05, the owner's ask: "Remove the swipe part and
 // 1% charge to the app per transaction part for now"). true brings each back.
 const SWIPE_ON = false;     // Swipe payments, Connect Swipe, the admin switch
-const APP_FEE_ON = false;   // Viyafaari's 1% on Buy now and rental orders (auction wins keep 5%)
-const PLATFORM_FEE_RATE = APP_FEE_ON ? 0.01 : 0;
+const APP_FEE_ON = true;   // Viyafaari's 1.5% commission on sales (2026-12-30, the owner's ask); auction wins keep 5%
+const PLATFORM_FEE_RATE = APP_FEE_ON ? 0.015 : 0;
 // Auction wins pay 5% (2026-12-05, the owner's ask); Buy now and rentals 1%.
 // Keep in sync with platform_fee_rate() (2026-12-05_auction_fee_5pct.sql) and swipe-order-webhook.
 const AUCTION_FEE_RATE = 0.05;
@@ -6625,7 +6625,7 @@ function sheetConnectSwipe(){
     <div class="lbl">In Swipe, set your webhook URL to</div>
     <div class="val" style="font-size:.86em; font-weight:700; word-break:break-all;"><span class="copy-num" onclick="copyText('${hook}')">${hook}</span></div>
   </div>
-  <p class="muted" style="font-size:.82em; margin-bottom:14px;">Viyafaari keeps 1% of each paid order (5% on auction wins), and Swipe takes its own 1% charge from each payment, so you keep 98% (94% on auction wins).</p>
+  <p class="muted" style="font-size:.82em; margin-bottom:14px;">Viyafaari keeps 1.5% of each paid order (5% on auction wins), and Swipe takes its own 1% charge from each payment, so you keep 97.5% (94% on auction wins).</p>
   <button class="btn btn-primary" onclick="saveSwipeAccount()">Save Swipe details</button>`;
 }
 function copyText(s){
@@ -9044,7 +9044,7 @@ function adminHomeTab(){
       <h2 id="admMonthH">This month</h2>
       <div class="adm-kpis">
         ${kpi(money(sales),'Sales through the app',`${paidMonth.length} paid order${paidMonth.length===1?'':'s'}`,'orders')}
-        ${kpi(money(feesMonth),'Viyafaari fees earned',APP_FEE_ON ? '1% of orders, 5% of auction wins' : '5% of auction wins','fees')}
+        ${kpi(money(feesMonth),'Viyafaari fees earned',APP_FEE_ON ? '1.5% of sales, 5% of auction wins' : '5% of auction wins','fees')}
         ${kpi(money(feesOwed),'Fees not yet received',feesOwed>0?'Owed by stores':'Nothing owed','fees')}
         ${kpi(ordersMonth,'Orders placed',`${cancelledMonth} cancelled or declined<br>${doneMonth.length} fulfilled · ${money(doneAmt)}<br>${buyers} buyer${buyers===1?'':'s'} in total`,'orders')}
         ${kpi(stores,'Stores',`${sellers} personal seller${sellers===1?'':'s'}`,'businesses')}
@@ -9675,7 +9675,7 @@ function billDocHTML(b){
     </tfoot></table>
     <div class="bd-pay">${b.status==='paid' ? `<strong>Paid${b.paidAt?' on '+new Date(b.paidAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''}. Thank you.</strong>` :
       String(st.bankAccountNumber||'').trim() ? `<span>Pay by bank transfer to</span><strong>${t(st.bankAccountName||'Viyafaari')} · ${t(st.bankAccountNumber)}</strong><span>Use <b>${t(b.number)}</b> as the reference.</span>` : `<span>Ask Live support how to pay this bill.</span>`}</div>
-    <p class="bd-note">${APP_FEE_ON ? `Customers paid your store directly${SWIPE_ON?' by Swipe or bank transfer':''}. Viyafaari's fee is 1% of each paid order and 5% of each auction win${SWIPE_ON?'; Swipe\u2019s own 1% charge was taken by Swipe':''}.` : `Customers paid your store directly. Viyafaari's fee is 5% of each auction win.`}</p>
+    <p class="bd-note">${APP_FEE_ON ? `Customers paid your store directly${SWIPE_ON?' by Swipe or bank transfer':''}. Viyafaari's commission is 1.5% of each paid order and 5% of each auction win${SWIPE_ON?'; Swipe\u2019s own 1% charge was taken by Swipe':''}.` : `Customers paid your store directly. Viyafaari's fee is 5% of each auction win.`}</p>
   </div>`;
 }
 function sheetStoreBill(){
@@ -15854,8 +15854,8 @@ function editStoreBank(){
 function bizPaymentInfoHTML(biz){
   const feesDue = round2(DB.orders.filter(o=>o.businessId===biz.id && o.platformFeeDue!=null && !o.feeSettledAt).reduce((s,o)=>s+o.platformFeeDue,0));
   const txt = SWIPE_ON && biz.swipeConnected
-    ? 'Customers pay you by bank transfer or Swipe. Viyafaari keeps 1% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Viyafaari\'s fee each month.'
-    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Viyafaari keeps 1% of each paid order (5% on auction wins), billed once a month.' : 'Viyafaari takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
+    ? 'Customers pay you by bank transfer or Swipe. Viyafaari keeps 1.5% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Viyafaari\'s fee each month.'
+    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Viyafaari keeps 1.5% of each paid order (5% on auction wins), billed once a month.' : 'Viyafaari takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
   return `<p class="muted" style="font-size:.84em; margin:0 0 10px;">${txt}</p>
   ${feesDue>0 ? `<div class="row between" style="margin:0 0 10px;"><span class="muted">Fees due to Viyafaari</span><strong>${money(feesDue)}</strong></div>` : ''}
   ${SWIPE_ON ? `<button type="button" class="btn btn-outline btn-sm" style="margin-bottom:12px;" onclick="openSheet('connectSwipe')">${biz.swipeConnected ? 'Update Swipe' : 'Connect Swipe (optional)'}</button>` : ''}`;
@@ -23641,7 +23641,7 @@ const POLICY_CONTENT = {
     <h3>Auctions</h3>
     <p>When an auction ends, the highest bid becomes an order. You'll choose a delivery zone and payment method to finish placing it, the same as any other order.</p>
     <h3>Item extensions</h3>
-    <p>${APP_FEE_ON ? `Viyafaari's fee is 1% of every paid Buy now or rental order and 5% of every auction win, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
+    <p>${APP_FEE_ON ? `Viyafaari's commission is 1.5% of every paid Buy now, rental or service order and 5% of every auction win, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
     <p>Every store can list up to 50 items for free. Personal sellers (selling without a store) can list up to 5 items. A store can raise its limit with an item extension for 1, 2 or 3 months, paid once, up front, to Viyafaari by bank transfer: up to 100 items for MVR 100 a month, up to 150 items for MVR 150 a month, or up to 200 items for MVR 200 a month. Ask for one through Live support; it starts once the payment is confirmed. When it ends, you can't add items until you renew. If it isn't renewed within 15 days, only the first 50 items you added stay listed; the rest are put on hold and hidden from customers, and one month later items still on hold are deleted permanently. Renewing before then brings them back. The same applies to a monthly bill for Viyafaari's fee that is still unpaid 15 days after its due date: only the first 50 items stay listed, the rest are put on hold and deleted a month later, and paying the bill brings them back. This fee covers platform access and is refundable only as described in our Return &amp; Refund Policy.</p>
     <h3>Payment disputes</h3>
     <p>If a payment looks wrong, contact the store first. If it isn't resolved, contact Viyafaari support (see Contact us below).</p>
