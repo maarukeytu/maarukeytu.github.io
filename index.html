@@ -7092,6 +7092,12 @@ async function selectBiz(){
     const m = (r.error && r.error.message) || '';
     if(r.error && !_noBizDelivery && /delivery/.test(m)){ _noBizDelivery = true; continue; }
     if(r.error && !_noHasBank && /has_bank/.test(m)){ _noHasBank = true; continue; }
+    // A column the database won't let us read (e.g. added after the column-by-column grants,
+    // 2026-12-30: delivery) comes back as "permission denied": drop the newest extras and try again.
+    if(r.error && /permission denied/i.test(m)){
+      if(!_noBizDelivery){ _noBizDelivery = true; continue; }
+      if(!_noHasBank){ _noHasBank = true; continue; }
+    }
     return r;
   }
 }
