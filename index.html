@@ -819,8 +819,7 @@
 
   /* Delivery zone as a route from Malé outward (see zoneRouteHTML()). */
   .zone-route{position:relative; display:flex; flex-direction:column; gap:4px; background:var(--sand-bg); border:1px solid var(--edge); border-radius:18px; padding:6px;}
-  .zone-route::before{content:""; position:absolute; left:30px; top:30px; bottom:30px; width:2px;
-    background:repeating-linear-gradient(var(--lagoon-500) 0 6px, transparent 6px 11px); border-radius:2px;}
+  /* No line joining the stops (2026-12-30, the owner's ask: "Remove the lines"). */
   .zone-stop{display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px 12px 12px; border:1.5px solid transparent;
     background:none; text-align:left; border-radius:14px; position:relative; color:var(--ink); transition:background .2s ease, border-color .2s ease;}
   .zone-stop .pin{width:26px; height:26px; border-radius:50%; background:#fff; border:3px solid var(--lagoon-500);
