@@ -6763,7 +6763,7 @@ function bizShipsToIslands(biz){ return bizDelivers(biz) && bizDelivery(biz).isl
 // The longer line on the item page.
 function storeDeliveryDetail(item, biz){
   const name = (biz && biz.name) || 'The seller';
-  if(itemPickupOnly(item) || !bizDelivers(biz)) return `Pickup only. You collect it from ${name}; the pickup place shows in your order once you've paid.`;
+  if(itemPickupOnly(item) || !bizDelivers(biz)) return `Pickup only. You collect it from ${name}; the pickup place shows in your order once they confirm it.`;
   const f = bizDeliveryFee(biz), area = isGreaterMale(bizIsland(biz)) ? 'Greater Malé' : islandPlain(bizIsland(biz));
   return `${name} delivers in ${area}: ${f>0 ? money(f) : 'free'}.${bizShipsToIslands(biz) ? ` Other ${isGreaterMale(bizIsland(biz))?'islands':'places'} by boat, with the charge set by the store.` : ''} Or pick it up.`;
 }
@@ -6787,7 +6787,7 @@ function orderShowsPickup(o){
   if(isServiceOrder(o)) return false;   // a service has no pickup place
   if(o.deliveryTargetType!=='pickup' || o.status==='declined' || o.cancelledAt) return false;
   if(o.rentalItemId) return ['paid','settled','pending_cash'].includes(o.paymentStatus) || ['handed_over','delivered','returned'].includes(o.status);
-  if(['awaiting_approval','pending_transfer','awaiting_swipe'].includes(o.paymentStatus) && o.status!=='delivered') return false;   // once they've paid (2026-12-30: no store confirmation any more)
+  if(o.paymentStatus==='awaiting_approval') return false;
   return orderHasPickupItems(o);
 }
 function orderHasPickupItems(o){
@@ -15953,7 +15953,7 @@ function bizDeliveryRow(biz, save){
     value: !d.on ? 'Pickup only' : d.fee>0 ? money(d.fee) : 'Free', body:`
     <div class="field">${chkRowHTML('s_dl_on', d.on, 'I deliver orders myself')}<p class="muted" style="font-size:.78em; margin-top:4px;">Untick if buyers always collect from you. Buyers can choose pickup either way.</p></div>
     <div class="field"><label for="s_dl_fee">Delivery fee in ${escapeAttr(area)} (MVR)</label><input id="s_dl_fee" type="number" inputmode="decimal" min="0" max="1000" step="1" value="${d.fee}" placeholder="0 = free delivery"><p class="muted" style="font-size:.78em; margin-top:4px;">0 means free delivery. Buyers see it on your items and pay it with the order.</p></div>
-    <div class="field">${chkRowHTML('s_dl_isl', d.islands, `Also send to ${isGreaterMale(bizIsland(biz))?'other islands':'Malé'} by boat`)}<p class="muted" style="font-size:.78em; margin-top:4px;">You set the boat charge when you confirm each order. Only these orders wait for you; the rest go straight to payment.</p></div>
+    <div class="field">${chkRowHTML('s_dl_isl', d.islands, `Also send to ${isGreaterMale(bizIsland(biz))?'other islands':'Malé'} by boat`)}<p class="muted" style="font-size:.78em; margin-top:4px;">You set the boat charge when you confirm each order.</p></div>
     ${save}` };
 }
 function readBizDelivery(biz){
@@ -19845,7 +19845,7 @@ function itemDetailRowsHTML(item){
   }
   if(!isRental){
     if(!DELIVERY_ON && item.listingType==='buy_now' && STORE_DELIVERY) add('Delivery', storeDeliveryDetail(item, biz));
-    else if(!DELIVERY_ON) add('Delivery', item.freeDelivery===false ? 'Pickup only. The pickup place shows in your order once you\'ve paid' : 'Free delivery by the seller');
+    else if(!DELIVERY_ON) add('Delivery', item.freeDelivery===false ? 'Pickup only. The seller shares the pickup place once they confirm your order' : 'Free delivery by the seller');
     if(DELIVERY_ON) add('Delivery', !isGreaterMale(from) ? 'Charge set by the store when it confirms your order' : item.freeDelivery!==false ? 'Free delivery in Greater Malé zones' : 'Delivery fee by zone at checkout');
     if(item.extraDeliveryFee>0) add('Extra delivery fee', `+${money(item.extraDeliveryFee)}`);
     add('Ships from', escapeAttr(from));
@@ -19975,7 +19975,7 @@ function renderCustItem(){
           ${!isAuction && !isRental && saleCountdownHTML(item) ? `<p class="ip-sale-end">Sale ends in ${saleCountdownHTML(item, 'ip')}</p>` : ''}
           <p class="ip-stock">${isAuction || isSvc ? '' : isOutOfStock(item) ? '<span class="status-pill bad">Out of stock</span>' : isRental ? '' : `<span class="status-pill ok">In stock${item.stock!=null?` · ${item.stock} left`:''}</span>`}</p>
           <div class="ip-actions">${itemActionsHTML(item)}</div>
-          ${isLease(item) || isSvc ? '' : DELIVERY_ON || isRental ? `<div class="ip-ship">⛴️ ${!DELIVERY_ON ? (isRental ? `Pick up from ${escapeAttr(biz?biz.name:'the seller')}` : `Pickup or the seller's own delivery. You arrange it with ${escapeAttr(biz?biz.name:'the seller')} after ordering.`) : isRental ? (item.rentalFulfillment==='pickup' ? `Pick up from ${escapeAttr(biz?biz.name:'the store')}` : `Delivered by ${escapeAttr(biz?biz.name:'the store')}`) : (isGreaterMale(bizIsland(biz)) ? `Ships from ${escapeAttr(bizIsland(biz))}. ${item.freeDelivery!==false?'Free delivery in Greater Malé zones; boat and island delivery is set by the store.':'Delivery fee is added at checkout.'}` : `Ships from ${escapeAttr(bizIsland(biz))}. Delivered on ${escapeAttr(bizIsland(biz))}, or by boat to Malé. The store sets the delivery charge when it confirms your order.`)}</div>` : ''}${!DELIVERY_ON && !isRental && !isSvc && itemPickupOnly(item) ? `<div class="ip-ship ip-pickup">${lineIcon('box')}<span><strong>Pickup only.</strong> You collect it from ${escapeAttr(biz?biz.name:'the seller')}; the pickup place shows in your order once you've paid.</span></div>` : !DELIVERY_ON && STORE_DELIVERY && item.listingType==='buy_now' ? `<div class="ip-ship ip-pickup">${lineIcon('truck')}<span>${escapeAttr(storeDeliveryDetail(item, biz))}</span></div>` : ''}
+          ${isLease(item) || isSvc ? '' : DELIVERY_ON || isRental ? `<div class="ip-ship">⛴️ ${!DELIVERY_ON ? (isRental ? `Pick up from ${escapeAttr(biz?biz.name:'the seller')}` : `Pickup or the seller's own delivery. You arrange it with ${escapeAttr(biz?biz.name:'the seller')} after ordering.`) : isRental ? (item.rentalFulfillment==='pickup' ? `Pick up from ${escapeAttr(biz?biz.name:'the store')}` : `Delivered by ${escapeAttr(biz?biz.name:'the store')}`) : (isGreaterMale(bizIsland(biz)) ? `Ships from ${escapeAttr(bizIsland(biz))}. ${item.freeDelivery!==false?'Free delivery in Greater Malé zones; boat and island delivery is set by the store.':'Delivery fee is added at checkout.'}` : `Ships from ${escapeAttr(bizIsland(biz))}. Delivered on ${escapeAttr(bizIsland(biz))}, or by boat to Malé. The store sets the delivery charge when it confirms your order.`)}</div>` : ''}${!DELIVERY_ON && !isRental && !isSvc && itemPickupOnly(item) ? `<div class="ip-ship ip-pickup">${lineIcon('box')}<span><strong>Pickup only.</strong> You collect it from ${escapeAttr(biz?biz.name:'the seller')}; the pickup place shows in your order once they confirm it.</span></div>` : !DELIVERY_ON && STORE_DELIVERY && item.listingType==='buy_now' ? `<div class="ip-ship ip-pickup">${lineIcon('truck')}<span>${escapeAttr(storeDeliveryDetail(item, biz))}</span></div>` : ''}
         </div>
       </div>
       <div class="ip-lower">
@@ -22138,7 +22138,7 @@ function ckPlan(g){
     } else plan.fee = bizDeliveryFee(biz);
   }
   plan.total = itemsTotal + plan.fee;
-  plan.waits = pay==='swipe' || !plan.feeKnown;   // still waits for the store
+  plan.waits = true;   // every order waits for the store to accept it (the owner's ask, 2026-12-30: buying stays as before)
   return plan;
 }
 function storeCheckoutCardSD(g){
@@ -22156,7 +22156,7 @@ function storeCheckoutCardSD(g){
       <button type="button" class="tab ${p.how==='pickup'?'active':''}" role="radio" aria-checked="${p.how==='pickup'}" onclick="setCkHow('${biz.id}','pickup')">Pick it up</button>
     </div>` : `<p class="route-note">${lineIcon('box')} ${escapeAttr(why)}</p>`}
     ${p.how==='deliver' && routeText && !p.problem ? `<p class="route-note">${lineIcon('truck')} ${escapeAttr(routeText)}</p>` : ''}
-    ${p.how==='pickup' ? `<p class="muted" style="font-size:.8em; margin-bottom:6px;">You collect it from ${escapeAttr(biz.name)}. The pickup place shows in your order once you've paid.</p>` : ''}
+    ${p.how==='pickup' ? `<p class="muted" style="font-size:.8em; margin-bottom:6px;">You collect it from ${escapeAttr(biz.name)}. The pickup place shows in your order once they confirm it.</p>` : ''}
     <div class="row between" style="font-size:.85em;"><span class="muted">Delivery</span><span>${p.how==='pickup' ? 'Pickup' : p.problem ? '—' : !p.feeKnown ? `Set by ${escapeAttr(biz.name)}` : p.fee>0 ? money(p.fee) : 'Free'}</span></div>
     <div class="row between" style="margin-top:6px;"><strong>Total</strong><strong class="price" id="ck_total_${biz.id}">${tot}</strong></div>
     ${p.problem ? `<div class="card tight notice-warn" style="margin-top:12px;"><p style="font-size:.88em;">${escapeAttr(p.problem)}</p></div>`

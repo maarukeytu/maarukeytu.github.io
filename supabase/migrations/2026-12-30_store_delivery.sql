@@ -1,5 +1,4 @@
--- Store delivery and shorter buying (2026-12-30, the owner's ask: "Make buying shorter and
--- turn delivery back on").
+-- Store delivery (2026-12-30, the owner's ask: "add the delivery part to app").
 --
 -- 1. businesses.delivery = {on, fee, islands}: the store delivers its own orders (there are
 --    no riders yet). on (default true): offers delivery; fee (default 0 = free): what the
@@ -7,9 +6,7 @@
 --    true): also sends to other islands by boat, with the charge set when it confirms.
 -- 2. orders_price_guard checks the delivery fee against the store's own setting (it used to
 --    allow only the old rider zone fees 0 / 15 / 20 / 25) and works the route out itself.
--- 3. A Buy now order paid by bank transfer whose total is known (pickup, or delivery in the
---    store's area) is placed straight as pending_transfer: the buyer pays at once, without
---    waiting for the store to accept it. Boat orders and service bookings still wait.
+-- 3. Orders still wait for the store to accept them, as before.
 -- 4. approve_transfer_order: an order on the store's own island no longer needs a charge.
 -- Apply BEFORE the app version that uses it goes live (the app reads businesses.delivery).
 
@@ -157,20 +154,9 @@ begin
   return NEW;
 end $function$;
 
--- A customer may place a known-total bank-transfer Buy now order straight as pending_transfer.
--- (A second permissive policy: the existing "customer insert own order" stays as it is.)
+-- Every order still waits for the store to accept it (the owner's ask: buying stays as before),
+-- so the earlier "pay now" insert policy is not created; drop it if it was.
 drop policy if exists "customer insert order to pay now" on public.orders;
-create policy "customer insert order to pay now" on public.orders as permissive for insert to public
-with check (
-  public.app_uid() = customer_id
-  and swipe_reference is null and swipe_payment_link is null and paid_at is null
-  and swipe_fee is null and platform_fee is null and platform_fee_due is null and fee_settled_at is null
-  and rental_item_id is null
-  and payment_method = 'transfer' and payment_status = 'pending_transfer'
-  and slip_url is null
-  and (route is null or route in ('male_zone', 'local'))
-  and exists (select 1 from public.businesses b where b.id = orders.business_id and b.has_bank and b.deleted_at is null)
-);
 
 create or replace function public.approve_transfer_order(p_order_id text, p_delivery_charge numeric default null)
 returns setof public.orders language plpgsql security definer set search_path = public as $$
