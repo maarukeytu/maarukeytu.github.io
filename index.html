@@ -6430,6 +6430,8 @@ const AUCTION_FEE_RATE = 0.05;
 const SWIPE_FEES = { swipeRate: 0.01 };
 const round2 = n => Math.round(n*100)/100;
 function isAuctionOrder(o){ return !!o && (DB.auctions||[]).some(a=>a.orderId===o.id); }
+const BML_CARD_RATE = 0.025;   // BML's card charge, paid by the store on card orders (2026-12-30, the owner's ask: "Store pays the 2.5% card charge")
+function cardChargeOf(o){ return o && o.paymentMethod==='bml' ? round2((Number(o.total)||0)*BML_CARD_RATE) : 0; }
 function feeRateFor(o){ return isAuctionOrder(o) ? AUCTION_FEE_RATE : (o && o.paymentMethod==='bml' ? PLATFORM_FEE_RATE : 0); }
 // The % shown next to a fee: worked out from what was recorded (older orders
 // kept the rate they were paid at), else the order's rate.
@@ -10382,7 +10384,7 @@ function adminPayoutsTab(){
       <button class="btn btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="cancelPayoutBatch('${b.id}')">${_payoutCancelArm===b.id?'Yes, cancel this batch':'Not sent? Cancel this batch'}</button>` : ''}
     </div>`;
   return `<div class="glass card" style="grid-column:1/-1;">
-      <p class="muted" style="font-size:.86em;">Card payments through Viyafaari's BML gateway land in your account. Each store gets its order totals minus any Viyafaari fee. Make a batch, upload the file in BML Corporate Internet Banking → Bulk Payment, then mark it paid here.</p>
+      <p class="muted" style="font-size:.86em;">Card payments through Viyafaari's BML gateway land in your account. Each store gets its order totals minus Viyafaari's 1.5% commission and BML's 2.5% card charge. Make a batch, upload the file in BML Corporate Internet Banking → Bulk Payment, then mark it paid here.</p>
       <div class="row between" style="margin-top:12px; align-items:flex-end; gap:12px; flex-wrap:wrap;">
         <div><div class="muted" style="font-size:.78em;">Owed to stores now</div><div style="font-size:1.6em; font-weight:800;">${money(sum)}</div><div class="muted" style="font-size:.8em;">${ok.length} store${ok.length===1?'':'s'}</div></div>
         <button class="btn btn-primary" ${ok.length?'':'disabled'} onclick="createPayoutBatch()">Make batch and download file</button>
@@ -10422,12 +10424,12 @@ async function cancelPayoutBatch(id){
 function bizCardPayoutsHTML(biz){
   const os = DB.orders.filter(o=>o.businessId===biz.id && o.paymentMethod==='bml' && ['paid','settled'].includes(o.paymentStatus) && !['declined','cancelled'].includes(o.status));
   if(!os.length) return '';
-  const net = o=>Math.max(0, Number(o.total||0) - Number(o.platformFeeDue||0));
+  const net = o=>Math.max(0, round2(Number(o.total||0) - Number(o.platformFeeDue||0) - cardChargeOf(o)));
   const waiting = os.filter(o=>!o.paidOutAt), paid = os.filter(o=>o.paidOutAt).sort((a,b)=>b.paidOutAt-a.paidOutAt);
   const w = waiting.reduce((t,o)=>t+net(o),0);
   return `<div class="glass card">
     <h3>Card payments</h3>
-    <p class="muted" style="font-size:.84em; margin-top:4px;">Buyers paid these by card through Viyafaari. Viyafaari sends the money to your bank account${biz.accountNumber?` (${escapeAttr(biz.accountNumber)})`:''}.</p>
+    <p class="muted" style="font-size:.84em; margin-top:4px;">Buyers paid these by card through Viyafaari. Viyafaari sends the money to your bank account${biz.accountNumber?` (${escapeAttr(biz.accountNumber)})`:''}, minus Viyafaari's 1.5% commission and BML's 2.5% card charge (MVR 96 from every MVR 100).</p>
     <div class="row between" style="margin-top:10px;"><span>Waiting to be paid to you</span><strong>${money(w)}</strong></div>
     ${paid.slice(0,8).map(o=>`<div class="row between po-row"><span>${orderRef(o)} <span class="muted">· paid to you ${payoutDateText(o.paidOutAt)}</span></span><span>${money(net(o))}</span></div>`).join('')}
   </div>`;
@@ -23641,7 +23643,7 @@ const POLICY_CONTENT = {
     <h3>Auctions</h3>
     <p>When an auction ends, the highest bid becomes an order. You'll choose a delivery zone and payment method to finish placing it, the same as any other order.</p>
     <h3>Item extensions</h3>
-    <p>${APP_FEE_ON ? `Viyafaari takes no commission on Buy now, rental or service orders paid by bank transfer or cash. Orders paid by card through Viyafaari pay a 1.5% commission, taken off the store's payout. Auction wins pay a 5% fee, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
+    <p>${APP_FEE_ON ? `Viyafaari takes no commission on Buy now, rental or service orders paid by bank transfer or cash. Orders paid by card through Viyafaari pay a 1.5% commission plus BML's 2.5% card charge, both taken off the store's payout. Auction wins pay a 5% fee, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
     <p>Every store can list up to 50 items for free. Personal sellers (selling without a store) can list up to 5 items. A store can raise its limit with an item extension for 1, 2 or 3 months, paid once, up front, to Viyafaari by bank transfer: up to 100 items for MVR 100 a month, up to 150 items for MVR 150 a month, or up to 200 items for MVR 200 a month. Ask for one through Live support; it starts once the payment is confirmed. When it ends, you can't add items until you renew. If it isn't renewed within 15 days, only the first 50 items you added stay listed; the rest are put on hold and hidden from customers, and one month later items still on hold are deleted permanently. Renewing before then brings them back. The same applies to a monthly bill for Viyafaari's fee that is still unpaid 15 days after its due date: only the first 50 items stay listed, the rest are put on hold and deleted a month later, and paying the bill brings them back. This fee covers platform access and is refundable only as described in our Return &amp; Refund Policy.</p>
     <h3>Payment disputes</h3>
     <p>If a payment looks wrong, contact the store first. If it isn't resolved, contact Viyafaari support (see Contact us below).</p>
