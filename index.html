@@ -104,6 +104,8 @@
 .htd .tdd-opt .htd-l{flex:1;}
 .htd .tdd-opt .htd-n{font-size:.82em; font-weight:700; opacity:.6;}
 .htd .tdd-opt.on .htd-ic{background:rgba(255,255,255,.6);}
+/* PC page bar: the Back circle and the title sit inside the rounded bar, centred (2026-12-30, the owner's screenshot: the circle sat on the bar's left edge). */
+@media (min-width:1024px){ body.site-desk .topbar.glass{padding:7px 18px 7px 7px !important; align-items:center; gap:12px;} }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&display=swap" rel="stylesheet">
@@ -445,6 +447,7 @@
     opacity:0; pointer-events:none; transition:opacity .2s ease;
   }
   .sheet-wrap.show{opacity:1; pointer-events:auto;}
+  .sheet-wrap, .sheet{overscroll-behavior:contain;}   /* a swipe on a popup never scrolls the page behind it */
   .sheet-wrap .backdrop{position:absolute; inset:0; background:rgba(13,43,51,.4);}
   .sheet{
     position:relative; width:100%; max-width:560px; max-height:92vh; overflow-y:auto;
@@ -19379,6 +19382,28 @@ function swipeTabs(dir, panes){
 }
 document.addEventListener('touchstart', tabSwipeStart, { passive:true });
 document.addEventListener('touchmove', tabSwipeMove, { passive:true });
+// A swipe on a popup never scrolls the page behind it (2026-12-30, the owner's recording: a popup whose content fits moved the screen under it). The popup's own scrolling list still scrolls; at its top / bottom, or with nothing to scroll, the swipe stops there.
+let _shY = null, _shX = null;
+function sheetScrollerFor(el, wrap){
+  for(let n = el; n && n !== wrap; n = n.parentElement){
+    if(n.nodeType !== 1) continue;
+    const oy = getComputedStyle(n).overflowY;
+    if((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight + 1) return n;
+  }
+  return null;
+}
+document.addEventListener('touchstart', e=>{ const t = e.touches && e.touches[0]; _shY = t ? t.clientY : null; _shX = t ? t.clientX : null; }, { passive:true, capture:true });
+document.addEventListener('touchmove', e=>{
+  if(_shY === null || !e.touches || e.touches.length !== 1) return;
+  const wrap = e.target && e.target.closest ? e.target.closest('.sheet-wrap.show') : null;
+  if(!wrap) return;
+  const t = e.touches[0], dy = t.clientY - _shY, dx = t.clientX - _shX;
+  if(Math.abs(dx) > Math.abs(dy)) return;   // sideways rows inside the popup keep working
+  const sc = sheetScrollerFor(e.target, wrap);
+  const stop = !sc || (dy > 0 && sc.scrollTop <= 0) || (dy < 0 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 1);
+  if(stop && e.cancelable) e.preventDefault();
+}, { passive:false, capture:true });
+
 document.addEventListener('touchend', tabSwipeEnd, { passive:true });
 document.addEventListener('touchcancel', ()=>{ if(_tabSw && _tabSw.panes) _tabSw.panes.forEach(p=>{ p.style.transform=''; p.style.opacity=''; }); _tabSw = null; }, { passive:true });
 document.addEventListener('touchstart', handleEdgeSwipeStart, { passive:true });
