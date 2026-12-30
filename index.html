@@ -6181,7 +6181,7 @@ function fromDbRow(part, r){
     swipeReference:r.swipe_reference||null, swipePaymentLink:r.swipe_payment_link||null, paidAt:r.paid_at?new Date(r.paid_at).getTime():null, rentalHandedAt:r.rental_handed_at?new Date(r.rental_handed_at).getTime():null,
     swipeFee:r.swipe_fee!=null?Number(r.swipe_fee):null, platformFee:r.platform_fee!=null?Number(r.platform_fee):null,
     platformFeeDue:r.platform_fee_due!=null?Number(r.platform_fee_due):null, feeSettledAt:r.fee_settled_at?new Date(r.fee_settled_at).getTime():null,
-    originIsland:r.origin_island||null, destIsland:r.dest_island||null, route:r.route||null , billId:r.bill_id||null, cancelledAt: r.cancelled_at ? new Date(r.cancelled_at).getTime() : null, expiredAt: r.expired_at ? new Date(r.expired_at).getTime() : null, refundDueAt: r.refund_due_at ? new Date(r.refund_due_at).getTime() : null, refundedAt: r.refunded_at ? new Date(r.refunded_at).getTime() : null, serviceAt: r.service_at ? new Date(r.service_at).getTime() : null, serviceNote: r.service_note || '' };
+    originIsland:r.origin_island||null, destIsland:r.dest_island||null, route:r.route||null , billId:r.bill_id||null, cancelledAt: r.cancelled_at ? new Date(r.cancelled_at).getTime() : null, expiredAt: r.expired_at ? new Date(r.expired_at).getTime() : null, refundDueAt: r.refund_due_at ? new Date(r.refund_due_at).getTime() : null, refundedAt: r.refunded_at ? new Date(r.refunded_at).getTime() : null, payoutBatchId: r.payout_batch_id || null, paidOutAt: r.paid_out_at ? new Date(r.paid_out_at).getTime() : null, serviceAt: r.service_at ? new Date(r.service_at).getTime() : null, serviceNote: r.service_note || '' };
   if(part==='auctions') return { id:r.id, itemId:r.item_id, businessId:r.business_id, startingPrice:Number(r.starting_price), bidIncrement:Number(r.bid_increment), startTime:new Date(r.start_time).getTime(), endTime:new Date(r.end_time).getTime(), currentHighestBid:r.current_highest_bid!=null?Number(r.current_highest_bid):null, currentHighestBidder:r.current_highest_bidder, bidCount:Number(r.bid_count||0), status:r.status, orderId:r.order_id, payHours:Number(r.pay_hours||48), offerRound:Number(r.offer_round||0), offerStartedAt:r.offer_started_at?new Date(r.offer_started_at).getTime():null, passedBidders:r.passed_bidders||[], buyNowPrice:r.buy_now_price!=null?Number(r.buy_now_price):null, returnItemId:r.return_item_id||null, returnOpts:r.return_opts||null, returnedAt:r.returned_at?new Date(r.returned_at).getTime():null };
   if(part==='bookings') return { id:r.id, itemId:r.item_id, itemName:r.item_name, businessId:r.business_id, businessName:r.business_name, customerId:r.customer_id, customerEmail:r.customer_email, customerName:r.customer_name, customerPhone:r.customer_phone||'', requestedDate:r.requested_date, days:Number(r.days||1), note:r.note||'', status:r.status||'pending', bookingCharge:r.booking_charge!=null?Number(r.booking_charge):null, chargeStatus:r.charge_status||null, slipDataUrl:r.slip_url||null, slipConfirmedAt:r.slip_confirmed_at?new Date(r.slip_confirmed_at).getTime():null, slipArchivedAt:r.slip_archived_at?new Date(r.slip_archived_at).getTime():null, createdAt:new Date(r.created_at).getTime(), decidedAt:r.decided_at?new Date(r.decided_at).getTime():null };
   if(part==='bids') return { id:r.id, auctionId:r.auction_id, bidderId:r.bidder_id, bidAmount:Number(r.bid_amount), createdAt:new Date(r.created_at).getTime() };
@@ -6422,8 +6422,8 @@ function contactHTML(phone, who){
 // Switched off for now (2026-12-05, the owner's ask: "Remove the swipe part and
 // 1% charge to the app per transaction part for now"). true brings each back.
 const SWIPE_ON = false;     // Swipe payments, Connect Swipe, the admin switch
-const APP_FEE_ON = false;   // Viyafaari's 1% on Buy now and rental orders (auction wins keep 5%)
-const PLATFORM_FEE_RATE = APP_FEE_ON ? 0.01 : 0;
+const APP_FEE_ON = true;   // Viyafaari's 1.5% commission on sales (2026-12-30, the owner's ask); auction wins keep 5%
+const PLATFORM_FEE_RATE = APP_FEE_ON ? 0.015 : 0;
 // Auction wins pay 5% (2026-12-05, the owner's ask); Buy now and rentals 1%.
 // Keep in sync with platform_fee_rate() (2026-12-05_auction_fee_5pct.sql) and swipe-order-webhook.
 const AUCTION_FEE_RATE = 0.05;
@@ -6625,7 +6625,7 @@ function sheetConnectSwipe(){
     <div class="lbl">In Swipe, set your webhook URL to</div>
     <div class="val" style="font-size:.86em; font-weight:700; word-break:break-all;"><span class="copy-num" onclick="copyText('${hook}')">${hook}</span></div>
   </div>
-  <p class="muted" style="font-size:.82em; margin-bottom:14px;">Viyafaari keeps 1% of each paid order (5% on auction wins), and Swipe takes its own 1% charge from each payment, so you keep 98% (94% on auction wins).</p>
+  <p class="muted" style="font-size:.82em; margin-bottom:14px;">Viyafaari keeps 1.5% of each paid order (5% on auction wins), and Swipe takes its own 1% charge from each payment, so you keep 97.5% (94% on auction wins).</p>
   <button class="btn btn-primary" onclick="saveSwipeAccount()">Save Swipe details</button>`;
 }
 function copyText(s){
@@ -8912,6 +8912,7 @@ function renderAdmin(){
             ${state.adminTab==='businesses' ? (state.adminStoreId && DB.businesses.some(b=>b.id===state.adminStoreId) ? adminStoreView() : adminBusinessesTab(businesses)) : ''}
             ${state.adminTab==='catRequests' ? adminCategoryRequestsTab(DB.categoryRequests) : ''}
             ${state.adminTab==='fees' ? adminFeesTab() : ''}
+            ${state.adminTab==='payouts' ? adminPayoutsTab() : ''}
             ${state.adminTab==='support' ? adminSupportTab() : ''}
           </div>`}
         </div>
@@ -8956,6 +8957,7 @@ function adminNav(){
     ...(DELIVERY_ON || RIDERS_ON ? [['riders','scooter','Riders',0,'Manage']] : []),
     ['moderation','inbox','Reviews & questions',0,'Manage'],
     ['fees','wallet','Fees & bills',feeStores,'Money'],
+    ['payouts','bank','Store payouts',(_payouts.due||[]).filter(d=>String(d.account_number||'').trim()).length,'Money'],
     ['settings','gear','Settings',0,'Money'],
   ];
 }
@@ -9042,7 +9044,7 @@ function adminHomeTab(){
       <h2 id="admMonthH">This month</h2>
       <div class="adm-kpis">
         ${kpi(money(sales),'Sales through the app',`${paidMonth.length} paid order${paidMonth.length===1?'':'s'}`,'orders')}
-        ${kpi(money(feesMonth),'Viyafaari fees earned',APP_FEE_ON ? '1% of orders, 5% of auction wins' : '5% of auction wins','fees')}
+        ${kpi(money(feesMonth),'Viyafaari fees earned',APP_FEE_ON ? '1.5% of sales, 5% of auction wins' : '5% of auction wins','fees')}
         ${kpi(money(feesOwed),'Fees not yet received',feesOwed>0?'Owed by stores':'Nothing owed','fees')}
         ${kpi(ordersMonth,'Orders placed',`${cancelledMonth} cancelled or declined<br>${doneMonth.length} fulfilled · ${money(doneAmt)}<br>${buyers} buyer${buyers===1?'':'s'} in total`,'orders')}
         ${kpi(stores,'Stores',`${sellers} personal seller${sellers===1?'':'s'}`,'businesses')}
@@ -9673,7 +9675,7 @@ function billDocHTML(b){
     </tfoot></table>
     <div class="bd-pay">${b.status==='paid' ? `<strong>Paid${b.paidAt?' on '+new Date(b.paidAt).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''}. Thank you.</strong>` :
       String(st.bankAccountNumber||'').trim() ? `<span>Pay by bank transfer to</span><strong>${t(st.bankAccountName||'Viyafaari')} · ${t(st.bankAccountNumber)}</strong><span>Use <b>${t(b.number)}</b> as the reference.</span>` : `<span>Ask Live support how to pay this bill.</span>`}</div>
-    <p class="bd-note">${APP_FEE_ON ? `Customers paid your store directly${SWIPE_ON?' by Swipe or bank transfer':''}. Viyafaari's fee is 1% of each paid order and 5% of each auction win${SWIPE_ON?'; Swipe\u2019s own 1% charge was taken by Swipe':''}.` : `Customers paid your store directly. Viyafaari's fee is 5% of each auction win.`}</p>
+    <p class="bd-note">${APP_FEE_ON ? `Customers paid your store directly${SWIPE_ON?' by Swipe or bank transfer':''}. Viyafaari's commission is 1.5% of each paid order and 5% of each auction win${SWIPE_ON?'; Swipe\u2019s own 1% charge was taken by Swipe':''}.` : `Customers paid your store directly. Viyafaari's fee is 5% of each auction win.`}</p>
   </div>`;
 }
 function sheetStoreBill(){
@@ -10332,6 +10334,104 @@ async function adminAddHeaderAd(){
 // ---------- Admin: item approvals, featured, settings ----------
 function adminApplyItems(rows){ (rows||[]).forEach(r=>{ const k = DB.items.findIndex(i=>i.id===r.id); const it = fromDbRow('items', r); if(k>=0) DB.items[k] = { ...DB.items[k], ...it }; else DB.items.push(it); }); }
 function adminErr(e){ const m = (e && e.message) || ''; return /featured_full/.test(m) ? 'All featured spots are taken. Remove one or add spots in Settings' : /item_not_approved/.test(m) ? 'Approve the item first' : /not_admin/.test(m) ? 'Only the super admin can do this' : /max_3_months/.test(m) ? 'An extension can run at most 3 months ahead. Renew closer to its end date' : /bad_months/.test(m) ? 'Pick 1, 2 or 3 months' : m; }
+// ---- Store payouts by BML bulk transfer (2026-12-30) -----------------------------------
+// Card payments through Viyafaari's own BML gateway (payment_method 'bml') land in WORLDIVES'
+// account; each store is owed the order total minus any fee. Make a batch (every owed order
+// goes in once, admin_create_payout_batch), download it as the BML bulk payment file, upload
+// it in Corporate Internet Banking, then mark it paid. File columns: PAYOUT_FILE_COLS (change
+// them to match BML's own template).
+const PAYOUT_FILE_COLS = [
+  ['Beneficiary Account Number', l=>String(l.account_number||'').replace(/\s+/g,'')],
+  ['Beneficiary Name', l=>l.account_name || l.name || ''],
+  ['Amount', l=>Number(l.amount||0).toFixed(2)],
+  ['Currency', ()=>'MVR'],
+  ['Reference', (l,b)=>payoutRef(b, l)],
+  ['Remarks', l=>{ const n=(l.orders||[]).length; return `Viyafaari sales, ${n} order${n===1?'':'s'}`; }],
+];
+let _payouts = { loaded:false, loading:false, due:[], batches:[], err:'' };
+let _payoutCancelArm = null;
+function payoutRef(b, l){ return ('VF' + String(b.id||'').replace(/^pb_/,'').replace(/_/g,'').slice(0,10) + String(l.business_id||'').slice(-4)).toUpperCase().slice(0,16); }
+async function loadPayouts(force){
+  if(!sb || _payouts.loading || (_payouts.loaded && !force)) return;
+  _payouts.loading = true;
+  const [d, b] = await Promise.all([ sb.rpc('admin_payouts_due'), sb.from('store_payout_batches').select('*').order('created_at', {ascending:false}).limit(60) ]);
+  _payouts.loading = false; _payouts.loaded = true;
+  const e = d.error || b.error;
+  _payouts.err = e ? (/does not exist|schema cache|PGRST20|42883|42P01/.test((e.message||'')+' '+(e.code||'')) ? 'off' : 'error') : '';
+  _payouts.due = d.data || []; _payouts.batches = b.data || [];
+  render();
+}
+function payoutDateText(t, withTime){ return new Date(t).toLocaleString('en-GB', withTime ? {day:'numeric',month:'short',hour:'numeric',minute:'2-digit'} : {day:'numeric',month:'short',year:'numeric'}); }
+function adminPayoutsTab(){
+  if(!sb) return `<div class="glass card"><p class="muted">Offline preview: payouts need the database.</p></div>`;
+  if(!_payouts.loaded){ loadPayouts(); return `<div class="glass card"><p class="muted">Loading payouts…</p></div>`; }
+  if(_payouts.err==='off') return `<div class="glass card"><p class="muted">Store payouts aren't switched on yet. Run the store payouts SQL first.</p></div>`;
+  if(_payouts.err) return `<div class="glass card"><p class="muted">Couldn't load payouts.</p><button class="btn btn-outline" style="margin-top:8px;" onclick="loadPayouts(true)">Try again</button></div>`;
+  const hasAcct = d=>!!String(d.account_number||'').trim();
+  const ok = _payouts.due.filter(hasAcct), noBank = _payouts.due.filter(d=>!hasAcct(d));
+  const sum = ok.reduce((t,d)=>t+Number(d.amount||0),0);
+  const ready = _payouts.batches.filter(b=>b.status==='ready'), done = _payouts.batches.filter(b=>b.status!=='ready');
+  const line = (name, sub, amt)=>`<div class="row between po-row"><span><strong>${escapeAttr(name||'')}</strong>${sub?`<br><span class="muted">${sub}</span>`:''}</span><strong>${money(amt)}</strong></div>`;
+  const batchCard = b=>`<div class="glass card">
+      <div class="row between" style="gap:8px;"><h3>Batch · ${payoutDateText(b.created_at, true)}</h3>
+        <span class="status-pill ${b.status==='paid'?'ok':b.status==='ready'?'warn':''}">${b.status==='paid'?'Paid '+payoutDateText(b.paid_at):b.status==='cancelled'?'Cancelled':'Ready to upload'}</span></div>
+      <p class="muted" style="font-size:.85em; margin-top:4px;">${b.stores} store${b.stores===1?'':'s'} · <strong>${money(b.total)}</strong></p>
+      <div style="margin-top:6px;">${(b.lines||[]).map(l=>line(l.name, escapeAttr((l.account_name||'')+' · '+(l.account_number||'')), l.amount)).join('')}</div>
+      ${b.status==='cancelled' ? '' : `<button class="btn btn-outline" style="width:100%; margin-top:10px;" onclick="downloadPayoutFile('${b.id}')">Download BML file</button>`}
+      ${b.status==='ready' ? `<button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="markPayoutBatchPaid('${b.id}')">BML has paid it. Mark as paid</button>
+      <button class="btn btn-outline btn-sm" style="width:100%; margin-top:8px;" onclick="cancelPayoutBatch('${b.id}')">${_payoutCancelArm===b.id?'Yes, cancel this batch':'Not sent? Cancel this batch'}</button>` : ''}
+    </div>`;
+  return `<div class="glass card" style="grid-column:1/-1;">
+      <p class="muted" style="font-size:.86em;">Card payments through Viyafaari's BML gateway land in your account. Each store gets its order totals minus any Viyafaari fee. Make a batch, upload the file in BML Corporate Internet Banking → Bulk Payment, then mark it paid here.</p>
+      <div class="row between" style="margin-top:12px; align-items:flex-end; gap:12px; flex-wrap:wrap;">
+        <div><div class="muted" style="font-size:.78em;">Owed to stores now</div><div style="font-size:1.6em; font-weight:800;">${money(sum)}</div><div class="muted" style="font-size:.8em;">${ok.length} store${ok.length===1?'':'s'}</div></div>
+        <button class="btn btn-primary" ${ok.length?'':'disabled'} onclick="createPayoutBatch()">Make batch and download file</button>
+      </div>
+    </div>
+    <div class="glass card"><h3>Owed to stores</h3>${ok.length ? ok.map(d=>line(d.name, escapeAttr(`${d.account_name||''} · ${d.account_number||''} · ${d.orders} order${d.orders===1?'':'s'}`), d.amount)).join('') : `<div class="empty"><span class="ic">💸</span>Nothing owed to stores right now</div>`}</div>
+    ${noBank.length ? `<div class="glass card"><h3>No bank account yet</h3><p class="muted" style="font-size:.84em;">These stores are owed money but have no bank account saved, so they stay out of the batch until they add one.</p>${noBank.map(d=>line(d.name, '', d.amount)).join('')}</div>` : ''}
+    ${ready.map(batchCard).join('')}
+    ${done.length ? `<div class="section-head" style="grid-column:1/-1; margin-top:8px;"><h2>Earlier batches</h2></div>${done.slice(0,20).map(batchCard).join('')}` : ''}`;
+}
+async function createPayoutBatch(){
+  const rows = await adminRpc('admin_create_payout_batch', {}); if(!rows || !rows[0]) return;
+  _payouts.batches.unshift(rows[0]); downloadPayoutFile(rows[0].id); loadPayouts(true);
+}
+function downloadPayoutFile(id){
+  const b = _payouts.batches.find(x=>x.id===id); if(!b) return;
+  const L = [PAYOUT_FILE_COLS.map(c=>c[0])].concat((b.lines||[]).map(l=>PAYOUT_FILE_COLS.map(c=>c[1](l, b))));
+  const csv = L.map(r=>r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'viyafaari-payouts-' + String(b.id).replace(/^pb_/,'') + '.csv';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast('Payout file downloaded. Upload it in BML Bulk Payment');
+}
+async function markPayoutBatchPaid(id){
+  const rows = await adminRpc('admin_mark_payout_batch_paid', { p_batch_id: id }); if(!rows) return;
+  DB.orders.forEach(o=>{ if(o.payoutBatchId===id && !o.paidOutAt) o.paidOutAt = Date.now(); });
+  toast('Marked as paid. Stores can see it'); loadPayouts(true);
+}
+async function cancelPayoutBatch(id){
+  if(_payoutCancelArm!==id){ _payoutCancelArm = id; render(); return; }
+  _payoutCancelArm = null;
+  const rows = await adminRpc('admin_cancel_payout_batch', { p_batch_id: id }); if(!rows) return;
+  DB.orders.forEach(o=>{ if(o.payoutBatchId===id && !o.paidOutAt) o.payoutBatchId = null; });
+  toast('Batch cancelled. Its orders are owed again'); loadPayouts(true);
+}
+// Store side: card payments Viyafaari collected for this store, and when they were paid out.
+function bizCardPayoutsHTML(biz){
+  const os = DB.orders.filter(o=>o.businessId===biz.id && o.paymentMethod==='bml' && ['paid','settled'].includes(o.paymentStatus) && !['declined','cancelled'].includes(o.status));
+  if(!os.length) return '';
+  const net = o=>Math.max(0, Number(o.total||0) - Number(o.platformFeeDue||0));
+  const waiting = os.filter(o=>!o.paidOutAt), paid = os.filter(o=>o.paidOutAt).sort((a,b)=>b.paidOutAt-a.paidOutAt);
+  const w = waiting.reduce((t,o)=>t+net(o),0);
+  return `<div class="glass card">
+    <h3>Card payments</h3>
+    <p class="muted" style="font-size:.84em; margin-top:4px;">Buyers paid these by card through Viyafaari. Viyafaari sends the money to your bank account${biz.accountNumber?` (${escapeAttr(biz.accountNumber)})`:''}.</p>
+    <div class="row between" style="margin-top:10px;"><span>Waiting to be paid to you</span><strong>${money(w)}</strong></div>
+    ${paid.slice(0,8).map(o=>`<div class="row between po-row"><span>${orderRef(o)} <span class="muted">· paid to you ${payoutDateText(o.paidOutAt)}</span></span><span>${money(net(o))}</span></div>`).join('')}
+  </div>`;
+}
 async function adminRpc(fn, args){
   if(!sb){ toast('Offline preview: nothing is saved','bad'); return null; }
   const { data, error } = await sb.rpc(fn, args);
@@ -15579,7 +15679,10 @@ function repPrint(){
     ${d.top.length ? `<h2>Best sellers</h2><table><tr><th>Item</th><th class="r">Sold</th><th class="r">Sales</th></tr>${d.top.slice(0,25).map(x=>`<tr><td>${escapeAttr(x.name)}</td><td class="r">${x.qty}</td><td class="r">${money(x.total)}</td></tr>`).join('')}</table>` : ''}
     <p class="note">Sales are paid orders, by the day they were ordered (Maldives time). Made with Viyafaari.app on ${repDayName(repDay(Date.now()))}.</p>`;
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeAttr(repFileName(biz, d))}</title><style>${css}</style></head><body>${doc}</body></html>`;
+  f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeAttr(repFileName(biz, d))}</title><style>${css}.po-row{padding:7px 0; border-bottom:1px solid rgba(10,61,98,.08); font-size:.86em; gap:10px;}
+.po-row:last-child{border-bottom:none}
+.po-row .muted{font-size:.88em}
+</style></head><body>${doc}</body></html>`;
   f.onload = ()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(_){ toast("Couldn't open printing on this device",'bad'); } setTimeout(()=>f.remove(), 60000); };
   document.body.appendChild(f);
 }
@@ -15606,6 +15709,7 @@ function renderBizPayouts(biz){
 
       <button class="rep-link glass card" onclick="go('bizReport')"><span class="rep-link-ic" aria-hidden="true">${lineIcon('chart')}</span><span><strong>Sales report</strong><small>Your sales by day or month, for any dates. Download or print it</small></span><span aria-hidden="true">›</span></button>
 
+      ${bizCardPayoutsHTML(biz)}
       ${billsSectionHTML(biz)}
 
       <div class="section" style="margin-top:18px;">
@@ -15750,8 +15854,8 @@ function editStoreBank(){
 function bizPaymentInfoHTML(biz){
   const feesDue = round2(DB.orders.filter(o=>o.businessId===biz.id && o.platformFeeDue!=null && !o.feeSettledAt).reduce((s,o)=>s+o.platformFeeDue,0));
   const txt = SWIPE_ON && biz.swipeConnected
-    ? 'Customers pay you by bank transfer or Swipe. Viyafaari keeps 1% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Viyafaari\'s fee each month.'
-    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Viyafaari keeps 1% of each paid order (5% on auction wins), billed once a month.' : 'Viyafaari takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
+    ? 'Customers pay you by bank transfer or Swipe. Viyafaari keeps 1.5% of each paid order (5% on auction wins) and Swipe takes its own 1%. You get one bill for Viyafaari\'s fee each month.'
+    : `Customers transfer to this account and upload the slip; you check it and approve. ${APP_FEE_ON ? 'Viyafaari keeps 1.5% of each paid order (5% on auction wins), billed once a month.' : 'Viyafaari takes no fee on your sales. Auction wins pay a 5% fee, billed once a month.'}`;
   return `<p class="muted" style="font-size:.84em; margin:0 0 10px;">${txt}</p>
   ${feesDue>0 ? `<div class="row between" style="margin:0 0 10px;"><span class="muted">Fees due to Viyafaari</span><strong>${money(feesDue)}</strong></div>` : ''}
   ${SWIPE_ON ? `<button type="button" class="btn btn-outline btn-sm" style="margin-bottom:12px;" onclick="openSheet('connectSwipe')">${biz.swipeConnected ? 'Update Swipe' : 'Connect Swipe (optional)'}</button>` : ''}`;
@@ -23537,7 +23641,7 @@ const POLICY_CONTENT = {
     <h3>Auctions</h3>
     <p>When an auction ends, the highest bid becomes an order. You'll choose a delivery zone and payment method to finish placing it, the same as any other order.</p>
     <h3>Item extensions</h3>
-    <p>${APP_FEE_ON ? `Viyafaari's fee is 1% of every paid Buy now or rental order and 5% of every auction win, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
+    <p>${APP_FEE_ON ? `Viyafaari's commission is 1.5% of every paid Buy now, rental or service order and 5% of every auction win, however the customer pays.` : `Viyafaari takes no fee on Buy now or rental orders. Auction wins pay a 5% fee, however the customer pays.`} A personal seller can list 1 auction a month, and can't list new items while the fee on an auction win is unpaid.${SWIPE_ON ? ` Swipe's own 1% charge is separate and taken by Swipe.` : ''} The fees are billed to the store once a month.</p>
     <p>Every store can list up to 50 items for free. Personal sellers (selling without a store) can list up to 5 items. A store can raise its limit with an item extension for 1, 2 or 3 months, paid once, up front, to Viyafaari by bank transfer: up to 100 items for MVR 100 a month, up to 150 items for MVR 150 a month, or up to 200 items for MVR 200 a month. Ask for one through Live support; it starts once the payment is confirmed. When it ends, you can't add items until you renew. If it isn't renewed within 15 days, only the first 50 items you added stay listed; the rest are put on hold and hidden from customers, and one month later items still on hold are deleted permanently. Renewing before then brings them back. The same applies to a monthly bill for Viyafaari's fee that is still unpaid 15 days after its due date: only the first 50 items stay listed, the rest are put on hold and deleted a month later, and paying the bill brings them back. This fee covers platform access and is refundable only as described in our Return &amp; Refund Policy.</p>
     <h3>Payment disputes</h3>
     <p>If a payment looks wrong, contact the store first. If it isn't resolved, contact Viyafaari support (see Contact us below).</p>
