@@ -12449,9 +12449,18 @@ function headsUpNext(){
   if(!el){
     el = document.createElement('div'); el.id = 'headsUp'; el.className = 'heads-up'; el.setAttribute('role','status'); el.setAttribute('aria-live','polite');
     document.body.appendChild(el);
-    let y0 = null;
-    el.addEventListener('touchstart', e=>{ y0 = e.touches[0].clientY; }, { passive:true });
-    el.addEventListener('touchend', e=>{ if(y0 !== null && e.changedTouches[0].clientY - y0 < -30){ e.preventDefault(); headsUpClose(); } y0 = null; });
+    // Follows the finger up (and only a little down), then goes away on distance or an upward flick (2026-12-30, the gestures skill).
+    let y0 = null, g = null, dy = 0;
+    const settle = ()=>{ el.style.transition = ''; el.style.transform = ''; };
+    el.addEventListener('touchstart', e=>{ y0 = e.touches[0].clientY; g = gvNew(y0); dy = 0; clearTimeout(_huTimer); }, { passive:true });
+    el.addEventListener('touchmove', e=>{ if(y0 === null) return; const y = e.touches[0].clientY; gvMove(g, y); dy = y - y0; const m = dy < 0 ? dy : dy * 0.2; el.style.transition = 'none'; el.style.transform = `translate(-50%, ${m}px)`; if(Math.abs(dy) > 6 && e.cancelable) e.preventDefault(); }, { passive:false });
+    const end = cancel=>{ if(y0 === null) return; const v = gvEnd(g); y0 = null;
+      const away = !cancel && v <= 0.2 && (dy < -el.offsetHeight * 0.35 || (v < -0.3 && dy < -10));
+      if(away){ el.style.transition = 'transform .2s cubic-bezier(.23,1,.32,1), visibility 0s linear .2s'; el.style.transform = ''; headsUpClose(); setTimeout(settle, 220); }
+      else { el.style.transition = 'transform .22s cubic-bezier(.23,1,.32,1)'; el.style.transform = ''; setTimeout(settle, 240); if(_huCur) _huTimer = setTimeout(headsUpNext, 4000); }
+      return away; };
+    el.addEventListener('touchend', e=>{ if(Math.abs(dy) > 6){ e.preventDefault(); } end(false); });
+    el.addEventListener('touchcancel', ()=>end(true));
   }
   const more = _huQueue.length;
   el.innerHTML = `<button type="button" class="hu-main" onclick="headsUpTap()">
@@ -17832,7 +17841,7 @@ function rsEnd(e){
   c.style.setProperty('--rs-x', '0px'); c.style.setProperty('--rs-p', '0');   // glide back (if it stays on screen)
   setTimeout(()=>{ c.classList.remove('rs-armed','rs-inner'); c.style.removeProperty('--rs-x'); c.style.removeProperty('--rs-p'); r.ghost && r.ghost.remove(); }, 280);
   svSwallowClick(); _rsJust = Date.now();   // the slide must not also open the item (or tick it twice)
-  if(r.dx >= RS_AT){
+  if(r.dx >= RS_AT && !(e && e.type === 'pointercancel')){
     try{ navigator.vibrate && navigator.vibrate(15); }catch(_){}
     const px = rsPx(r.dx), w = r.w;
     const attr = ['sv','ord','store','adminstore','apstore','apitem','npitem','bizitem'].find(a=>w.dataset[a]!=null) || 'bizitem';
@@ -18004,7 +18013,9 @@ function svEnd(e){
     return;
   }
   // a quick flick decides by direction, otherwise by how far it went
-  const open = d.vx < -.35 ? true : d.vx > .35 ? false : d.w > d.max * .4;
+  if(e && e.type === 'pointercancel'){ svSet(d.row, d.base, true); return; }   // the browser took over: back to where it was
+  const vx = performance.now() - d.lt > 50 ? 0 : d.vx;   // a finger that rested before lifting has no flick
+  const open = vx < -.35 ? true : vx > .35 ? false : d.w > d.max * .4;
   svMark(d.row, open); svSet(d.row, open ? d.max : 0, true);
   _svOpen = open ? d.row.dataset.sv : null;
   svSwallowClick();   // the drag must not also count as a tap on the item
@@ -19229,6 +19240,7 @@ document.addEventListener('touchend', handleSwipeEnd, { passive:true });
 const EDGE_SWIPE_ZONE = 32;   // a little wider (2026-12-12): phones in a case start the swipe further in
 let _edgeSwipeT0 = 0;
 const EDGE_SWIPE_HOME_SCREENS = new Set(['custHome','bizHome','delHome']);
+let _edgeG = null;
 let _edgeSwipeActive = false, _edgeSwipeDeciding = false, _edgeSwipeStartX = 0, _edgeSwipeStartY = 0, _edgeSwipeDx = 0;
 function edgeSwipeEligible(){
   return !state.sheet && !state.notifOpen && !state.drawerOpen && _screenHistory.length>0 && !EDGE_SWIPE_HOME_SCREENS.has(state.screen);
@@ -19236,7 +19248,7 @@ function edgeSwipeEligible(){
 function handleEdgeSwipeStart(e){
   const t = e.touches && e.touches[0]; if(!t) return;
   if(t.clientX > EDGE_SWIPE_ZONE || !edgeSwipeEligible()){ _edgeSwipeActive = false; return; }
-  _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0; _edgeSwipeT0 = Date.now();
+  _edgeSwipeStartX = t.clientX; _edgeSwipeStartY = t.clientY; _edgeSwipeDx = 0; _edgeSwipeT0 = Date.now(); _edgeG = gvNew(t.clientX);
   _edgeSwipeActive = true; _edgeSwipeDeciding = true;
   // Touch events go to the element the finger first touched. If the screen is
   // redrawn mid-swipe (reviews or the catalogue finishing loading on the item
@@ -19260,7 +19272,9 @@ function handleEdgeSwipeStart(e){
 // go back.
 let _edgeBackEl = null;
 function edgeBackArmed(){
-  const fast = _edgeSwipeDx > 40 && _edgeSwipeDx / Math.max(1, Date.now() - _edgeSwipeT0) > 0.35;
+  const v = _edgeG ? (performance.now() - _edgeG.t > 50 ? 0 : _edgeG.v) : 0;
+  if(v < -0.2) return false;                         // flicked back towards the edge: cancel
+  const fast = _edgeSwipeDx > 40 && v > 0.35;
   return _edgeSwipeDx > Math.min(110, window.innerWidth / 3.5) || fast;
 }
 function edgeBackShow(y){
@@ -19310,6 +19324,7 @@ function handleEdgeSwipeMove(e){
     _edgeSwipeDeciding = false;
   }
   if(e.cancelable) e.preventDefault();
+  gvMove(_edgeG, t.clientX);
   _edgeSwipeDx = Math.max(0, dx);
   edgeBackShow(t.clientY);
 }
@@ -19332,6 +19347,11 @@ let _tabSw = null;
 function tabBar(){ return [...document.querySelectorAll('#app .tabs')].find(b=>!b.closest('.sheet-wrap, .drawer') && b.offsetParent); }
 // The content under the tab row that moves with the finger (never fixed bars).
 function tabPanes(bar){ const out = []; let el = bar && bar.nextElementSibling; while(el){ if(getComputedStyle(el).position !== 'fixed') out.push(el); el = el.nextElementSibling; } return out; }
+// Speed of the finger's last move in px/ms, or 0 when it rested more than 50 ms before letting go
+// (2026-12-30, the gestures skill): an average since the start of the swipe hid a quick flick back.
+function gvNew(x){ return { x, t:performance.now(), v:0 }; }
+function gvMove(g, x){ const now = performance.now(), dt = now - g.t; if(dt > 0 && x !== g.x){ g.v = (x - g.x) / Math.max(dt, 8); g.x = x; g.t = now; } }
+function gvEnd(g){ return !g || performance.now() - g.t > 50 ? 0 : g.v; }
 function tabSwipeStart(e){
   const t = e.touches && e.touches[0]; if(!t || e.touches.length > 1) { _tabSw = null; return; }
   if(t.clientX <= EDGE_SWIPE_ZONE + 6 || state.sheet || state.drawerOpen){ _tabSw = null; return; }
@@ -19339,12 +19359,13 @@ function tabSwipeStart(e){
   if(el.closest && el.closest('.rail, .featured-scroll, .feat-grid, .gal-track, .gal-thumbs, .tabs, .sel-bar, input, textarea, select, .sheet-wrap, .drawer, .open-ad, .desk-row-feat, .cat-drop, [data-noswipe]')){ _tabSw = null; return; }
   const bar = tabBar(); if(!bar){ _tabSw = null; return; }
   const tabs = [...bar.querySelectorAll('.tab')]; const cur = tabs.findIndex(b=>b.classList.contains('active'));
-  _tabSw = { x:t.clientX, y:t.clientY, t:Date.now(), dx:0, lock:null, bar, tabs, cur, panes:null };
+  _tabSw = { x:t.clientX, y:t.clientY, t:Date.now(), dx:0, lock:null, bar, tabs, cur, panes:null, g:gvNew(t.clientX) };
 }
 function tabSwipeMove(e){
   const s0 = _tabSw; if(!s0) return;
   const t = e.touches && e.touches[0]; if(!t) return;
   const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
+  gvMove(s0.g, t.clientX);
   if(s0.lock === null){
     if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
     s0.lock = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
@@ -19362,13 +19383,15 @@ function tabSwipeEnd(e){
   const s0 = _tabSw; _tabSw = null; if(!s0) return;
   const t = e.changedTouches && e.changedTouches[0]; if(!t) return;
   const dx = t.clientX - s0.x, dy = t.clientY - s0.y;
-  const dt = Math.max(1, Date.now() - s0.t), speed = Math.abs(dx) / dt;   // px per ms
+  const v = gvEnd(s0.g);   // px per ms, of the last move
   const dir = dx < 0 ? 1 : -1;
   const hasNext = !!s0.tabs[s0.cur + dir];
-  const go = s0.lock === 'x' && hasNext && (Math.abs(dx) > window.innerWidth * 0.22 || (speed > 0.45 && Math.abs(dx) > 40)) && Math.abs(dx) > Math.abs(dy) * 1.4;
+  const flickBack = Math.sign(v) === -Math.sign(dx) && Math.abs(v) > 0.2;   // a quick flick back cancels, even past the halfway mark
+  const flick = Math.sign(v) === Math.sign(dx) && Math.abs(v) > 0.45 && Math.abs(dx) > 30;
+  const go = s0.lock === 'x' && hasNext && !flickBack && (Math.abs(dx) > window.innerWidth * 0.22 || flick) && Math.abs(dx) > Math.abs(dy) * 1.4;
   const panes = s0.panes || [];
   if(!go){   // spring back
-    panes.forEach(p=>{ p.style.transition = 'transform .32s cubic-bezier(.2,.9,.25,1), opacity .32s ease'; p.style.transform = ''; p.style.opacity = ''; setTimeout(()=>{ p.style.transition = ''; p.style.willChange = ''; }, 340); });
+    panes.forEach(p=>{ p.style.transition = 'transform .24s cubic-bezier(.23,1,.32,1), opacity .24s ease'; p.style.transform = ''; p.style.opacity = ''; setTimeout(()=>{ p.style.transition = ''; p.style.willChange = ''; }, 260); });   // snap-back is quick
     return;
   }
   swipeTabs(dir, panes);
