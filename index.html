@@ -509,7 +509,7 @@
 
   /* Toast: floats above the nav and any open sheet. */
   .toast-wrap{position:fixed; bottom:calc(88px + env(safe-area-inset-bottom)); left:0; right:0; z-index:80; display:flex; justify-content:center; pointer-events:none; transition:bottom .15s ease; padding:0 16px;}
-  .toast{padding:12px 18px; border-radius:14px; font-weight:700; font-size:.92em; display:flex; align-items:center; gap:8px; opacity:0; transform:translateY(80px) scale(.96); transition:transform .35s cubic-bezier(.2,1.3,.4,1), opacity .25s ease; max-width:100%; background:var(--ink-900); color:#fff; box-shadow:var(--shadow-lift);}
+  .toast{padding:12px 18px; border-radius:14px; font-weight:700; font-size:.92em; display:flex; align-items:center; gap:8px; opacity:0; transform:translateY(80px) scale(.96); transition:transform .4s ease, opacity .4s ease; max-width:100%; background:var(--ink-900); color:#fff; box-shadow:var(--shadow-lift);}
   .toast.show{opacity:1; transform:translateY(0) scale(1);}
   .toast.good{background:var(--lagoon-700);}
   .toast.bad{background:var(--red); color:#fff;}
@@ -711,7 +711,7 @@
   .featured-card h3{font-size:1.3em; margin:.2em 0; color:#fff;}
   .featured-card .price{color:#fff;}
   .dots{display:flex; justify-content:center; gap:6px; margin-top:8px;}
-  .dot{width:6px; height:6px; border-radius:50%; background:var(--edge-2); transition:all .25s ease;}
+  .dot{width:6px; height:6px; border-radius:50%; background:var(--edge-2); transition:width .25s cubic-bezier(.77,0,.175,1), background-color .25s ease, border-radius .25s ease;}
   .dot.active{width:22px; border-radius:99px; background:var(--lagoon-500);}
 
   /* Item grids */
@@ -1357,11 +1357,11 @@
   .rev-pick button{border:none; background:none; font-size:2.4em; line-height:1; color:#D8DEE0; padding:2px;}
   .rev-pick button.on{color:#FF751A;}
   /* ---------- Motion & polish ---------- */
-  .rv{opacity:0; transform:translate3d(0,22px,0) scale(.97); transition:opacity .55s ease, transform .6s cubic-bezier(.2,.8,.2,1); transition-delay:var(--rv-d,0ms); will-change:opacity, transform;}
+  .rv{opacity:0; transform:translate3d(0,8px,0) scale(.98); transition:opacity .25s cubic-bezier(.23,1,.32,1), transform .3s cubic-bezier(.23,1,.32,1); transition-delay:var(--rv-d,0ms); will-change:opacity, transform;}
   .rv.rv-in{opacity:1; transform:none;}
   .rv:not(.rv-in){transition-delay:0ms; transition-duration:.35s;}
   .rv.rv-now{transition:none;}
-  .rail .rv, .featured-scroll .rv, .desk-row-feat .rv{transform:translate3d(12px,0,0) scale(.97);}
+  .rail .rv, .featured-scroll .rv, .desk-row-feat .rv{transform:translate3d(8px,0,0) scale(.98);}
   .featured-scroll .rv.rv-in, .desk-row-feat .rv.rv-in{transform:none;}
   /* side-scrolling rows only ever move sideways */
   .rail, .featured-scroll, .feat-grid, .desk-row-feat, .gal-track, .gal-thumbs{overflow-y:hidden !important; overscroll-behavior-y:auto; touch-action:pan-x pan-y;}
@@ -1380,7 +1380,7 @@
   @media (hover:hover) and (pointer:fine){.feat-panel .top-card:hover .img-wrap{box-shadow:0 0 0 2px #FF8B3D, 0 14px 30px rgba(12,92,149,.22) !important;}}
   @media (hover:hover) and (pointer:fine){.feat-panel .feat-grid .top-card:hover .img-wrap{box-shadow:0 0 0 1.5px #FF8B3D, 0 8px 18px rgba(12,92,149,.2) !important;}}
   .rail .rv.rv-in{transform:none;}
-  .screen-in{animation:screenIn .38s cubic-bezier(.2,.8,.2,1);}
+  .screen-in{animation:screenIn .2s cubic-bezier(.23,1,.32,1);}
   @keyframes screenIn{from{opacity:0;} to{opacity:1;}}   /* opacity only: a transform here would unpin the fixed header and tab bar */
   img.img-fade{opacity:0; transition:opacity .45s ease;}
   img.img-fade.ok{opacity:1;}
@@ -4217,8 +4217,8 @@ body.tab-tinted .lg-blob{background:color-mix(in srgb, var(--tab-accent) 22%, #f
 /* Photo morph (View Transitions) */
 ::view-transition-group(lg-photo){animation-duration:.48s; animation-timing-function:cubic-bezier(.2,.85,.25,1); z-index:50;}
 ::view-transition-old(lg-photo), ::view-transition-new(lg-photo){height:100%; object-fit:cover; border-radius:18px; overflow:hidden;}
-::view-transition-old(root){animation:.32s ease both lgVtOut;}
-::view-transition-new(root){animation:.4s ease .06s both lgFade;}
+::view-transition-old(root){animation:.18s cubic-bezier(.23,1,.32,1) both lgVtOut;}
+::view-transition-new(root){animation:.22s cubic-bezier(.23,1,.32,1) .03s both lgFade;}
 @keyframes lgVtOut{to{opacity:0; filter:blur(6px);}}
 
 /* Popups: deeper glass */
@@ -8680,8 +8680,7 @@ function applyReveal(){
     _rvIO = new IntersectionObserver(entries=>{
       entries.forEach(en=>{
         const el = en.target;
-        if(en.isIntersecting){ el.classList.add('rv-in'); _rvSeen.add(el._rvKey); }
-        else if(el.classList.contains('rv-in')) el.classList.remove('rv-in','rv-now');
+        if(en.isIntersecting){ el.classList.add('rv-in'); _rvSeen.add(el._rvKey); (_rvIO && _rvIO.unobserve(el)); (_rvSideIO && _rvSideIO.unobserve(el)); }   // plays once (2026-12-30)
       });
     }, { threshold:0.08, rootMargin:'0px 0px -4% 0px' });
     // Cards in side-scrolling rows: the half-shown next card must show too
@@ -8689,8 +8688,7 @@ function applyReveal(){
     _rvSideIO = new IntersectionObserver(entries=>{
       entries.forEach(en=>{
         const el = en.target;
-        if(en.isIntersecting){ el.classList.add('rv-in'); _rvSeen.add(el._rvKey); }
-        else if(el.classList.contains('rv-in')) el.classList.remove('rv-in','rv-now');
+        if(en.isIntersecting){ el.classList.add('rv-in'); _rvSeen.add(el._rvKey); (_rvIO && _rvIO.unobserve(el)); (_rvSideIO && _rvSideIO.unobserve(el)); }   // plays once (2026-12-30)
       });
     }, { threshold:0 });
   }
@@ -8713,7 +8711,7 @@ function applyReveal(){
     if(r.height > vh * 0.7) return;
     const onScreen = r.top < vh && r.bottom > 0 && r.left < window.innerWidth && r.right > 0;
     el.classList.add('rv');
-    if(onScreen && same && _rvSeen.has(el._rvKey)) el.classList.add('rv-in','rv-now');   // re-render: no replay
+    if(same && _rvSeen.has(el._rvKey)){ el.classList.add('rv-in','rv-now'); return; }   // re-render: no replay, on or off screen
     else el.style.setProperty('--rv-d', (onScreen ? Math.min(i % 8, 7) * 45 : 0) + 'ms');
     (el.closest('.rail, .featured-scroll, .desk-row-feat, .sf-top-strip') ? _rvSideIO : _rvIO).observe(el);
   });
