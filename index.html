@@ -47,7 +47,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7FD3C9">
-<meta name="vf-build" content="2026-12-31b">
+<meta name="vf-build" content="2026-12-31c">
 <title>Viyafaari.app: online shopping in the Maldives</title>
 <meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
 <link rel="canonical" href="https://viyafaari.app/">
@@ -4524,6 +4524,18 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
 .sfx-page.sfx-dragging .sfx-sec.sfx-held.sfx-drop{transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s;}
 .sfx-page.sfx-dragging{-webkit-user-select:none; user-select:none;}
 @media (prefers-reduced-motion: reduce){ .ob-drop, .top-card .top-add-btn.marked{animation:none;} .sfx-page.sfx-dragging .sfx-sec{transition:none !important;} }
+
+/* Marked items bar (2026-12-31) */
+.cm-bar{position:fixed; left:0; right:0; bottom:calc(var(--bn-h, 0px) + 8px); z-index:31; display:flex; justify-content:center; padding:0 10px; pointer-events:none; transform:translateY(16px); opacity:0; transition:transform .28s cubic-bezier(.23,1,.32,1), opacity .2s ease;}
+.cm-bar.on{transform:none; opacity:1;}
+.cm-bar .cm-in{pointer-events:auto; display:flex; align-items:center; gap:8px; width:100%; max-width:520px; background:#fff; border:1px solid #E4EAEA; border-radius:16px; box-shadow:0 6px 24px rgba(10,61,98,.14); padding:8px 8px 8px 14px;}
+.cm-bar:not(.on) .cm-in{pointer-events:none;}
+.cm-info{display:flex; flex-direction:column; min-width:0; flex:1; line-height:1.2;}
+.cm-info strong{font-size:1.05em; color:#0A3D62;} .cm-info span{font-size:.92em; color:#5B6B73;}
+.cm-clear{border:0; background:#F2F5F5; color:#0A3D62; border-radius:12px; padding:10px 12px; font:inherit; font-weight:700; cursor:pointer;}
+.cm-go{border:0; background:#FF8A3D; color:#fff; border-radius:12px; padding:10px 16px; font:inherit; font-weight:800; cursor:pointer; white-space:nowrap;}
+body:has(.sheet-wrap) .cm-bar, body:has(.overlay.show) .cm-bar{display:none;}
+@media (prefers-reduced-motion:reduce){ .cm-bar{transition:none;} }
 </style>
 </head>
 <body>
@@ -8754,6 +8766,7 @@ function render(){
   try{ iconizeEmoji(); }catch(e){ console.error(e); }   // line icons instead of emoji
   try{ reapplyFieldErrs(); }catch(e){ console.error(e); }
   try{ syncAppBadge(); }catch(e){}   // the number on the home-screen icon
+  try{ cmBarSync(); }catch(e){}
   try{ privCheckSoon(); }catch(e){}   // private store details after a new order / sign-in
   if(_chat.open && (!state.authed || state.adminMode)) chatDockRender(); else if(_chat.open) chatDockPos();
   try{ syncDocTitle(); }catch(e){}   // the tab / search title follows the item or store on screen
@@ -21463,7 +21476,7 @@ function cardMarkable(it){ return !!it && (it.listingType||'buy_now')==='buy_now
 // mark an item with sizes: the size popup in "mark" mode, its button marks it with the chosen size
 function cardMarkWithSize(id){ const it = DB.items.find(i=>i.id===id); if(!it) return; openPickOptions(id, true); }
 function cardMarkFromPicker(id){ _cm.set.add(id); _cm.opts[id] = { ...pickedOptsFor(id) }; closeSheet(); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
-  if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then double tap + to add them all'); } render(); }
+  if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then add them all from the bar below'); } render(); }
 function cardAddBtnHTML(item, inCart, atMax){
   const id = item.id, opts = hasOptions(item), marked = cardMarked(id), marking = _cm.set.size>0;
   const label = marked ? 'Marked. Tap to unmark, double tap to add the marked items to the cart'
@@ -21512,7 +21525,7 @@ document.addEventListener('pointerdown', e=>{
     _cm.skipClick = Date.now();
     if(hasOptions(it) && !_cm.set.has(lp.id)){ cardMarkWithSize(lp.id); return; }
     if(!_cm.set.has(lp.id)){ _cm.set.add(lp.id); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
-      if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then double tap + to add them all'); }
+      if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then add them all from the bar below'); }
       render(); }
   }, CM_HOLD_MS) };
 }, true);
@@ -21535,6 +21548,25 @@ document.addEventListener('click', e=>{
   const id = cardIdOf(card); if(!id) return;
   e.preventDefault(); e.stopPropagation(); cardToggleMark(id);
 }, true);
+// While items are marked, a bar above the bottom tabs: N marked · total, Clear, Add N to cart
+// (outside #app, so redraws don't rebuild it; hidden under popups and the menu).
+function cmClear(){ _cm.set.clear(); _cm.opts = {}; render(); }
+function cmBarSync(){
+  let bar = document.getElementById('cmBar');
+  const ids = [..._cm.set].filter(id=>DB.items.some(i=>i.id===id));
+  const show = ids.length && state.role==='customer' && !state.adminMode;
+  if(!show){ if(bar){ bar.classList.remove('on'); } return; }
+  if(!bar){ bar = document.createElement('div'); bar.id = 'cmBar'; bar.className = 'cm-bar'; bar.setAttribute('role','region'); bar.setAttribute('aria-label','Marked items'); document.body.appendChild(bar); }
+  const n = ids.length, total = ids.reduce((t,id)=>{ const it = DB.items.find(i=>i.id===id); return t + (it ? effectivePrice(it) : 0); }, 0);
+  const key = n + '|' + total;
+  if(bar.dataset.k !== key){
+    bar.dataset.k = key;
+    bar.innerHTML = `<div class="cm-in"><div class="cm-info"><strong>${n} marked</strong><span>${money(total)}</span></div>
+      <button class="cm-clear" onclick="cmClear()">Clear</button>
+      <button class="cm-go" onclick="cardMarksSend()">Add ${n===1?'it':n} to cart</button></div>`;
+  }
+  requestAnimationFrame(()=>bar.classList.add('on'));
+}
 function cardMarksSend(){
   const ids = [..._cm.set], picked = _cm.opts; _cm.set.clear(); _cm.opts = {};
   let n = 0, full = 0;
