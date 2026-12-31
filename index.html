@@ -4498,6 +4498,7 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
 .top-card.picked{box-shadow:0 0 0 2.5px #FF8A3D !important; border-color:#FF8A3D !important;}
 .top-card .top-add-btn.in-cart{background:#FF8A3D !important; color:#fff !important; font-weight:800; font-size:1.02em; animation:scPop .34s cubic-bezier(.34,1.56,.64,1);}
 .top-card .top-add-btn.in-cart.at-max{opacity:.75;}
+.feat-grid .top-card .top-add-btn, .feat-loop .top-card .top-add-btn{width:30px !important; height:30px !important; right:6px !important; bottom:6px !important; font-size:.86em !important; box-shadow:0 4px 10px -4px rgba(10,61,98,.35) !important;}
 @keyframes scPop{from{transform:scale(.6);}}
 .ob-board{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:6px;}
 .ob-col{min-width:0; background:#EEF3F3; border-radius:22px; padding:12px; display:flex; flex-direction:column; gap:12px;}
@@ -20133,8 +20134,11 @@ function topSellingCardHTML(item, showName=true){
   // a fit here) but can't be rented instantly, so the quick-action icon is
   // disabled and swapped for a lock, and the price line notes when it frees up.
   const bookedNow = isRental && !soon ? currentBookingBlock(item.id) : null;
+  // Buy now cards get the + too (2026-12-31, the owner's ask), same as store page cards.
+  const isBuy = (item.listingType||'buy_now')==='buy_now', inCart = isBuy ? cartQtyForItem(item.id) : 0;
+  const atMax = item.stock!=null && inCart>=item.stock;
   return `
-  <div class="top-card">
+  <div class="top-card${inCart?' picked':''}">
     <div class="img-wrap" onclick="openItemDetail('${item.id}')">
       ${itemThumbHTML(item)}
       ${favBtnHTML(item.id)}
@@ -20143,6 +20147,7 @@ function topSellingCardHTML(item, showName=true){
       ${isFeaturedNow(item)?`<span class="feat-badge">⭐ Sponsored</span>`:''}
       ${!isAuction && !isRental && saleOff(item)>0?`<span class="img-disc">-${saleOff(item)}%</span>`:''}
       ${isAuction?auctionTimeBadgeHTML(item.id):''}
+      ${isBuy && !isOutOfStock(item)?`<button class="top-add-btn${inCart?' in-cart':''}${inCart && atMax?' at-max':''}"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); ${inCart && !hasOptions(item) ? `changeQty('${item.id}',1)` : `addToCart('${item.id}', 'card')`}" title="${inCart?inCart+' in your cart. Add one more':'Add to cart'}" aria-label="${inCart?inCart+' in your cart. Add one more':'Add to cart'}">${inCart ? `<span class="tab-n">${inCart}</span>` : '+'}</button>`:''}
       ${isRental?`<button class="top-add-btn" ${bookedNow?'disabled style="opacity:.4;"':''} onclick="event.stopPropagation(); ${soon?`openBookRentalItem('${item.id}')`:`openRentItem('${item.id}')`}" title="${soon?'Book this':bookedNow?'Currently booked':'Rent this'}">${soon?'🕒':bookedNow?'🔒':'📅'}</button>`:''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
