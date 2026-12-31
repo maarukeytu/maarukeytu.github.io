@@ -4496,7 +4496,7 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
    (New orders / Waiting for payment / Paid) whose cards drop in. Store page editor: drag a section
    by its grip; it lifts and tilts, the others make room, it snaps into place. */
 .top-card.picked{box-shadow:0 0 0 2.5px #FF8A3D !important; border-color:#FF8A3D !important;}
-.top-card{-webkit-touch-callout:none;}
+.top-card, .top-card img{-webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none;}
 .top-card .top-add-btn.marked{background:#FF8A3D !important; color:#fff !important; font-weight:800; animation:scPop .34s cubic-bezier(.34,1.56,.64,1);}
 .top-card .top-add-btn.at-max{opacity:.6;}
 .feat-grid .top-card .top-add-btn, .feat-loop .top-card .top-add-btn{width:30px !important; height:30px !important; right:6px !important; bottom:6px !important; font-size:.86em !important; box-shadow:0 4px 10px -4px rgba(10,61,98,.35) !important;}
@@ -21429,19 +21429,24 @@ function flyToCart(fromEl){
 // or its + marks / unmarks it, and a quick double tap on a + marks that one too and
 // sends every marked item to the cart (one each, as far as stock allows), clearing
 // the marks. With nothing marked, + adds to the cart straight away as before.
-// Items with sizes / options can't be marked: their + opens the size popup.
+// Items with sizes / options open the size popup when marked; the picked size is kept with the mark.
 // The marks live only in this open page.
-const _cm = { set:new Set(), last:{ id:null, t:0, plain:false }, hinted:false, lp:null, skipClick:0 };
+const _cm = { set:new Set(), opts:{}, last:{ id:null, t:0, plain:false }, hinted:false, lp:null, skipClick:0 };
 const CM_DOUBLE_MS = 380, CM_HOLD_MS = 480;
 function cardMarked(id){ return _cm.set.has(id); }
-function cardMarkable(it){ return !!it && (it.listingType||'buy_now')==='buy_now' && !hasOptions(it) && !isOutOfStock(it) && isApprovedItem(it); }
+function cardMarkable(it){ return !!it && (it.listingType||'buy_now')==='buy_now' && !isOutOfStock(it) && isApprovedItem(it); }
+// mark an item with sizes: the size popup in "mark" mode, its button marks it with the chosen size
+function cardMarkWithSize(id){ const it = DB.items.find(i=>i.id===id); if(!it) return; openPickOptions(id, true); }
+function cardMarkFromPicker(id){ _cm.set.add(id); _cm.opts[id] = { ...pickedOptsFor(id) }; closeSheet(); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
+  if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then double tap + to add them all'); } render(); }
 function cardAddBtnHTML(item, inCart, atMax){
-  const id = item.id, opts = hasOptions(item), marked = !opts && cardMarked(id), marking = _cm.set.size>0;
-  const label = opts ? (inCart ? inCart+' in your cart. Choose a size to add another' : 'Choose a size and add to cart')
+  const id = item.id, opts = hasOptions(item), marked = cardMarked(id), marking = _cm.set.size>0;
+  const label = marked ? 'Marked. Tap to unmark, double tap to add the marked items to the cart'
+    : opts && !marking ? (inCart ? inCart+' in your cart. Choose a size to add another' : 'Choose a size and add to cart')
     : marked ? 'Marked. Tap to unmark, double tap to add the marked items to the cart'
     : marking ? 'Tap to mark, double tap to add the marked items to the cart'
     : (inCart ? inCart+' in your cart. Add one more' : 'Add to cart');
-  return `<button class="top-add-btn${marked?' marked':''}${inCart && atMax?' at-max':''}"${opts?' data-opts="1"':''} data-cm="${id}" onclick="event.stopPropagation(); ${opts ? `addToCart('${id}', 'card')` : `cardPlusTap('${id}', this)`}" title="${label}" aria-label="${label}"${marking && !opts?` aria-pressed="${marked}"`:''}>${marked ? '✓' : '+'}</button>`;
+  return `<button class="top-add-btn${marked?' marked':''}${inCart && atMax?' at-max':''}"${opts?' data-opts="1"':''} data-cm="${id}" onclick="event.stopPropagation(); ${opts && !marking ? `addToCart('${id}', 'card')` : `cardPlusTap('${id}', this)`}" title="${label}" aria-label="${label}"${marking?` aria-pressed="${marked}"`:''}>${marked ? '✓' : '+'}</button>`;
 }
 function cardPlusTap(id, el){
   if(sb && !state.authed){ addToCart(id, 'card'); return; }   // asks to sign in first, as before
@@ -21453,15 +21458,19 @@ function cardPlusTap(id, el){
     addToCart(id, 'card'); if(wrap && cartQtyForItem(id) > before) flyToCart(wrap);
     return;
   }
+  const it0 = DB.items.find(i=>i.id===id);
+  if(quick && !_cm.set.has(id) && _cm.last.undo){ _cm.set.add(id); _cm.opts[id] = _cm.last.undo; }   // 1st tap unmarked it: put it back with its size
+  if(quick && !_cm.set.has(id) && it0 && hasOptions(it0)){ cardMarkWithSize(id); return; }
   if(quick){ _cm.last = { id:null, t:0, plain:false }; _cm.set.add(id); cardMarksSend(); return; }
-  _cm.last = { id, t:now, plain:false };
+  _cm.last = { id, t:now, plain:false, undo: _cm.set.has(id) ? (_cm.opts[id] || {}) : null };
   cardToggleMark(id);
 }
 function cardToggleMark(id){
   const it = DB.items.find(i=>i.id===id);
-  if(_cm.set.has(id)) _cm.set.delete(id);
-  else if(cardMarkable(it)) _cm.set.add(id);
-  else { toast(it && hasOptions(it) ? 'Choose a size for this one: tap its +' : "This item can't be added to the cart", 'bad'); return; }
+  if(_cm.set.has(id)){ _cm.set.delete(id); delete _cm.opts[id]; }
+  else if(!cardMarkable(it)){ toast("This item can't be added to the cart", 'bad'); return; }
+  else if(hasOptions(it)){ cardMarkWithSize(id); return; }
+  else _cm.set.add(id);
   render();
 }
 function cardIdOf(card){ const b = card && card.querySelector('.top-add-btn[data-cm]'); return b ? b.dataset.cm : null; }
@@ -21474,15 +21483,24 @@ document.addEventListener('pointerdown', e=>{
   _cm.lp = { id, x:e.clientX, y:e.clientY, t:setTimeout(()=>{
     const lp = _cm.lp; _cm.lp = null; if(!lp) return;
     const it = DB.items.find(i=>i.id===lp.id);
-    if(!cardMarkable(it)){ if(it && hasOptions(it)) toast('Choose a size for this one: tap its +'); return; }
+    if(!cardMarkable(it)) return;
     _cm.skipClick = Date.now();
+    if(hasOptions(it) && !_cm.set.has(lp.id)){ cardMarkWithSize(lp.id); return; }
     if(!_cm.set.has(lp.id)){ _cm.set.add(lp.id); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
       if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then double tap + to add them all'); }
       render(); }
   }, CM_HOLD_MS) };
 }, true);
-const cmCancel = e=>{ const lp = _cm.lp; if(!lp) return; if(e.type==='pointermove' && Math.hypot(e.clientX-lp.x, e.clientY-lp.y) < 10) return; clearTimeout(lp.t); _cm.lp = null; };
-['pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t, cmCancel, true));   // not 'scroll': sliders scroll by themselves
+// iPhone: holding a photo starts the system's own drag preview, which sends pointercancel
+// at once; so on touch only a real finger move (touchmove) or lifting it cancels.
+const cmCancel = e=>{ const lp = _cm.lp; if(!lp) return;
+  if(e.type==='pointercancel' && e.pointerType==='touch') return;
+  if(e.type==='pointermove' && (e.pointerType==='touch' || Math.hypot(e.clientX-lp.x, e.clientY-lp.y) < 10)) return;
+  if(e.type==='touchmove'){ const t = e.touches[0]; if(t && Math.hypot(t.clientX-lp.x, t.clientY-lp.y) < 10) return; }
+  clearTimeout(lp.t); _cm.lp = null; };
+['pointermove','pointerup','pointercancel','touchend'].forEach(t=>addEventListener(t, cmCancel, true));   // not 'scroll': sliders scroll by themselves
+addEventListener('touchmove', cmCancel, { capture:true, passive:true });
+document.addEventListener('dragstart', e=>{ if(e.target.closest && e.target.closest('.top-card')) e.preventDefault(); }, true);
 document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.top-card') && (_cm.lp || Date.now()-_cm.skipClick < 800)) e.preventDefault(); }, true);
 // the click after a long press doesn't open the item; while marking, a tap on a card marks / unmarks it
 document.addEventListener('click', e=>{
@@ -21493,12 +21511,14 @@ document.addEventListener('click', e=>{
   e.preventDefault(); e.stopPropagation(); cardToggleMark(id);
 }, true);
 function cardMarksSend(){
-  const ids = [..._cm.set]; _cm.set.clear();
+  const ids = [..._cm.set], picked = _cm.opts; _cm.set.clear(); _cm.opts = {};
   let n = 0, full = 0;
   ids.forEach(id=>{
-    const it = DB.items.find(i=>i.id===id); if(!it || isOutOfStock(it) || hasOptions(it)) return;
+    const it = DB.items.find(i=>i.id===id); if(!it || isOutOfStock(it)) return;
+    const o = hasOptions(it) ? (picked[id]||{}) : {};
+    if(Object.keys(itemOptions(it)).some(n=>!o[n])) return;   // no size picked: skip
     if(it.stock!=null && cartQtyForItem(id) >= it.stock){ full++; return; }
-    const key = cartKey(id, {}); state.cart[key] = (state.cart[key]||0) + 1; n++;
+    const key = cartKey(id, o); state.cart[key] = (state.cart[key]||0) + 1; n++;
     const b = [...document.querySelectorAll(`.top-add-btn[data-cm="${id}"]`)].find(x=>{ const r = x.getBoundingClientRect(); return r.width && r.bottom>0 && r.top<innerHeight; });
     const wrap = b && (b.closest('.img-wrap') || b.closest('.top-card'));
     if(wrap) flyToCart(wrap);
@@ -22333,11 +22353,11 @@ function refreshOptionsEditor(sel){
 // The size / option popup: photo, name, price, one row of chips per option
 // (only the values the seller listed), then Add to cart, which flies the photo
 // into the Cart tab.
-function openPickOptions(itemId){
+function openPickOptions(itemId, mark){
   const item = DB.items.find(i=>i.id===itemId); if(!item) return;
   // A choice with only one value is picked already.
   const o = itemOptions(item); Object.keys(o).forEach(n=>{ if(o[n].length===1 && !pickedOptsFor(itemId)[n]){ state.pickedOpts = state.pickedOpts || {}; state.pickedOpts[itemId] = { ...pickedOptsFor(itemId), [n]: o[n][0] }; } });
-  openSheet('pickOptions', { itemId });
+  openSheet('pickOptions', mark ? { itemId, mark:true } : { itemId });
 }
 function sheetPickOptions(){
   const item = DB.items.find(i=>i.id===(state.sheetData||{}).itemId);
@@ -22358,7 +22378,9 @@ function sheetPickOptions(){
       ? `<button class="btn btn-primary" style="flex:2; opacity:.55;" disabled>All ${item.stock} are in your cart</button>`
       : missing.length
         ? `<button class="btn btn-primary" style="flex:2; opacity:.55;" disabled>Choose ${escapeAttr(missing.map(n=>n.toLowerCase()).join(' and '))}</button>`
-        : `<button class="btn btn-primary" style="flex:2;" onclick="addFromPicker('${item.id}')">Add to cart · ${escapeAttr(label)}</button>`}
+        : (state.sheetData||{}).mark
+          ? `<button class="btn btn-primary" style="flex:2;" onclick="cardMarkFromPicker('${item.id}')">Mark · ${escapeAttr(label)}</button>`
+          : `<button class="btn btn-primary" style="flex:2;" onclick="addFromPicker('${item.id}')">Add to cart · ${escapeAttr(label)}</button>`}
   </div>`;
 }
 function addFromPicker(itemId){
