@@ -4496,8 +4496,9 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
    (New orders / Waiting for payment / Paid) whose cards drop in. Store page editor: drag a section
    by its grip; it lifts and tilts, the others make room, it snaps into place. */
 .top-card.picked{box-shadow:0 0 0 2.5px #FF8A3D !important; border-color:#FF8A3D !important;}
-.top-card .top-add-btn.in-cart{background:#FF8A3D !important; color:#fff !important; font-weight:800; font-size:1.02em; animation:scPop .34s cubic-bezier(.34,1.56,.64,1);}
-.top-card .top-add-btn.in-cart.at-max{opacity:.75;}
+.top-card{-webkit-touch-callout:none;}
+.top-card .top-add-btn.marked{background:#FF8A3D !important; color:#fff !important; font-weight:800; animation:scPop .34s cubic-bezier(.34,1.56,.64,1);}
+.top-card .top-add-btn.at-max{opacity:.6;}
 .feat-grid .top-card .top-add-btn, .feat-loop .top-card .top-add-btn{width:30px !important; height:30px !important; right:6px !important; bottom:6px !important; font-size:.86em !important; box-shadow:0 4px 10px -4px rgba(10,61,98,.35) !important;}
 @keyframes scPop{from{transform:scale(.6);}}
 .ob-board{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:6px;}
@@ -4521,7 +4522,7 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
 .sfx-page.sfx-dragging .sfx-sec.sfx-held{transition:none; z-index:20; background:#fff; box-shadow:0 30px 60px -18px rgba(10,61,98,.35), 0 0 0 2.5px #0F968A; cursor:grabbing;}
 .sfx-page.sfx-dragging .sfx-sec.sfx-held.sfx-drop{transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s;}
 .sfx-page.sfx-dragging{-webkit-user-select:none; user-select:none;}
-@media (prefers-reduced-motion: reduce){ .ob-drop, .top-card .top-add-btn.in-cart{animation:none;} .sfx-page.sfx-dragging .sfx-sec{transition:none !important;} }
+@media (prefers-reduced-motion: reduce){ .ob-drop, .top-card .top-add-btn.marked{animation:none;} .sfx-page.sfx-dragging .sfx-sec{transition:none !important;} }
 </style>
 </head>
 <body>
@@ -20138,7 +20139,7 @@ function topSellingCardHTML(item, showName=true){
   const isBuy = (item.listingType||'buy_now')==='buy_now', inCart = isBuy ? cartQtyForItem(item.id) : 0;
   const atMax = item.stock!=null && inCart>=item.stock;
   return `
-  <div class="top-card${inCart?' picked':''}">
+  <div class="top-card${cardMarked(item.id)?' picked':''}">
     <div class="img-wrap" onclick="openItemDetail('${item.id}')">
       ${itemThumbHTML(item)}
       ${favBtnHTML(item.id)}
@@ -20147,7 +20148,7 @@ function topSellingCardHTML(item, showName=true){
       ${isFeaturedNow(item)?`<span class="feat-badge">⭐ Sponsored</span>`:''}
       ${!isAuction && !isRental && saleOff(item)>0?`<span class="img-disc">-${saleOff(item)}%</span>`:''}
       ${isAuction?auctionTimeBadgeHTML(item.id):''}
-      ${isBuy && !isOutOfStock(item)?`<button class="top-add-btn${inCart?' in-cart':''}${inCart && atMax?' at-max':''}"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); ${inCart && !hasOptions(item) ? `changeQty('${item.id}',1)` : `addToCart('${item.id}', 'card')`}" title="${inCart?inCart+' in your cart. Add one more':'Add to cart'}" aria-label="${inCart?inCart+' in your cart. Add one more':'Add to cart'}">${inCart ? `<span class="tab-n">${inCart}</span>` : '+'}</button>`:''}
+      ${isBuy && !isOutOfStock(item)?cardAddBtnHTML(item, inCart, atMax):''}
       ${isRental?`<button class="top-add-btn" ${bookedNow?'disabled style="opacity:.4;"':''} onclick="event.stopPropagation(); ${soon?`openBookRentalItem('${item.id}')`:`openRentItem('${item.id}')`}" title="${soon?'Book this':bookedNow?'Currently booked':'Rent this'}">${soon?'🕒':bookedNow?'🔒':'📅'}</button>`:''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
@@ -20172,13 +20173,13 @@ function storeItemCardHTML(item, qty){
   // count (2026-12-31, the owner's ask: look like the showcase reel).
   const inCart = (item.listingType||'buy_now')==='buy_now' ? cartQtyForItem(item.id) : 0;
   return `
-  <div class="top-card${inCart?' picked':''}">
+  <div class="top-card${cardMarked(item.id)?' picked':''}">
     <div class="img-wrap" onclick="openItemDetail('${item.id}')">
       ${itemThumbHTML(item)}
       ${favBtnHTML(item.id)}
       ${oosStickerHTML(item)}
       ${ratingBadgeHTML(item.businessId)}
-      ${!isOutOfStock(item) && (item.listingType||'buy_now')==='buy_now'?`<button class="top-add-btn${inCart?' in-cart':''}${inCart && atMax?' at-max':''}"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); ${inCart && !hasOptions(item) ? `changeQty('${item.id}',1)` : `addToCart('${item.id}', 'card')`}" title="${inCart?inCart+' in your cart. Add one more':'Add to cart'}" aria-label="${inCart?inCart+' in your cart. Add one more':'Add to cart'}">${inCart ? `<span class="tab-n">${inCart}</span>` : '+'}</button>`:''}
+      ${!isOutOfStock(item) && (item.listingType||'buy_now')==='buy_now'?cardAddBtnHTML(item, inCart, atMax):''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
       <h3>${item.name}</h3>
@@ -21423,9 +21424,91 @@ function flyToCart(fromEl){
     { transform:`translate(${dx}px, ${dy}px) scale(.08)`, opacity:.2, borderRadius:'50%' }
   ], { duration:720, easing:'cubic-bezier(.5,0,.3,1)' }).onfinish = () => { ghost.remove(); bump(); };
 }
+// Marking cards (2026-12-31, the owner's asks): a long press on any Buy now card
+// marks it (orange edge, ✓ in the +). While something is marked, a tap on a card
+// or its + marks / unmarks it, and a quick double tap on a + marks that one too and
+// sends every marked item to the cart (one each, as far as stock allows), clearing
+// the marks. With nothing marked, + adds to the cart straight away as before.
+// Items with sizes / options can't be marked: their + opens the size popup.
+// The marks live only in this open page.
+const _cm = { set:new Set(), last:{ id:null, t:0, plain:false }, hinted:false, lp:null, skipClick:0 };
+const CM_DOUBLE_MS = 380, CM_HOLD_MS = 480;
+function cardMarked(id){ return _cm.set.has(id); }
+function cardMarkable(it){ return !!it && (it.listingType||'buy_now')==='buy_now' && !hasOptions(it) && !isOutOfStock(it) && isApprovedItem(it); }
+function cardAddBtnHTML(item, inCart, atMax){
+  const id = item.id, opts = hasOptions(item), marked = !opts && cardMarked(id), marking = _cm.set.size>0;
+  const label = opts ? (inCart ? inCart+' in your cart. Choose a size to add another' : 'Choose a size and add to cart')
+    : marked ? 'Marked. Tap to unmark, double tap to add the marked items to the cart'
+    : marking ? 'Tap to mark, double tap to add the marked items to the cart'
+    : (inCart ? inCart+' in your cart. Add one more' : 'Add to cart');
+  return `<button class="top-add-btn${marked?' marked':''}${inCart && atMax?' at-max':''}"${opts?' data-opts="1"':''} data-cm="${id}" onclick="event.stopPropagation(); ${opts ? `addToCart('${id}', 'card')` : `cardPlusTap('${id}', this)`}" title="${label}" aria-label="${label}"${marking && !opts?` aria-pressed="${marked}"`:''}>${marked ? '✓' : '+'}</button>`;
+}
+function cardPlusTap(id, el){
+  if(sb && !state.authed){ addToCart(id, 'card'); return; }   // asks to sign in first, as before
+  const now = Date.now(), quick = _cm.last.id===id && now - _cm.last.t < CM_DOUBLE_MS, wasPlain = _cm.last.plain;
+  if(!_cm.set.size && !(quick && !wasPlain)){
+    if(quick && wasPlain) return;   // a double tap with nothing marked adds once, not twice
+    _cm.last = { id, t:now, plain:true };
+    const wrap = el && (el.closest('.img-wrap') || el.closest('.top-card')), before = cartQtyForItem(id);
+    addToCart(id, 'card'); if(wrap && cartQtyForItem(id) > before) flyToCart(wrap);
+    return;
+  }
+  if(quick){ _cm.last = { id:null, t:0, plain:false }; _cm.set.add(id); cardMarksSend(); return; }
+  _cm.last = { id, t:now, plain:false };
+  cardToggleMark(id);
+}
+function cardToggleMark(id){
+  const it = DB.items.find(i=>i.id===id);
+  if(_cm.set.has(id)) _cm.set.delete(id);
+  else if(cardMarkable(it)) _cm.set.add(id);
+  else { toast(it && hasOptions(it) ? 'Choose a size for this one: tap its +' : "This item can't be added to the cart", 'bad'); return; }
+  render();
+}
+function cardIdOf(card){ const b = card && card.querySelector('.top-add-btn[data-cm]'); return b ? b.dataset.cm : null; }
+// long press on a card marks it
+document.addEventListener('pointerdown', e=>{
+  if(e.button>0) return;
+  const card = e.target.closest && e.target.closest('.top-card'); if(!card || e.target.closest('.fav-btn')) return;
+  const id = cardIdOf(card); if(!id) return;
+  clearTimeout(_cm.lp && _cm.lp.t);
+  _cm.lp = { id, x:e.clientX, y:e.clientY, t:setTimeout(()=>{
+    const lp = _cm.lp; _cm.lp = null; if(!lp) return;
+    const it = DB.items.find(i=>i.id===lp.id);
+    if(!cardMarkable(it)){ if(it && hasOptions(it)) toast('Choose a size for this one: tap its +'); return; }
+    _cm.skipClick = Date.now();
+    if(!_cm.set.has(lp.id)){ _cm.set.add(lp.id); try{ navigator.vibrate && navigator.vibrate(12); }catch(_){}
+      if(!_cm.hinted){ _cm.hinted = true; toast('Marked. Tap more items to mark them, then double tap + to add them all'); }
+      render(); }
+  }, CM_HOLD_MS) };
+}, true);
+const cmCancel = e=>{ const lp = _cm.lp; if(!lp) return; if(e.type==='pointermove' && Math.hypot(e.clientX-lp.x, e.clientY-lp.y) < 10) return; clearTimeout(lp.t); _cm.lp = null; };
+['pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t, cmCancel, true));   // not 'scroll': sliders scroll by themselves
+document.addEventListener('contextmenu', e=>{ if(e.target.closest && e.target.closest('.top-card') && (_cm.lp || Date.now()-_cm.skipClick < 800)) e.preventDefault(); }, true);
+// the click after a long press doesn't open the item; while marking, a tap on a card marks / unmarks it
+document.addEventListener('click', e=>{
+  const card = e.target.closest && e.target.closest('.top-card'); if(!card) return;
+  if(Date.now() - _cm.skipClick < 700){ e.preventDefault(); e.stopPropagation(); return; }
+  if(!_cm.set.size || e.target.closest('.top-add-btn') || e.target.closest('.fav-btn')) return;
+  const id = cardIdOf(card); if(!id) return;
+  e.preventDefault(); e.stopPropagation(); cardToggleMark(id);
+}, true);
+function cardMarksSend(){
+  const ids = [..._cm.set]; _cm.set.clear();
+  let n = 0, full = 0;
+  ids.forEach(id=>{
+    const it = DB.items.find(i=>i.id===id); if(!it || isOutOfStock(it) || hasOptions(it)) return;
+    if(it.stock!=null && cartQtyForItem(id) >= it.stock){ full++; return; }
+    const key = cartKey(id, {}); state.cart[key] = (state.cart[key]||0) + 1; n++;
+    const b = [...document.querySelectorAll(`.top-add-btn[data-cm="${id}"]`)].find(x=>{ const r = x.getBoundingClientRect(); return r.width && r.bottom>0 && r.top<innerHeight; });
+    const wrap = b && (b.closest('.img-wrap') || b.closest('.top-card'));
+    if(wrap) flyToCart(wrap);
+  });
+  toast(n ? `${n===1?'1 item':n+' items'} added to your cart${full?`. ${full} already at the stock limit`:''}` : full ? 'No more in stock' : 'Nothing to add', n ? '' : 'bad');
+  render();
+}
 document.addEventListener('click', e=>{
   const b = e.target.closest && e.target.closest('.top-add-btn');
-  if(!b || b.dataset.opts) return;   // it opens the size popup; the photo flies once a size is picked
+  if(!b || b.dataset.opts || b.dataset.cm) return;   // the size popup flies once a size is picked; marked cards fly in cardMarksSend()
   const wrap = b.closest('.img-wrap') || b.closest('.top-card');
   if(wrap) flyToCart(wrap);
 }, true);
