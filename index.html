@@ -47,6 +47,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7FD3C9">
+<meta name="vf-build" content="2026-12-31b">
 <title>Viyafaari.app: online shopping in the Maldives</title>
 <meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
 <link rel="canonical" href="https://viyafaari.app/">
@@ -19148,6 +19149,30 @@ function logAppVisit(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden && _visitAt && Date.now()-_visitAt > 30*60e3) logAppVisit(); });
 
+// New version check (2026-12-31, the owner's recording: the phone kept the old page after
+// an update; GitHub Pages lets browsers keep index.html 10 minutes). On start and each time
+// the app comes back into view, the page is fetched fresh (cache:'reload' also refreshes the
+// browser's copy); if its vf-build differs, the app reloads, but only while nothing is being
+// typed, no popup is open and no checkout / upload is running. Bump vf-build on each release.
+const APP_BUILD = (document.querySelector('meta[name="vf-build"]')||{}).content || '';
+let _updChecked = 0, _updReady = false;
+async function checkForUpdate(){
+  if(!APP_BUILD || Date.now() - _updChecked < 60000) return; _updChecked = Date.now();
+  try{
+    const r = await fetch(location.pathname + '?vfb=' + Date.now(), { cache:'reload' });
+    if(!r.ok) return;
+    const m = (await r.text()).match(/<meta name="vf-build" content="([^"]+)"/);
+    if(m && m[1] !== APP_BUILD){ try{ await fetch(location.pathname, { cache:'reload' }); }catch(_){} _updReady = true; updateIfIdle(); }
+  }catch(_){}
+}
+function updateIfIdle(){
+  if(!_updReady) return;
+  const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if(state.sheet || typing || (typeof _bulkSaving!=='undefined' && _bulkSaving) || _cm.set.size || document.hidden) return;
+  _updReady = false; location.reload();
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden){ updateIfIdle(); checkForUpdate(); } });
+setInterval(updateIfIdle, 5000);
 function registerServiceWorker(){
   if(!('serviceWorker' in navigator) || state.adminMode) return;
   navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service worker:', e));
@@ -25705,6 +25730,7 @@ const AUTH_WAIT_MS = /[?&]admin\b/.test(location.search) ? 8000 : 1500;   // the
   }
   try{ if(!/[?&](item|store|n)=/.test(location.search)) openWorkModeOnStart(); }catch(e){ console.error('Work mode start failed:', e); }
   try{ registerServiceWorker(); }catch(e){ console.warn('Service worker:', e); }
+  setTimeout(checkForUpdate, 3000);
   try{ logAppVisit(); }catch(e){ console.warn('Visit:', e); }
   try{ maybeShowInstallPrompt(); }catch(e){ console.warn('Install:', e); }
   try{ applyDeepLink(); }catch(e){ console.error('Share link failed:', e); }
