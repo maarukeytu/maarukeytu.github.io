@@ -4491,6 +4491,36 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
   .desk-banner .db-brand{display:none !important;}
   .desk-banner h1{text-shadow:none !important;}
 }
+/* ===== Showcase look (2026-12-31, the owner's ask: "Make the app looks like that video created") =====
+   Store cards: in the cart = orange edge + an orange count where the + was. Store Orders: a board
+   (New orders / Waiting for payment / Paid) whose cards drop in. Store page editor: drag a section
+   by its grip; it lifts and tilts, the others make room, it snaps into place. */
+.top-card.picked{box-shadow:0 0 0 2.5px #FF8A3D !important; border-color:#FF8A3D !important;}
+.top-card .top-add-btn.in-cart{background:#FF8A3D !important; color:#fff !important; font-weight:800; font-size:1.02em; animation:scPop .34s cubic-bezier(.34,1.56,.64,1);}
+.top-card .top-add-btn.in-cart.at-max{opacity:.75;}
+@keyframes scPop{from{transform:scale(.6);}}
+.ob-board{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; align-items:start; margin-bottom:6px;}
+.ob-col{min-width:0; background:#EEF3F3; border-radius:22px; padding:12px; display:flex; flex-direction:column; gap:12px;}
+.ob-head{display:flex; align-items:center; gap:9px; padding:2px 4px 0; font-size:.98em;}
+.ob-head i{width:10px; height:10px; border-radius:50%; flex:none;}
+.ob-head b{font-weight:800; color:#16323A; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.ob-head span{margin-left:auto; min-width:30px; height:26px; padding:0 8px; border-radius:999px; background:#fff; border:1px solid #E4EAEA; display:grid; place-items:center; font-weight:800; font-size:.86em;}
+.ob-card > .card{margin:0 !important; border-radius:18px !important;}
+.ob-empty{margin:0; padding:18px 8px; text-align:center; color:#7A9399; font-size:.88em; background:rgba(255,255,255,.55); border-radius:16px;}
+.ob-drop{animation:obDrop .65s cubic-bezier(.34,1.4,.64,1) both;}
+@keyframes obDrop{0%{opacity:0; transform:translateY(-70px) scale(.92);} 55%{opacity:1;} 100%{opacity:1; transform:none;}}
+@media (max-width:899px){
+  .ob-board{display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; gap:12px; margin:0 -16px; padding:0 16px 4px; scroll-padding:0 16px; scrollbar-width:none;}
+  .ob-board::-webkit-scrollbar{display:none;}
+  .ob-col{flex:0 0 84%; max-width:400px; scroll-snap-align:start;}
+}
+.sfx-grip{flex:none; width:30px; height:30px; margin-right:-2px; border-radius:10px; border:none; background:transparent; color:var(--lagoon-700); display:grid; place-items:center; cursor:grab; touch-action:none; -webkit-user-select:none; user-select:none;}
+@media (hover:hover) and (pointer:fine){.sfx-grip:hover{background:rgba(11,122,112,.1);}}
+.sfx-page.sfx-dragging .sfx-sec{transition:transform .3s cubic-bezier(.2,.9,.3,1);}
+.sfx-page.sfx-dragging .sfx-sec.sfx-held{transition:none; z-index:20; background:#fff; box-shadow:0 30px 60px -18px rgba(10,61,98,.35), 0 0 0 2.5px #0F968A; cursor:grabbing;}
+.sfx-page.sfx-dragging .sfx-sec.sfx-held.sfx-drop{transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .3s;}
+.sfx-page.sfx-dragging{-webkit-user-select:none; user-select:none;}
+@media (prefers-reduced-motion: reduce){ .ob-drop, .top-card .top-add-btn.in-cart{animation:none;} .sfx-page.sfx-dragging .sfx-sec{transition:none !important;} }
 </style>
 </head>
 <body>
@@ -8588,6 +8618,7 @@ function touchLifted(e){
 document.addEventListener('touchend', touchLifted, { passive:true, capture:true });
 document.addEventListener('touchcancel', touchLifted, { passive:true, capture:true });
 function renderWaitsForTouch(){
+  if(typeof _sfDrag!=='undefined' && _sfDrag && storageReady){ _renderPending = true; return true; }   // a store page section is being dragged; sfDragEnd() redraws
   if(!_touchDown || !storageReady) return false;
   if(Date.now() - _touchLast > 1500){ _touchDown = false; return false; }
   _renderPending = true;
@@ -15009,12 +15040,41 @@ function renderBizOrders(biz){
       <div class="section-head"><h2>Awaiting your approval</h2><button class="chip-clear" onclick="state.bizOrdersFilter=''; render();">All orders ✕</button></div>
       ${wait.length ? `<div class="card-list ord-grid">${wait.map(o=>orderCardBiz(o)).join('')}</div>` : `<div class="empty"><span class="ic">✅</span>Nothing waiting for your approval</div>`}`; })() : `
       <div class="section-head"><h2>Active</h2></div>
-      ${activeOrders.length? `<div class="card-list ord-grid">${activeOrders.map(o=>orderCardBiz(o)).join('')}</div>` : `<div class="empty"><span class="ic">🧾</span>No active orders</div>`}`}
+      ${activeOrders.length? bizOrderBoardHTML(activeOrders) : `<div class="empty"><span class="ic">🧾</span>No active orders</div>`}`}
       ${completedOrders.length && state.bizOrdersFilter!=='approval' ? `
       <div class="section-head" style="margin-top:18px;"><h2>Orders</h2></div>
       <div class="card-list ord-grid">${completedOrders.map(o=>orderCardBiz(o)).join('')}</div>` : ''}
     </div>
   `);
+}
+// Active orders as a board (2026-12-31, the owner's ask: look like the
+// showcase reel): New orders / Waiting for payment / Paid, each order a card
+// in its column. An order that is new here, or moved to another column since
+// the last look, drops in (.ob-drop; a redraw mid-way carries on through a
+// negative animation-delay, so it never replays).
+const OB_COLS = [
+  { key:'new', name:'New orders', dot:'#FF8A3D', empty:'No new orders' },
+  { key:'pay', name:'Waiting for payment', dot:'#0F968A', empty:'Nothing waiting for payment' },
+  { key:'paid', name:'Paid', dot:'#0A3D62', empty:'No paid orders to hand over' },
+];
+const _ob = { seen:{}, fresh:{}, init:{} };
+function bizBoardCol(o){
+  if(o.paymentStatus==='awaiting_approval') return 'new';
+  if(isPaidOrder(o) || ['cash_collected','collected'].includes(o.paymentStatus)) return 'paid';
+  return 'pay';
+}
+function bizOrderBoardHTML(list){
+  const bizKey = list[0] ? list[0].businessId : '';
+  const first = !_ob.init[bizKey]; _ob.init[bizKey] = true;
+  const now = Date.now(), DROP = 650;
+  const cols = OB_COLS.map(c=>({ ...c, items:list.filter(o=>bizBoardCol(o)===c.key) }));
+  list.forEach(o=>{ const c = bizBoardCol(o); if(!first && _ob.seen[o.id]!==c) _ob.fresh[o.id] = now; _ob.seen[o.id] = c; });
+  const card = o => { const age = now - (_ob.fresh[o.id]||0);
+    return `<div class="ob-card${age<DROP?' ob-drop':''}"${age<DROP?` style="animation-delay:-${age}ms"`:''}>${orderCardBiz(o)}</div>`; };
+  return `<div class="ob-board" data-noswipe>${cols.map(c=>`<section class="ob-col" aria-label="${c.name}">
+    <div class="ob-head"><i style="background:${c.dot}"></i><b>${c.name}</b><span>${c.items.length}</span></div>
+    ${c.items.length ? c.items.map(card).join('') : `<p class="ob-empty">${c.empty}</p>`}
+  </section>`).join('')}</div>`;
 }
 // A pending request the renter has to Accept (optionally setting a booking
 // charge to hold it) or Decline - the customer can still withdraw it up to
@@ -20103,14 +20163,17 @@ function topSellingCardHTML(item, showName=true){
 // needs a live quantity control once an item's in the cart, not just an add button.
 function storeItemCardHTML(item, qty){
   const atMax = item.stock!=null && qty>=item.stock;
+  // In the cart: the card gets an orange edge and its + turns into an orange
+  // count (2026-12-31, the owner's ask: look like the showcase reel).
+  const inCart = (item.listingType||'buy_now')==='buy_now' ? cartQtyForItem(item.id) : 0;
   return `
-  <div class="top-card">
+  <div class="top-card${inCart?' picked':''}">
     <div class="img-wrap" onclick="openItemDetail('${item.id}')">
       ${itemThumbHTML(item)}
       ${favBtnHTML(item.id)}
       ${oosStickerHTML(item)}
       ${ratingBadgeHTML(item.businessId)}
-      ${!qty && !isOutOfStock(item) && (item.listingType||'buy_now')==='buy_now'?`<button class="top-add-btn"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); addToCart('${item.id}', 'card')" title="Add to cart">+</button>`:''}
+      ${!isOutOfStock(item) && (item.listingType||'buy_now')==='buy_now'?`<button class="top-add-btn${inCart?' in-cart':''}${inCart && atMax?' at-max':''}"${hasOptions(item)?' data-opts="1"':''} onclick="event.stopPropagation(); ${inCart && !hasOptions(item) ? `changeQty('${item.id}',1)` : `addToCart('${item.id}', 'card')`}" title="${inCart?inCart+' in your cart. Add one more':'Add to cart'}" aria-label="${inCart?inCart+' in your cart. Add one more':'Add to cart'}">${inCart ? `<span class="tab-n">${inCart}</span>` : '+'}</button>`:''}
     </div>
     <div class="info" onclick="openItemDetail('${item.id}')">
       <h3>${item.name}</h3>
@@ -21709,6 +21772,7 @@ function sfxSectionWrapHTML(sec, inner, own){
   const name = escapeAttr(sec.title || ty.label);
   return `<div class="sfx-sec" id="sfx_${escapeAttr(sec.id)}">
     <div class="sfx-tools" role="toolbar" aria-label="${name}">
+      <button class="sfx-grip" aria-label="Drag to move ${name}" title="Drag to move" onpointerdown="sfDragStart(event,'${sec.id}')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></button>
       <span class="sfx-name">${escapeAttr(ty.label)}</span>
       <button class="sfx-b" aria-label="Move ${name} up" ${k<=0?'disabled':''} onclick="sfMove('${sec.id}',-1,true)">${lineIcon('up')}</button>
       <button class="sfx-b" aria-label="Move ${name} down" ${k>=n-1?'disabled':''} onclick="sfMove('${sec.id}',1,true)">${lineIcon('down')}</button>
@@ -21717,6 +21781,67 @@ function sfxSectionWrapHTML(sec, inner, own){
     </div>
     ${inner || `<p class="muted sfx-hidden-note">No live items here yet, so customers don't see this section.</p>`}
   </div>${sfxInsertHTML(sec.id)}`;
+}
+// Drag a section by its grip to move it (2026-12-31, the owner's ask: look like
+// the showcase reel): the section lifts and tilts and follows the finger, the
+// others slide out of its way, and on letting go it snaps into its new place
+// and the new order is saved. ↑ ↓ still work (and with the keyboard).
+let _sfDrag = null;
+function sfScroller(){ return bodyScrolls() ? document.body : (document.scrollingElement || document.documentElement); }
+function sfDragStart(e, id){
+  if(e.button>0 || _sfDrag) return;
+  const el = document.getElementById('sfx_'+id), page = el && el.closest('.sf-page'); if(!page) return;
+  const secs = [...page.querySelectorAll('.sfx-sec[id^="sfx_"]')]; const i = secs.indexOf(el);
+  if(i<0 || secs.length<2) return;
+  e.preventDefault();
+  const z = pageZoom(), rects = secs.map(x=>x.getBoundingClientRect()), sc = sfScroller();
+  const gap = rects[i+1] ? rects[i+1].top - rects[i].bottom : rects[i].top - rects[i-1].bottom;
+  _sfDrag = { id, el, secs, rects, i, to:i, y0:e.clientY, y:e.clientY, z, sc, s0:sc.scrollTop, step:(rects[i].height+gap), raf:0 };
+  try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
+  el.classList.add('sfx-held'); page.classList.add('sfx-dragging');
+  if(navigator.vibrate) try{ navigator.vibrate(8); }catch(_){}
+  addEventListener('pointermove', sfDragMove, {passive:false});
+  addEventListener('pointerup', sfDragEnd); addEventListener('pointercancel', sfDragEnd);
+  _sfDrag.raf = requestAnimationFrame(sfDragAuto);
+}
+function sfDragLayout(){
+  const d = _sfDrag; if(!d) return;
+  const scrolled = d.sc.scrollTop - d.s0, dy = d.y - d.y0 + scrolled * d.z;
+  const mid = d.rects[d.i].top + d.rects[d.i].height/2 + dy;
+  let to = d.i;
+  d.rects.forEach((r, j)=>{ const m = r.top + r.height/2; if(j>d.i && mid>m) to = Math.max(to, j); if(j<d.i && mid<m) to = Math.min(to, j); });
+  d.to = to;
+  d.el.style.transform = `translateY(${dy/d.z}px) rotate(-1.5deg) scale(1.02)`;
+  d.secs.forEach((x, j)=>{ if(j===d.i) return;
+    const sh = (d.i<to && j>d.i && j<=to) ? -d.step : (d.i>to && j<d.i && j>=to) ? d.step : 0;
+    x.style.transform = sh ? `translateY(${sh/d.z}px)` : ''; });
+}
+function sfDragMove(e){ if(!_sfDrag) return; e.preventDefault(); _sfDrag.y = e.clientY; sfDragLayout(); }
+function sfDragAuto(){
+  const d = _sfDrag; if(!d) return;
+  const h = innerHeight, edge = 90, v = d.y < edge ? -(edge-d.y)/5 : d.y > h-edge ? (d.y-(h-edge))/5 : 0;
+  if(v){ d.sc.scrollTop += v; sfDragLayout(); }
+  d.raf = requestAnimationFrame(sfDragAuto);
+}
+async function sfDragEnd(){
+  const d = _sfDrag; if(!d) return;
+  removeEventListener('pointermove', sfDragMove); removeEventListener('pointerup', sfDragEnd); removeEventListener('pointercancel', sfDragEnd);
+  cancelAnimationFrame(d.raf);
+  const page = d.el.closest('.sf-page'), scrolled = d.sc.scrollTop - d.s0;
+  // where it lands: the top of the slot it takes
+  const land = d.to===d.i ? 0 : d.to>d.i ? (d.rects[d.to].bottom - d.rects[d.i].bottom) : (d.rects[d.to].top - d.rects[d.i].top);
+  d.el.classList.add('sfx-drop'); d.el.style.transform = `translateY(${land/d.z}px)`;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  await new Promise(r=>setTimeout(r, reduce ? 0 : 300));
+  _sfDrag = null;
+  if(d.to===d.i){ d.secs.forEach(x=>{ x.style.transform=''; x.classList.remove('sfx-held','sfx-drop'); }); if(page) page.classList.remove('sfx-dragging'); if(_renderPending) render(); return; }
+  const biz = currentBiz(); if(!biz){ render(); return; }
+  const all = storefrontOf(biz), own = all.filter(x=>x.type!=='cover');
+  const ids = d.secs.map(x=>x.id.slice(4)); const [moved] = ids.splice(d.i, 1); ids.splice(d.to, 0, moved);
+  const byId = Object.fromEntries(own.map(x=>[x.id, x]));
+  const order = ids.map(k=>byId[k]).filter(Boolean).concat(own.filter(x=>!ids.includes(x.id)));
+  let k = 0; const next = all.map(x=>x.type==='cover' ? x : order[k++]);
+  if(await saveStorefront(biz, next)) toast('Section moved');
 }
 // The header, edited from the store page: photo slides, the old Store banner
 // photo (used when there are no slides), and the store's name / logo.
