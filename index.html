@@ -19296,7 +19296,7 @@ async function checkForUpdate(){
   try{
     const r = await fetch(location.pathname + '?vfb=' + Date.now(), { cache:'reload' });
     if(!r.ok) return;
-    const m = (await r.text()).match(/<meta name="vf-build" content="2027-01-02a"]+)"/);
+    const m = (await r.text()).match(/<meta name="vf-build" content="([^"]+)"/);
     if(m && m[1] !== APP_BUILD){ try{ await fetch(location.pathname, { cache:'reload' }); }catch(_){} _updReady = true; updateIfIdle(); }
   }catch(_){}
 }
