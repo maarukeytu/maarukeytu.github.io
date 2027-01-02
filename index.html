@@ -47,7 +47,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7FD3C9">
-<meta name="vf-build" content="2027-01-02d">
+<meta name="vf-build" content="2027-01-02e">
 <title>Viyafaari.app: online shopping in the Maldives</title>
 <meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
 <link rel="canonical" href="https://viyafaari.app/">
@@ -2906,6 +2906,21 @@
   .adm-wel-side{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
   .adm-visits-btn{display:inline-flex; align-items:center; gap:6px;}
   .adm-visits-btn svg.li{width:16px; height:16px;}
+  .us-row{margin:14px 0 4px;}
+  .us-top{display:flex; justify-content:space-between; align-items:baseline; font-weight:700;}
+  .us-p{font-size:1.15em; color:#0B7A70;}
+  .us-bar{height:12px; border-radius:7px; background:rgba(11,122,112,.12); overflow:hidden; margin:6px 0 4px;}
+  .us-bar i{display:block; height:100%; border-radius:7px; background:#22978B;}
+  .us-warn .us-bar i{background:#E08A2E;} .us-warn .us-p{color:#B0621A;}
+  .us-bad .us-bar i{background:#D2452B;} .us-bad .us-p{color:#B3321C;}
+  .us-sub{display:flex; justify-content:space-between; font-size:.88em; color:var(--ink-600,#55605F);}
+  .us-say{font-weight:600;}
+  .us-note{font-size:.84em; margin:4px 0 0;}
+  .us-ext .btn{margin-top:8px;}
+  .us-ext p{font-size:.88em; margin:4px 0 0;}
+  .us-item{display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid #E4EAEA; font-size:.92em;}
+  .us-item:first-of-type{border-top:0;}
+  .us-item small{display:block; color:var(--ink-600,#55605F); font-weight:400;}
   .sheet.sheet-wide{max-width:min(760px, 100vw);}
   .av-lede{margin:-4px 0 10px; padding-right:40px;}
   .av-range{margin-bottom:12px;}
@@ -9289,7 +9304,8 @@ function adminHomeTab(){
     <div><p class="adm-date">${new Date().toLocaleDateString('en-GB',{ weekday:'long', day:'numeric', month:'long' })}</p>
     <h1>${hour<12?'Good morning':hour<18?'Good afternoon':'Good evening'}</h1></div>
     <div class="adm-wel-side"><p class="adm-sum">${todo.length ? `${todo.length} thing${todo.length===1?' needs':'s need'} you` : 'Nothing needs you right now'}</p>
-    <button class="btn btn-ghost btn-sm adm-visits-btn" onclick="openAppVisits()">${lineIcon('chart')} App visits</button></div>
+    <button class="btn btn-ghost btn-sm adm-visits-btn" onclick="openAppVisits()">${lineIcon('chart')} App visits</button>
+    <button class="btn btn-ghost btn-sm adm-visits-btn" onclick="openUsage()">${lineIcon('box')} Supabase limits</button></div>
   </div>
   <div class="adm-home">
     <section class="adm-card adm-todo" aria-labelledby="admTodoH">
@@ -9525,6 +9541,71 @@ function sheetAdminVisits(){
       ${dev(d.phone, 'Phones', 'phone')}${dev(d.tablet, 'Tablets', 'tablet')}${dev(d.pc, 'Computers', 'monitor')}
       <p class="muted av-note">${nf(d.installed)} visitor${d.installed===1?'':'s'} opened the Home Screen app.</p></div>
     ${v.loading ? '<p class="muted av-note">Updating…</p>' : ''}`;
+}
+
+// Supabase limits (2027-01-02, the owner's ask): how close the project is to the
+// free plan. Sizes come from admin_supabase_usage(); downloads (egress) and
+// edge-function calls aren't readable from the database, so they link to
+// Supabase's own Usage page.
+const SB_FREE = { db: 500*1024**2, storage: 1024**3, mau: 50000, egress: 5*1024**3 };
+const SB_USAGE_URL = 'https://supabase.com/dashboard/project/jbzyphtrcgrfnleocusp/usage';
+let _usage = { data:null, loading:false, err:'' };
+async function openUsage(){
+  if(state.sheet !== 'adminUsage') openSheet('adminUsage');
+  _usage.loading = true; _usage.err = ''; render();
+  try{
+    const { data, error } = await sb.rpc('admin_supabase_usage');
+    if(error) throw error;
+    _usage.data = data;
+  }catch(e){
+    console.error('Supabase usage:', e);
+    _usage.err = /admin_supabase_usage|function|schema cache/i.test(e?.message||'') ? 'This page isn\'t switched on in the database yet.' : 'Couldn\'t load the numbers. Try again.';
+  }
+  _usage.loading = false;
+  if(state.sheet === 'adminUsage') render();
+}
+function fmtBytes(n){
+  n = Number(n||0);
+  if(n >= 1024**3) return (n/1024**3).toFixed(2)+' GB';
+  if(n >= 1024**2) return (n/1024**2).toFixed(n >= 100*1024**2 ? 0 : 1)+' MB';
+  if(n >= 1024) return Math.round(n/1024)+' KB';
+  return n+' B';
+}
+function usageBarHTML(label, used, limit, usedTxt, limitTxt, note){
+  const p = limit ? used/limit*100 : 0, w = Math.min(100, p);
+  const tone = p >= 90 ? 'bad' : p >= 70 ? 'warn' : 'ok';
+  const say = p >= 100 ? 'Over the free limit' : p >= 90 ? 'Almost full' : p >= 70 ? 'Getting close' : 'Plenty of room';
+  return `<div class="us-row us-${tone}">
+    <div class="us-top"><span class="us-l">${label}</span><span class="us-p">${p < 1 && used > 0 ? '<1' : Math.round(p)}%</span></div>
+    <div class="us-bar" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w)}"><i style="width:${w}%"></i></div>
+    <div class="us-sub"><span>${usedTxt} of ${limitTxt}</span><span class="us-say">${say}</span></div>
+    ${note ? `<p class="muted us-note">${note}</p>` : ''}</div>`;
+}
+function sheetAdminUsage(){
+  const u = _usage, d = u.data;
+  const head = `<h2>Supabase limits</h2><p class="muted av-lede">How much of Supabase's free plan Viyafaari uses.</p>`;
+  if(u.err) return head + `<div class="card card-warn" style="margin-top:12px;"><p>${u.err}</p></div>`;
+  if(!d) return head + `<p class="muted" style="margin:24px 0;">Loading…</p>`;
+  const nf = n => Number(n||0).toLocaleString('en-GB');
+  const month = d.month_start ? new Date(d.month_start+'T00:00:00').toLocaleDateString('en-GB',{ month:'long' }) : 'this month';
+  const bucketName = { 'product-images':'Item photos, logos, ads', 'slip-archive':'Old bank slips' };
+  const tableName = { items:'Items', orders:'Orders', rental_bookings:'Rental bookings', app_visits:'App visits', item_views:'Recently viewed', push_queue:'Push notifications', support_messages:'Live support', chat_messages:'Chats', item_reviews:'Reviews', businesses:'Stores', user_profiles:'Accounts', item_likes:'Saved items', cart_items:'Carts' };
+  const row = (name, sub, bytes) => `<div class="us-item"><span><b>${escapeAttr(name)}</b>${sub?`<small>${sub}</small>`:''}</span><span>${fmtBytes(bytes)}</span></div>`;
+  return head + `
+    <div class="adm-sec">
+      ${usageBarHTML('Database', d.db_bytes, SB_FREE.db, fmtBytes(d.db_bytes), '500 MB', 'Items, orders, accounts and everything else the app saves.')}
+      ${usageBarHTML('File storage', d.storage_bytes, SB_FREE.storage, fmtBytes(d.storage_bytes), '1 GB', `${nf(d.storage_files)} files: photos, logos, ad videos and old slips.`)}
+      ${usageBarHTML('Signed-in people', d.month_people, SB_FREE.mau, nf(d.month_people), '50,000', `People who opened the app signed in since 1 ${month} (${nf(d.month_visitors)} visitors in all). Supabase counts people who use their account each month.`)}
+    </div>
+    <div class="adm-sec us-ext"><h3>Downloads (egress)</h3>
+      <p class="muted">The free plan has 5 GB of downloads a month. The database can't see this number, so check it on Supabase's Usage page. Photos and ad videos go through Cloudflare (img.viyafaari.app), so most of them don't count.</p>
+      <a class="btn btn-outline btn-sm" href="${SB_USAGE_URL}" target="_blank" rel="noopener">Open Supabase usage ›</a></div>
+    <div class="adm-sec"><h3>Biggest parts of the database</h3>
+      ${(d.tables||[]).map(t=>row(tableName[t.name]||t.name, t.rows>0?`${nf(t.rows)} rows`:'', t.bytes)).join('')}</div>
+    <div class="adm-sec"><h3>Files by folder</h3>
+      ${(d.buckets||[]).map(b=>row(bucketName[b.name]||b.name, `${nf(b.files)} files`, b.bytes)).join('') || '<p class="muted">No files yet.</p>'}</div>
+    <p class="muted av-note">If one of these fills up, Supabase Pro is about US$25 a month: 8 GB database, 100 GB files and 250 GB downloads.</p>
+    <div class="row" style="gap:8px; margin-top:10px;"><button class="btn btn-ghost btn-sm" onclick="openUsage()"${u.loading?' disabled':''}>${u.loading?'Updating…':'Refresh'}</button></div>`;
 }
 
 // Rental status in Admin → Orders (2026-12-11, the owner's ask).
@@ -11567,6 +11648,7 @@ function sheetHTML(){
   else if(state.sheet==='upgradeStore') body = sheetUpgradeStore();
   else if(state.sheet==='adminOrder') body = sheetAdminOrder();
   else if(state.sheet==='adminVisits') body = sheetAdminVisits();
+  else if(state.sheet==='adminUsage') body = sheetAdminUsage();
   else if(state.sheet==='makeOffer') body = sheetMakeOffer();
   else if(state.sheet==='sellerComments') body = sheetSellerComments();
   else if(state.sheet==='deliverUnpaid') body = sheetDeliverUnpaid();
@@ -11601,7 +11683,7 @@ function sheetHTML(){
   return `
   <div class="sheet-wrap${state.sheetClosing?'':' show'}${auth?' auth-wrap':''}" id="sheetWrap">
     <div class="backdrop" ${dismissable?`onclick="closeSheet()"`:''}></div>
-    <div class="glass sheet${auth?' auth-sheet':''}${state.sheet==='adminVisits'?' sheet-wide':''}" ${auth?'role="dialog" aria-modal="true" aria-labelledby="authTitle"':''}>
+    <div class="glass sheet${auth?' auth-sheet':''}${state.sheet==='adminVisits'||state.sheet==='adminUsage'?' sheet-wide':''}" ${auth?'role="dialog" aria-modal="true" aria-labelledby="authTitle"':''}>
       ${auth ? '' : '<div class="handle"></div>'}
       ${dismissable?`<button class="sheet-close" aria-label="Close" onclick="closeSheet()">✕</button>`:''}
       ${auth ? `${authArtHTML()}<div class="auth-form">${body}</div>` : body}
