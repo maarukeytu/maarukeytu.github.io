@@ -47,7 +47,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7FD3C9">
-<meta name="vf-build" content="2027-01-02c">
+<meta name="vf-build" content="2027-01-02d">
 <title>Viyafaari.app: online shopping in the Maldives</title>
 <meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
 <link rel="canonical" href="https://viyafaari.app/">
@@ -4600,6 +4600,19 @@ body:has(.sheet-wrap) .cm-bar, body:has(.overlay.show) .cm-bar{display:none;}
 }
 @media (max-width:359px){ .phc{flex-basis:60px;} .phc-ic{width:50px; height:50px;} .ph-hi b{font-size:1.15em;} }
 @media (prefers-reduced-motion:reduce){ .phc-ic{transition:none;} }
+/* Search by photo (2027-01-02) */
+.img-search .is-head{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+.img-search .is-q{width:64px; height:64px; border-radius:16px; object-fit:cover; flex:none; border:1px solid #E4EAEA; background:#F1F5F5;}
+.img-search .is-t{flex:1; min-width:0;} .img-search .is-t h2{margin:0 0 2px;} .img-search .is-t p{margin:0; font-size:.9em;}
+.img-search .is-x{flex:none; width:40px; height:40px; border-radius:50%; border:1px solid #E4EAEA; background:#fff; color:#16323A; font-size:1em; cursor:pointer;}
+.img-search .is-again{width:100%; margin-top:16px; display:flex; align-items:center; justify-content:center; gap:8px;}
+.img-search .is-again svg{width:18px; height:18px;}
+.is-wait{display:flex; justify-content:center; gap:8px; padding:40px 0;}
+.is-wait span{width:10px; height:10px; border-radius:50%; background:#0B7A70; animation:isDot 1s ease-in-out infinite;}
+.is-wait span:nth-child(2){animation-delay:.15s;} .is-wait span:nth-child(3){animation-delay:.3s;}
+@keyframes isDot{0%,100%{opacity:.25; transform:scale(.8);} 50%{opacity:1; transform:none;}}
+@media (prefers-reduced-motion:reduce){ .is-wait span{animation:none; opacity:.6;} }
+.ph-head .img-search-btn .sw-ic svg{width:22px; height:22px;}
 </style>
 </head>
 <body>
@@ -19885,10 +19898,8 @@ function homeSearchRowHTML(where='hero'){
       <input id="${inputId}" type="search" enterkeyhint="search" placeholder="Search items or stores" aria-label="Search items or stores" value="${escapeAttr(state.homeSearch||'')}" oninput="updateHomeSearch(this.value, '${inputId}')" onkeydown="if(event.key==='Enter') this.blur()">
       ${state.homeSearch ? `<button type="button" class="hs-clear" aria-label="Clear search" onclick="updateHomeSearch('', '${inputId}')">✕</button>` : ''}
     </div>
-    <button class="switcher-pill accent cat-open-btn ${state.homeCategory!=='All'?'on':''}" aria-haspopup="listbox" aria-expanded="${!!state.deskCatsOpen}" onclick="event.stopPropagation(); toggleDeskCats(event)" aria-label="${state.homeCategory!=='All' ? 'Category: '+escapeAttr(state.homeCategory)+'. Change category' : 'All categories'}">
-      <span class="sw-ic" aria-hidden="true">${state.homeCategory!=='All' ? categoryIcon(state.homeCategory) : ICON_GRID}</span>
-      <span class="cob-txt">${state.homeCategory!=='All' ? escapeAttr(state.homeCategory) : 'Categories'}</span>
-      <span class="switcher-caret" aria-hidden="true" style="${state.catDropOpen===where?'transform:rotate(180deg);':''}">${ICON_CHEVRON_DOWN}</span>
+    <button class="switcher-pill accent cat-open-btn img-search-btn${_imgSearch?' on':''}" aria-label="Search by photo" title="Search by photo" onclick="event.stopPropagation(); openImageSearch()">
+      <span class="sw-ic" aria-hidden="true">${lineIcon('camera')}</span>
     </button>
     ${state.catDropOpen===where ? catDropHTML() : ''}
   </div>`;
@@ -19993,6 +20004,79 @@ function ensureHeroSlideTimer(){
 // ---- Phone Home (2026-12-05, the owner's ask): a slim header that is always
 // there (logo, work modes, bell, account, then the search), and the Home
 // pictures in a rounded banner under it instead of a tall header with the name.
+// Search by photo (2027-01-02, the owner's ask: the square button beside the search "to a image
+// search button"). The phone offers the camera or the gallery; the photo gets the same fingerprint
+// as item photos (photoPrint(): the product cropped from its background, a 16x16 brightness grid,
+// its colour and shape), and every live item's saved fingerprints (items.photo_prints, a small
+// column) are ranked by how close they are, closest first. The results show on Home until ✕.
+let _imgSearch = null;          // {url, state:'reading'|'done'|'fail', ids:[], same:[]}
+let _allPrints = null, _allPrintsAt = 0;
+async function loadAllPrints(){
+  if(_allPrints && Date.now() - _allPrintsAt < 300000) return _allPrints;
+  if(!sb) return DB.items.map(i=>({ id:i.id, photo_prints:i.photoPrints||[] }));
+  const out = [];
+  for(let from = 0; ; from += PAGE_ROWS){
+    const { data, error } = await sb.from('items').select('id,photo_prints').eq('approval_status','approved').order('id', { ascending:true }).range(from, from + PAGE_ROWS - 1);
+    if(error){ console.error('loadAllPrints:', error); break; }
+    out.push(...(data || []));
+    if(!data || data.length < PAGE_ROWS) break;
+  }
+  _allPrints = out; _allPrintsAt = Date.now(); return out;
+}
+function printParts(p){
+  if(!p || !p.startsWith(PRINT_V)) return null;
+  const [h, c, sh] = p.slice(PRINT_V.length).split('-'); if(!h || !c) return null;
+  return { g:[...h].map(x=>parseInt(x,16)), c:[...c].map(x=>parseInt(x,8)), s:Number(sh)||500 };
+}
+function printDist(a, b){
+  if(!a || !b || a.g.length !== b.g.length) return Infinity;
+  let d = 0; for(let k=0;k<a.g.length;k++) d += Math.abs(a.g[k] - b.g[k]); d /= a.g.length;
+  let cd = 0; for(let k=0;k<Math.min(a.c.length,b.c.length);k++) cd += Math.abs(a.c[k] - b.c[k]);
+  return d + cd * 0.35 + Math.abs(a.s - b.s) / 60;
+}
+function openImageSearch(){ pickFile('image/*', f=>runImageSearch(f)); }
+async function runImageSearch(f){
+  if(_imgSearch && _imgSearch.url) URL.revokeObjectURL(_imgSearch.url);
+  const me = _imgSearch = { url:URL.createObjectURL(f), state:'reading', ids:[], same:[] };
+  state.homeSearch = ''; state.homeCategory = 'All'; state.homeSubcat = ''; state.deskCatsOpen = false; state.deskPanel = null;
+  if(state.role!=='customer' || state.screen!=='custHome'){ state.role = 'customer'; go('custHome'); } else render();
+  document.body.scrollTop = 0; document.documentElement.scrollTop = 0;
+  try{
+    const [q, rows] = await Promise.all([photoPrint(f), loadAllPrints()]);
+    const qp = printParts(q);
+    if(!qp) throw new Error('no print');
+    const scored = [];
+    rows.forEach(r=>{ let best = Infinity, same = false;
+      (r.photo_prints||[]).forEach(p=>{ const d = printDist(qp, printParts(p)); if(d < best) best = d; if(printsMatch(q, p)) same = true; });
+      if(isFinite(best)) scored.push({ id:r.id, d: same ? -1 : best, same }); });
+    scored.sort((a,b)=>a.d - b.d);
+    const top = scored.slice(0, 24);
+    await ensureItemsLoaded(top.map(t=>t.id));
+    if(_imgSearch !== me) return;
+    me.ids = top.map(t=>t.id).filter(id=>{ const it = DB.items.find(i=>i.id===id); return it && isApprovedItem(it); });
+    me.same = top.filter(t=>t.same).map(t=>t.id);
+    me.state = 'done';
+  }catch(e){ if(_imgSearch === me) me.state = 'fail'; }
+  if(_imgSearch === me) render();
+}
+function clearImageSearch(){ if(_imgSearch && _imgSearch.url) URL.revokeObjectURL(_imgSearch.url); _imgSearch = null; render(); }
+function imgSearchHTML(){
+  const s = _imgSearch; if(!s) return '';
+  const items = s.ids.map(id=>DB.items.find(i=>i.id===id)).filter(Boolean);
+  const line = s.state==='reading' ? 'Looking for items like your photo…'
+    : s.state==='fail' ? "Couldn't read this photo. Try another one."
+    : items.length ? (s.same.length ? 'Found it. Closest matches first' : 'Items that look like your photo, closest first') : 'No items look like this photo yet';
+  return `<section class="section img-search" aria-live="polite">
+    <div class="is-head">
+      <img class="is-q" src="${s.url}" alt="Your photo">
+      <div class="is-t"><h2>Photo search</h2><p class="muted">${line}</p></div>
+      <button class="is-x" onclick="clearImageSearch()" aria-label="Close photo search">✕</button>
+    </div>
+    ${s.state==='reading' ? `<div class="is-wait"><span></span><span></span><span></span></div>` : ''}
+    ${items.length ? `<div class="top-grid">${items.map(i=>topSellingCardHTML(i)).join('')}</div>` : ''}
+    ${s.state!=='reading' ? `<button class="btn btn-outline is-again" onclick="openImageSearch()">${lineIcon('camera')} Try another photo</button>` : ''}
+  </section>`;
+}
 // Phone Home, card layout (2027-01-02, the owner's screenshot: "Make this app like this… change
 // only the app design, keep the old colours"): a greeting with the person's initial (tapping it
 // opens the menu), the bell on the right, and under the banner a row of round category icons.
@@ -21161,7 +21245,7 @@ function renderCustHome(){
     ${phHeaderHTML()}
     <h1 class="ph-sr">Viyafaari.app</h1>
     <div class="ph-home">
-      ${phCatRowHTML()}
+      ${_imgSearch ? imgSearchHTML() : `${phCatRowHTML()}
       ${phBannerHTML()}
       ${homeScreenTipHTML()}
       ${addressPromptHTML()}
@@ -21179,7 +21263,7 @@ function renderCustHome(){
       ${homeTypeDropHTML()}
       ${state.homeListingType==='rental' && !state.homeSearch && state.homeCategory==='All' ? rentalSectionsHTML(filtered) : `
       ${homeRowsHTML(filtered, prof)}
-      ${homeAllHTML(homeAllList(filtered, prof), prof, false)}`}
+      ${homeAllHTML(homeAllList(filtered, prof), prof, false)}`}`}
     </div>
   `);
   ensureCountdownTimer();
