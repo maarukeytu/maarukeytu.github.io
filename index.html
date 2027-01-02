@@ -47,7 +47,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7FD3C9">
-<meta name="vf-build" content="2027-01-02a">
+<meta name="vf-build" content="2027-01-02b">
 <title>Viyafaari.app: online shopping in the Maldives</title>
 <meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
 <link rel="canonical" href="https://viyafaari.app/">
@@ -4551,6 +4551,58 @@ body.tab-tinted .tabs .tab.active{background:var(--tab-accent) !important;}
 .cm-go{border:0; background:#FF8A3D; color:#fff; border-radius:12px; padding:10px 16px; font:inherit; font-weight:800; cursor:pointer; white-space:nowrap;}
 body:has(.sheet-wrap) .cm-bar, body:has(.overlay.show) .cm-bar{display:none;}
 @media (prefers-reduced-motion:reduce){ .cm-bar{transition:none;} }
+
+/* ===== Card layout (2027-01-02, the owner's screenshot: "make this app like this… change only the
+   app design, keep the old colours"). Phone Home: a greeting header in the page colour, a white
+   search with a square Categories button, round category icons, white product cards with the heart
+   on the right, and a five-tab bottom bar (Home, Categories, Cart, Saved, Profile). ===== */
+.fav-btn{left:auto !important; right:8px;}
+.rating-badge{right:auto; left:8px;}
+@media (max-width:1023px){
+  .ph-head, body.lg-amb .ph-head{background:#F6F8F8 !important; border-bottom:none !important; gap:12px !important; padding-bottom:12px !important;}
+  .ph-head.scrolled{box-shadow:0 6px 18px -10px rgba(16,40,48,.22) !important;}
+  .ph-head-space{height:calc(124px + env(safe-area-inset-top)) !important;}
+  .ph-row{height:48px !important;}
+  .ph-hello{display:flex; align-items:center; gap:11px; min-width:0; flex:1; padding:0; border:0; background:none; font:inherit; text-align:left; cursor:pointer; color:#16323A;}
+  .ph-av{flex:0 0 46px; width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:#0B7A70; color:#fff; font-weight:800; font-size:1.3em; box-shadow:0 0 0 3px #fff, 0 4px 12px -4px rgba(10,61,98,.35);}
+  .ph-av svg{width:22px; height:22px;}
+  .ph-hi{display:flex; flex-direction:column; min-width:0; line-height:1.2;}
+  .ph-hi small{font-size:.9em; color:#5B6B73; font-weight:500;}
+  .ph-hi b{font-size:1.32em; font-weight:800; color:#16323A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;}
+  .ph-head .ph-btn{width:44px !important; height:44px !important; background:#fff !important; border:1px solid #E4EAEA !important;}
+  .ph-head .mode-group{background:#fff !important;}
+  .ph-head .search-row.hero .home-search-wrap{height:50px !important; border-radius:16px !important; background:#fff !important; border:1px solid #E4EAEA !important; box-shadow:0 2px 10px rgba(16,40,48,.04) !important;}
+  .ph-head .search-row.hero .cat-open-btn{width:50px !important; height:50px !important; flex:0 0 50px !important; border-radius:16px !important; box-shadow:0 6px 14px -6px rgba(10,61,98,.5) !important;}
+  .ph-home{padding-top:4px !important;}
+  .ph-cats{display:flex; gap:4px; overflow-x:auto; overflow-y:hidden; margin:0 -16px 14px; padding:2px 16px 4px; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+  .ph-cats::-webkit-scrollbar{display:none;}
+  .phc{flex:0 0 68px; display:flex; flex-direction:column; align-items:center; gap:7px; padding:0; border:0; background:none; font:inherit; cursor:pointer; color:#16323A;}
+  .phc-ic{width:56px; height:56px; border-radius:18px; display:grid; place-items:center; background:#fff; border:1px solid #E4EAEA; color:#0B7A70; box-shadow:0 2px 10px rgba(16,40,48,.05); transition:background .2s ease, color .2s ease, transform .15s ease;}
+  .phc-ic svg{width:24px; height:24px;}
+  .phc:active .phc-ic{transform:scale(.94);}
+  .phc.on .phc-ic{background:#0B7A70; color:#fff; border-color:#0B7A70;}
+  body.tab-tinted .phc.on .phc-ic{background:var(--tab-accent); border-color:var(--tab-accent);}
+  .phc-l{font-size:.8em; font-weight:600; line-height:1.2; text-align:center; max-width:68px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .phc.on .phc-l{color:#0B7A70; font-weight:800;}
+  .ph-home .cat-bar.empty{display:none;}
+  /* Product cards: white, rounded, the photo on a soft grey tile inside */
+  main .top-card{background:#fff !important; border:1px solid #E4EAEA !important; border-radius:20px !important; box-shadow:0 2px 12px rgba(16,40,48,.05) !important; padding:8px 8px 10px !important; overflow:hidden;}
+  main .top-card .img-wrap{border-radius:14px !important; background:#F1F5F5 !important; box-shadow:none !important;}
+  main .top-card .info{padding:10px 4px 0 !important;}
+  main .top-card h3{font-weight:700 !important; color:#16323A !important;}
+  main .top-card .price{font-weight:800 !important; color:#0A3D62 !important;}
+  main .top-card .fav-btn{background:#fff !important; box-shadow:0 2px 8px rgba(16,40,48,.12) !important;}
+  .feat-panel .feat-grid .top-card{padding:5px 5px 8px !important; border-radius:16px !important;}
+  .feat-panel .feat-grid .top-card .img-wrap{border-radius:12px !important;}
+  .feat-panel .feat-grid .top-card .info{padding:7px 2px 0 !important;}
+  .feat-panel .feat-grid .fav-btn{left:auto !important; right:5px !important;}
+  /* Bottom bar: five tabs, the picked one in lagoon on a soft tint */
+  .bottomnav.compact .navbtn{flex:1 1 0; min-width:0;}
+  .bottomnav.compact .navbtn .navlbl{font-size:.78em; white-space:nowrap;}
+  .bottomnav.compact .navbtn.active .navlbl{color:#0B7A70; font-weight:800;}
+}
+@media (max-width:359px){ .phc{flex-basis:60px;} .phc-ic{width:50px; height:50px;} .ph-hi b{font-size:1.15em;} }
+@media (prefers-reduced-motion:reduce){ .phc-ic{transition:none;} }
 </style>
 </head>
 <body>
@@ -11356,6 +11408,8 @@ const NAV_ICONS = {
   custFavourites:_nav('<path d="M12 20s-7.5-4.6-9.2-9.3C1.6 7.4 3.8 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.2 0 5.4 2.9 4.2 6.2C19.5 15.4 12 20 12 20z"/>'),
   custCart:_nav('<path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
   custOrders:_nav('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  custCats:_nav('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="3.25"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'),
+  custProfile:_nav('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/>'),
   bizOrders:_nav('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   bizItems:_nav('<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>'),
   bizPayouts:_nav('<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h2M3 10h18"/>'),
@@ -11366,7 +11420,7 @@ function bottomNav(role, active){
   const cfg = {
     business:[['bizHome','🏠','Home'],['bizItems','📦','Items'],['bizOrders','🧾','Orders'],['bizPayouts','🛵','Payouts']],
     delivery:[['delHome','🛵','Jobs'],['delHistory','🧾','History']],
-    customer:[['custHome','🏠','Home'],['custFavourites','❤️','Favs'],['custCart','🛒','Cart'],['custOrders','🧾','Orders']]
+    customer:[['custHome','🏠','Home'],['custCats','▦','Categories'],['custCart','🛒','Cart'],['custFavourites','❤️','Saved'],['custProfile','👤','Profile']]
   };
   // Cart contents show as a small count bubble on the Cart tab's own icon,
   // rather than a separate floating bar across the screen - so it's always in
@@ -11382,7 +11436,7 @@ function bottomNav(role, active){
   const bookingCount = role==='business' ? pendingBookingsCount(state.activeBizId) : 0;
   const jobCount = role==='delivery' ? openJobsFor(currentDel()).length : 0;
   const tabs = cfg[role].map(([scr,ic,label])=>`
-    <button class="navbtn ${active===scr?'active':''}" aria-label="${label}" ${active===scr?'aria-current="page"':''} onclick="navTap('${scr}')"><span class="ic">${NAV_ICONS[scr]||ic}${(scr==='custCart' && cartCount>0)?`<span class="nav-badge">${cartCount>99?'99+':cartCount}</span>`:''}${(scr==='delHome' && jobCount>0)?`<span class="nav-badge">${jobCount>99?'99+':jobCount}</span>`:''}${(scr==='bizOrders' && bookingCount>0)?`<span class="nav-badge">${bookingCount>99?'99+':bookingCount}</span>`:''}</span><span class="navlbl">${label}</span></button>
+    <button class="navbtn ${(scr==='custCats' ? !!state.deskCatsOpen : active===scr && !(role==='customer' && state.deskCatsOpen))?'active':''}" aria-label="${label}" ${active===scr?'aria-current="page"':''} onclick="navTap('${scr}')"><span class="ic">${NAV_ICONS[scr]||ic}${(scr==='custCart' && cartCount>0)?`<span class="nav-badge">${cartCount>99?'99+':cartCount}</span>`:''}${(scr==='delHome' && jobCount>0)?`<span class="nav-badge">${jobCount>99?'99+':jobCount}</span>`:''}${(scr==='bizOrders' && bookingCount>0)?`<span class="nav-badge">${bookingCount>99?'99+':bookingCount}</span>`:''}</span><span class="navlbl">${label}</span></button>
   `).join('');
   return `<div class="bottomnav ${role==='customer'?'compact':''}"><div class="glass bar"><button class="nav-brand" aria-label="Viyafaari home" onclick="goHomeFromLogo()"><span class="site-logo-mark">${BRAND_MARK_SVG}</span><span class="site-logo-word">Viyafaari</span></button>${tabs}</div></div>`;
 }
@@ -18393,6 +18447,8 @@ function phonePanelsHTML(){
 function closeSidePanels(){ if(state.deskCatsOpen) _sideAnim.cs = 'out'; if(state.deskPanel) _sideAnim.rp = 'out'; state.deskCatsOpen = false; state.deskPanel = null; render(); sideAnimDone(); }
 const NAV_PANEL = { custFavourites:'saved', custCart:'cart', custOrders:'orders' };
 function navTap(scr){
+  if(scr==='custCats'){ state.deskPanel = null; if(isDesktop()) go('custHome'); toggleDeskCats(); return; }
+  if(scr==='custProfile'){ state.deskPanel = null; state.deskCatsOpen = false; openProfile(); return; }
   if(state.role==='customer' && !isDesktop() && NAV_PANEL[scr]){ state.deskCatsOpen = false; toggleDeskPanel(NAV_PANEL[scr]); return; }
   state.deskPanel = null; state.deskCatsOpen = isDesktop() ? state.deskCatsOpen : false;
   go(scr);
@@ -19940,18 +19996,40 @@ function ensureHeroSlideTimer(){
 // ---- Phone Home (2026-12-05, the owner's ask): a slim header that is always
 // there (logo, work modes, bell, account, then the search), and the Home
 // pictures in a rounded banner under it instead of a tall header with the name.
+// Phone Home, card layout (2027-01-02, the owner's screenshot: "Make this app like this… change
+// only the app design, keep the old colours"): a greeting with the person's initial (tapping it
+// opens the menu), the bell on the right, and under the banner a row of round category icons.
+function phHelloHTML(){
+  const signed = !!(state.authed && state.customerEmail);
+  const name = signed ? (state.customerName || state.customerEmail.split('@')[0]) : '';
+  return `<button class="ph-hello" aria-label="Menu" onclick="toggleDrawer(true)">
+    <span class="ph-av">${signed ? escapeAttr(name.trim().charAt(0).toUpperCase() || '?') : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg>'}</span>
+    <span class="ph-hi"><small>${signed ? 'Hello,' : 'Welcome to'}</small><b>${signed ? escapeAttr(name) : 'Viyafaari'}</b></span>
+  </button>`;
+}
+let _phCats = [];
+function phCatRowHTML(){
+  _phCats = catsBySales().slice(0, 9);
+  const cur = state.homeCategory;
+  if(cur !== 'All' && !_phCats.includes(cur)) _phCats.unshift(cur);
+  const short = c => c.replace(/ & .*/, '').replace(/ and .*/i, '');
+  return `<nav class="ph-cats" aria-label="Categories" data-noswipe>
+    ${_phCats.map((c,i)=>`<button class="phc${cur===c?' on':''}" aria-pressed="${cur===c}" onclick="phCatPick(${i})" title="${escapeAttr(c)}"><span class="phc-ic" aria-hidden="true">${categoryIcon(c)}</span><span class="phc-l">${escapeAttr(short(c))}</span></button>`).join('')}
+    <button class="phc" onclick="toggleDeskCats(event)"><span class="phc-ic" aria-hidden="true">${lineIcon('grid')}</span><span class="phc-l">All</span></button>
+  </nav>`;
+}
+function phCatPick(i){ const c = _phCats[i]; if(!c) return; setHomeCategory(state.homeCategory === c ? 'All' : c); }
 function phHeaderHTML(){
   const notifs = customerNotifications();
   const hasUnread = notifs.some(n=>!notifIsSeen(n));
   return `<header class="ph-head${pageScrollY() > 4 ? ' scrolled' : ''}" id="phHead">
     <div class="ph-row">
-      <button class="ph-logo brand-mark" aria-label="Viyafaari.app home" onclick="goHomeFromLogo()">${BRAND_MARK_SVG}</button>
+      ${phHelloHTML()}
       <div class="ph-acts">
         ${workModeButtonsHTML()}
         <div style="position:relative;">
           <button class="iconbtn ph-btn" aria-label="Notifications" aria-expanded="${!!state.notifOpen}" onclick="event.stopPropagation(); toggleNotifDropdown()">${ICON_BELL}${hasUnread?`<span class="notif-dot"></span>`:''}</button>
         </div>
-        <button class="iconbtn ph-btn avatar-btn" aria-label="Menu" onclick="toggleDrawer(true)">${(state.authed && state.customerEmail) ? `<span class="av-letter">${escapeAttr(state.customerEmail[0].toUpperCase())}</span>` : ICON_HAMBURGER}</button>
       </div>
     </div>
     ${homeSearchRowHTML('hero')}
@@ -21086,6 +21164,7 @@ function renderCustHome(){
     ${phHeaderHTML()}
     <h1 class="ph-sr">Viyafaari.app</h1>
     <div class="ph-home">
+      ${phCatRowHTML()}
       ${phBannerHTML()}
       ${homeScreenTipHTML()}
       ${addressPromptHTML()}
