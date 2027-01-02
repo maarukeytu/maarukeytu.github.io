@@ -47,7 +47,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7FD3C9">
-<meta name="vf-build" content="2027-01-01b">
+<meta name="vf-build" content="2027-01-02a">
 <title>Viyafaari.app: online shopping in the Maldives</title>
 <meta name="description" content="Viyafaari.app is the online market of the Maldives: shop stores from every island, bid in auctions, rent things, or sell your own items.">
 <link rel="canonical" href="https://viyafaari.app/">
@@ -3288,6 +3288,21 @@
 .follow-btn.sm{padding:4px 11px; font-size:.82em; min-height:30px;}
 .store-follow-row{display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 10px;}
 .store-follow-row .muted{font-size:.9em;}
+.fa-note{display:flex; align-items:center; gap:8px; width:100%; margin:-2px 0 10px; padding:9px 12px; border:1px solid #E4EAEA; border-radius:12px; background:#fff; color:var(--ink-900,#2A1F0A); font:inherit; font-size:.88em; text-align:left; cursor:pointer;}
+.fa-note .li{width:16px; height:16px; color:#0B7A70; flex:0 0 auto;}
+.fa-note span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.fa-note em{font-style:normal; font-weight:700; color:#0B7A70; flex:0 0 auto;}
+.fa-note:not(.done){border-color:rgba(255,138,61,.55); background:#FFF7F1;}
+.fa-sheet .fa-head{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+.fa-sheet .fa-head h2{margin:0; font-size:1.2em;}
+.fa-sheet .fa-head p{margin:2px 0 0; font-size:.86em;}
+.fa-sheet .fa-priv{font-size:.78em; margin:-4px 0 14px;}
+.fa-stats{font-size:.9em; margin-bottom:10px;}
+.fa-list{display:flex; flex-direction:column; gap:8px;}
+.fa-row{padding:10px 12px; border:1px solid #E4EAEA; border-radius:12px; background:#fff;}
+.fa-ans{font-weight:800; word-break:break-word;}
+.fa-ans.none{font-weight:600; color:#8A9A9A;}
+.fa-who{font-size:.8em; color:#5E6E6E; margin-top:2px;}
 .ip-seller-acts{display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;}
 .store-head-acts{display:flex; align-items:center; gap:10px;}
 .stores-chips{display:flex; gap:8px; margin:6px 0 4px; overflow-x:auto;}
@@ -11496,6 +11511,8 @@ function sheetHTML(){
   else if(state.sheet==='unpaidBlock') body = `<h2>Pay first</h2>${unpaidBlockHTML(DB.orders.find(x=>x.id===state.sheetData) || unpaidDeliveredOrder())}`;
   else if(state.sheet==='adminDeleteItems') body = sheetAdminDeleteItems();
   else if(state.sheet==='storeFilter') body = sheetStoreFilter();
+  else if(state.sheet==='followAsk') body = sheetFollowAsk();
+  else if(state.sheet==='followAnswers') body = sheetFollowAnswers();
   else if(state.sheet==='markCash') body = sheetMarkCash();
   else if(state.sheet==='rentalReturn') body = sheetRentalReturn();
   else if(state.sheet==='checkout') body = sheetCheckout();
@@ -16142,6 +16159,7 @@ function sheetBizSettings(){
           </div>
         </div>${save}` },
       ...(STORE_DELIVERY ? [bizDeliveryRow(biz, save)] : []),
+      ...(personal ? [] : [bizFollowAskRow(biz, save)]),
       { id:'cats', icon:'grid', label:'Categories', value:escapeAttr(cats.slice(0,2).join(', ')+(cats.length>2?` +${cats.length-2}`:'')), body:`
         <div class="field"><label>Mark all that fit</label>${catChecklistHTML('s_cat', biz.category)}</div>${save}` }
     ]},
@@ -16358,6 +16376,7 @@ function readBizDelivery(biz){
 async function saveBizSettings(){
   const biz = currentBiz();
   if(!readBizDelivery(biz)) return;
+  if(!readFollowAsk(biz)) return;
   biz.name = val('s_name')||biz.name;
   biz.ownerName = val('s_owner')||biz.ownerName;
   biz.address = val('s_address');
@@ -18671,9 +18690,11 @@ function buyAgainItems(){
 // Following stores
 async function loadFollows(){
   if(!sb || !state.authed || !state.customerId) return;
-  const { data, error } = await sb.from('store_follows').select('business_id,created_at').eq('user_id', state.customerId);
+  let { data, error } = await sb.from('store_follows').select('business_id,created_at' + (_noFollowAnswer ? '' : ',answer')).eq('user_id', state.customerId);
+  if(error && !_noFollowAnswer && /answer/.test(error.message||'')){ _noFollowAnswer = true; ({ data, error } = await sb.from('store_follows').select('business_id,created_at').eq('user_id', state.customerId)); }
   if(error){ console.error('loadFollows:', error); return; }
   state.follows = Object.fromEntries((data||[]).map(r=>[r.business_id, new Date(r.created_at).getTime()]));
+  state.followAns = Object.fromEntries((data||[]).filter(r=>r.answer).map(r=>[r.business_id, r.answer]));
 }
 async function loadFollowerCounts(){
   if(!sb) return false;
@@ -18684,11 +18705,13 @@ async function loadFollowerCounts(){
 }
 function isFollowing(bizId){ return !!(state.follows||{})[bizId]; }
 function followerCount(bizId){ return (DB.followers||{})[bizId] || 0; }
-async function toggleFollow(bizId){
+async function toggleFollow(bizId, answer){
   const biz = DB.businesses.find(b=>b.id===bizId); if(!biz) return;
   if(sb && !state.authed){ toast('Sign in to follow stores'); openSheet('signIn'); return; }
   if(biz.ownerId && biz.ownerId===state.customerId){ toast('This is your own store'); return; }
   const on = !isFollowing(bizId);
+  if(on && answer===undefined && followAsk(biz)){ openSheet('followAsk', bizId); return; }
+  if(on && answer){ state.followAns = { ...(state.followAns||{}), [bizId]: answer }; }
   state.follows = { ...(state.follows||{}) }; DB.followers = { ...(DB.followers||{}) };
   if(on){ state.follows[bizId] = Date.now(); DB.followers[bizId] = followerCount(bizId) + 1; }
   else { delete state.follows[bizId]; DB.followers[bizId] = Math.max(0, followerCount(bizId) - 1); }
@@ -18696,8 +18719,9 @@ async function toggleFollow(bizId){
   toast(on ? `Following ${biz.name}. Their new items show on Home` : `You unfollowed ${biz.name}`);
   if(!sb) return;
   const res = on
-    ? await sb.from('store_follows').upsert({ user_id: state.customerId, business_id: bizId }, { onConflict:'user_id,business_id', ignoreDuplicates:true })
+    ? await sb.from('store_follows').upsert({ user_id: state.customerId, business_id: bizId, ...(answer && !_noFollowAnswer ? { answer } : {}) }, { onConflict:'user_id,business_id', ignoreDuplicates:true })
     : await sb.from('store_follows').delete().eq('user_id', state.customerId).eq('business_id', bizId);
+  if(!on && state.followAns && state.followAns[bizId]){ state.followAns = { ...state.followAns }; delete state.followAns[bizId]; }
   if(res.error){
     console.error('follow save failed:', res.error);
     if(on){ delete state.follows[bizId]; DB.followers[bizId] = Math.max(0, followerCount(bizId) - 1); }
@@ -18710,6 +18734,99 @@ function followBtnHTML(biz, cls, noCount){
   if(!biz || isPersonal(biz) || (biz.ownerId && biz.ownerId===state.customerId)) return '';
   const on = isFollowing(biz.id), n = followerCount(biz.id);
   return `<button class="follow-btn ${on?'on':''} ${cls||''}" aria-pressed="${on}" aria-label="${on?'Unfollow':'Follow'} ${escapeAttr(biz.name)}" onclick="event.stopPropagation(); toggleFollow('${biz.id}')">${lineIcon(on?'check':'plus')}<span>${on?'Following':'Follow'}</span>${n && !noCount?`<span class="fol-n">${likeCountText(n)}</span>`:''}</button>`;
+}
+// Store follow question (2027-01-02, the owner's ask: Lush Lingeries asks
+// followers for their Instagram username to enter its giveaway). A store turns
+// it on in Store settings -> Question for followers (storefront.followAsk =
+// {on, heading}); Follow then opens a small popup with that heading and a box,
+// saved as store_follows.answer. Someone already following sees the heading on
+// the store page to fill it in. The store reads the answers in Settings
+// (store_follow_answers()), with a download.
+let _noFollowAnswer = false;
+function followAsk(biz){ const a = biz && biz.storefront && biz.storefront.followAsk; const h = a && a.on ? String(a.heading||'').trim() : ''; return h ? { heading:h.slice(0,80) } : null; }
+function myFollowAnswer(bizId){ return (state.followAns||{})[bizId] || ''; }
+function followAskNoteHTML(biz){
+  const a = followAsk(biz); if(!a || !isFollowing(biz.id) || !state.authed) return '';
+  const ans = myFollowAnswer(biz.id);
+  return ans
+    ? `<button class="fa-note done" onclick="openSheet('followAsk','${biz.id}')">${lineIcon('check')}<span>${escapeAttr(a.heading)}: <b>${escapeAttr(ans)}</b></span><em>Change</em></button>`
+    : `<button class="fa-note" onclick="openSheet('followAsk','${biz.id}')">${lineIcon('pencil')}<span>${escapeAttr(a.heading)}</span><em>Fill in</em></button>`;
+}
+function sheetFollowAsk(){
+  const biz = DB.businesses.find(b=>b.id===state.sheetData); const a = followAsk(biz); if(!biz || !a) return '';
+  const already = isFollowing(biz.id);
+  return `<div class="fa-sheet">
+    <div class="fa-head">${storeLogoHTML(biz, 44)}<div><h2>${already ? escapeAttr(biz.name) : `Follow ${escapeAttr(biz.name)}`}</h2><p class="muted">${already ? 'You follow this store' : 'Their new items show first on your Home'}</p></div></div>
+    <div class="field"><label for="fa_ans">${escapeAttr(a.heading)}</label><input id="fa_ans" maxlength="120" autocomplete="off" value="${escapeAttr(myFollowAnswer(biz.id))}" onkeydown="if(event.key==='Enter'){ event.preventDefault(); followAskSubmit(); }"></div>
+    <p class="muted fa-priv">Only ${escapeAttr(biz.name)} sees what you type here.</p>
+    <button class="btn btn-primary" style="width:100%;" onclick="followAskSubmit()">${already ? 'Save' : `${lineIcon('plus')} Follow`}</button>
+  </div>`;
+}
+async function followAskSubmit(){
+  const bizId = state.sheetData, biz = DB.businesses.find(b=>b.id===bizId); if(!biz) return;
+  const ans = val('fa_ans').trim().slice(0,120);
+  if(!ans){ fieldErr('fa_ans', 'Please fill this in'); return; }
+  closeSheet();
+  if(!isFollowing(bizId)){ await toggleFollow(bizId, ans); return; }
+  const before = myFollowAnswer(bizId);
+  state.followAns = { ...(state.followAns||{}), [bizId]: ans }; render();
+  if(!sb) return;
+  const { error } = await sb.from('store_follows').update({ answer: ans }).eq('user_id', state.customerId).eq('business_id', bizId);
+  if(error){ console.error('follow answer save:', error); state.followAns = { ...state.followAns, [bizId]: before }; if(!before) delete state.followAns[bizId]; toast('Could not save. Try again', 'bad'); render(); return; }
+  toast('Saved');
+}
+// Store settings row + the answers list for the store.
+function bizFollowAskRow(biz, save){
+  const a = (biz.storefront && biz.storefront.followAsk) || {};
+  return { id:'followAsk', icon:'chat', label:'Question for followers', sub:'Asked when someone taps Follow', value: followAsk(biz) ? 'On' : 'Off', body:`
+    <div class="field">${chkRowHTML('s_fa_on', !!a.on, 'Ask people who follow my store')}</div>
+    <div class="field"><label for="s_fa_head">Heading</label><input id="s_fa_head" maxlength="80" value="${escapeAttr(a.heading||'')}" placeholder="e.g. Instagram username to enter the giveaway"><p class="muted" style="font-size:.78em; margin-top:4px;">When someone taps Follow, a small popup shows this heading with a box to type in. Only you see the answers.</p></div>
+    <button type="button" class="btn btn-outline" style="width:100%; margin-bottom:10px;" onclick="openFollowAnswers('${biz.id}')">${lineIcon('user')} See answers</button>
+    ${save}` };
+}
+function readFollowAsk(biz){
+  if(!document.getElementById('s_fa_head')) return true;
+  const on = !!(document.getElementById('s_fa_on')||{}).checked, heading = val('s_fa_head').trim().slice(0,80);
+  if(on && !heading){ setPaneOpen('biz','followAsk'); fieldErr('s_fa_head','Write the heading people see'); return false; }
+  biz.storefront = { ...(biz.storefront||{}), sections: storefrontOf(biz), slides: sfSlidesOf(biz), followAsk: { on, heading } };
+  return true;
+}
+let _faList = { biz:null, rows:null, err:'', q:'' };
+async function openFollowAnswers(bizId){
+  _faList = { biz:bizId, rows:null, err:'', q:'' }; openSheet('followAnswers', bizId);
+  if(!sb){ _faList.rows = []; render(); return; }
+  const { data, error } = await sb.rpc('store_follow_answers', { p_business_id: bizId });
+  if(_faList.biz!==bizId) return;
+  if(error){ console.error('store_follow_answers:', error); _faList.err = /function|does not exist|schema cache/i.test(error.message||'') ? 'This is not switched on yet.' : 'Could not load the answers. Try again.'; _faList.rows = []; }
+  else _faList.rows = data || [];
+  render();
+}
+function sheetFollowAnswers(){
+  const biz = DB.businesses.find(b=>b.id===state.sheetData); if(!biz) return '';
+  const a = (biz.storefront && biz.storefront.followAsk) || {};
+  const rows = _faList.rows, q = (_faList.q||'').toLowerCase();
+  const list = (rows||[]).filter(r=>!q || [r.answer, r.name, r.phone, r.email].some(x=>String(x||'').toLowerCase().includes(q)));
+  const answered = (rows||[]).filter(r=>r.answer).length;
+  return `<h2>Follower answers</h2>
+  <p class="muted" style="margin:2px 0 10px;">${escapeAttr(a.heading||'Question for followers')}</p>
+  ${rows===null ? `<p class="muted">Loading…</p>` : _faList.err ? `<p class="muted">${escapeAttr(_faList.err)}</p>` : `
+    <div class="fa-stats"><b>${rows.length}</b> follower${rows.length===1?'':'s'} · <b>${answered}</b> answered</div>
+    ${rows.length ? `<div class="field"><input id="fa_q" placeholder="Search answers, names, phones" value="${escapeAttr(_faList.q)}" oninput="_faList.q=this.value; render();"></div>` : ''}
+    <div class="fa-list">${list.map(r=>`<div class="fa-row">
+      <div class="fa-ans ${r.answer?'':'none'}">${r.answer ? escapeAttr(r.answer) : 'No answer yet'}</div>
+      <div class="fa-who">${escapeAttr(r.name || (r.email ? String(r.email).split('@')[0] : 'Customer'))}${r.phone ? ` · ${escapeAttr(r.phone)}` : ''} · ${new Date(r.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</div>
+    </div>`).join('') || (rows.length ? `<p class="muted">No matches.</p>` : `<p class="muted">No followers yet.</p>`)}</div>
+    ${rows.length ? `<button class="btn btn-primary" style="width:100%; margin-top:12px;" onclick="downloadFollowAnswers()">${lineIcon('file')} Download (Excel)</button>` : ''}`}`;
+}
+function downloadFollowAnswers(){
+  const biz = DB.businesses.find(b=>b.id===_faList.biz); if(!biz || !_faList.rows) return;
+  const a = (biz.storefront && biz.storefront.followAsk) || {};
+  const lines = [['Answer: '+(a.heading||''), 'Name', 'Phone', 'Email', 'Followed on'].map(csvCell).join(',')]
+    .concat(_faList.rows.map(r=>[r.answer||'', r.name||'', r.phone||'', r.email||'', new Date(r.created_at).toISOString().slice(0,16).replace('T',' ')].map(csvCell).join(',')));
+  const blob = new Blob(['\ufeff'+lines.join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob), el = document.createElement('a');
+  el.href = url; el.download = `${String(biz.name||'store').replace(/[^\w]+/g,'-')}-follower-answers.csv`; document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
 }
 // The newest items of followed stores (Home starts from a small first batch,
 // so they are fetched on their own).
@@ -21409,7 +21526,7 @@ function renderCustStore(){
     ${heroSlides.length ? sfSlidesHTML(biz, heroSlides, false, true) : topbar(`<span class="store-head">${storeLogoHTML(biz, 32)}<span>${escapeAttr(biz.name)}</span></span>`, '', { badge:`<button class="iconbtn" aria-label="Share this store" onclick="openShare('store','${biz.id}')">${ICON_SHARE}</button>` })}
     ${editing ? sfxHeaderBarHTML(biz, heroSlides, sfSlides.length) : ''}
     <div style="padding:4px 0 0;" class="${editing?'sfx-on':''}">
-      ${!editing && followBtnHTML(biz) ? `<div class="store-follow-row"><span class="muted">${followerCount(biz.id) ? `${likeCountText(followerCount(biz.id))} follower${followerCount(biz.id)===1?'':'s'}` : 'Follow to see their new items first'}</span><span class="store-follow-acts">${chatStoreBtnHTML(biz, null, 'btn-sm')}${followBtnHTML(biz, '', true)}</span></div>` : ''}
+      ${!editing && followBtnHTML(biz) ? `<div class="store-follow-row"><span class="muted">${followerCount(biz.id) ? `${likeCountText(followerCount(biz.id))} follower${followerCount(biz.id)===1?'':'s'}` : 'Follow to see their new items first'}</span><span class="store-follow-acts">${chatStoreBtnHTML(biz, null, 'btn-sm')}${followBtnHTML(biz, '', true)}</span></div>${followAskNoteHTML(biz)}` : ''}
       <div class="tabs biz-types" role="tablist" aria-label="Listing type">${[['buyNow','Buy now','bag',buyNowItems],['auction','Auction','gavel',auctionItems],['rental','Rental','repeat',rentalItems],...(serviceItems.length?[['service','Services','briefcase',serviceItems]]:[])].map(([k,l,ic,list])=>{ const on = state.storeTab===k;
         return `<button class="tab bt ${on?'active on':''}" role="tab" aria-selected="${on}" onclick="setStoreTab('${k}')">${lineIcon(ic)}<span>${l}</span><b>${list.length}</b></button>`; }).join('')}</div>
       ${editing && state.storeTab!=='buyNow' ? `<div class="card notice-info" style="margin:10px 0;"><p style="font-size:.88em;">Page sections (rows, grids, banners) show on the <strong>Buy now</strong> tab. Here customers see your ${state.storeTab==='auction'?'auctions':state.storeTab==='service'?'services':'rentals'} as listed.</p><button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="setStoreTab('buyNow')">Edit Buy now sections</button></div>` : ''}
@@ -21853,7 +21970,7 @@ async function sfSlideRemove(id){
 function openStorefrontEditor(){ toggleDrawer(false); sfViewAsCustomer(); }   // every edit is made on the store page itself (2026-12-10)
 async function saveStorefront(biz, sections, slides){
   const before = biz.storefront;
-  biz.storefront = { sections: sections || storefrontOf(biz), slides: slides || sfSlidesOf(biz) };
+  biz.storefront = { ...(before||{}), sections: sections || storefrontOf(biz), slides: slides || sfSlidesOf(biz) };
   if(!sb){ render(); return true; }
   const ok = await saveDB('businesses', [biz]);
   if(!ok){ biz.storefront = before; render(); return false; }
